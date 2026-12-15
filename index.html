@@ -327,7 +327,7 @@
     transform: rotateY(180deg);
 }
 
-/* 4. 앞면(물음표)과 뒷면(레인번호) 공통 설정 */
+/* 4. 앞면(물음표)과 뒷면(레인번호) 공통 설정 — 블링블링 3D 카지노 칩 */
 .chip-front, .chip-back {
     position: absolute;
     width: 100%;
@@ -338,32 +338,83 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    border: 4px dashed rgba(255,255,255,0.4); /* 칩 특유의 점선 테두리 */
+    border: 5px dashed rgba(255,255,255,0.82); /* 선명한 카지노 칩 흰색 점선 테두리 */
     box-sizing: border-box;
     font-weight: bold;
     color: white;
+    box-shadow:
+        inset 0 0 0 2px rgba(255,255,255,0.35),
+        inset 0 6px 10px rgba(255,255,255,0.45),
+        inset 0 -6px 10px rgba(0,0,0,0.45),
+        0 6px 12px rgba(0,0,0,0.55);
+    overflow: hidden;
+}
+
+@keyframes chipBling {
+    0%, 100% { opacity: 0.72; transform: translateX(-4%) scale(1); }
+    50%      { opacity: 1;    transform: translateX(6%)  scale(1.04); }
+}
+
+.casino-felt-scatter {
+    position: relative;
+    width: 100%;
+    margin-top: 6px;
+}
+
+.casino-chip.scattered {
+    position: absolute;
+    margin: 0;
+    transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.casino-chip.scattered:hover {
+    z-index: 20 !important;
+    filter: drop-shadow(0 0 12px rgba(255, 225, 110, 0.9));
+}
+
+.chip-front::before, .chip-back::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 8%;
+    width: 84%;
+    height: 46%;
+    border-radius: 50%;
+    background: linear-gradient(165deg, rgba(255,255,255,0.78) 0%, rgba(255,245,190,0.28) 45%, rgba(255,255,255,0.03) 100%);
+    pointer-events: none;
+    animation: chipBling 2.6s ease-in-out infinite;
+}
+
+.chip-front::after, .chip-back::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,228,120,0.72);
+    box-shadow: inset 0 0 8px rgba(255,255,255,0.45);
+    pointer-events: none;
 }
 
 /* 앞면: 선택 전 "?" 표시 */
 .chip-front {
     z-index: 2;
-    font-size: 1.5rem;
-    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    font-size: 1.55rem;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.7), 0 0 10px rgba(255,245,180,0.55);
 }
 
 /* 뒷면: 선택 후 레인번호 표시 */
 .chip-back {
-   color: white;
+    color: white;
     transform: rotateY(180deg); /* 미리 뒤집어 놓음 */
     font-size: 0.8rem;
 }
 
-/* 5. 등급별 칩 색상 (앞면과 뒷면 모두 색상 완벽 적용) */
-.redChips .chip-front, .redChips .chip-back       { background: radial-gradient(circle, #ff4d4d, #b30000); }
-.blueChips .chip-front, .blueChips .chip-back      { background: radial-gradient(circle, #4da6ff, #0059b3); }
-.greenChips .chip-front, .greenChips .chip-back     { background: radial-gradient(circle, #5cd65c, #1e7b1e); }
-.yellowChips .chip-front, .yellowChips .chip-back    { background: radial-gradient(circle, #f1c40f, #b38f00); }
-.purpleChips .chip-front, .purpleChips .chip-back    { background: radial-gradient(circle, #a29bfe, #6c5ce7); }
+/* 5. 등급별 칩 색상 (블링블링 보석 광택) */
+.redChips .chip-front, .redChips .chip-back       { background: radial-gradient(circle at 30% 25%, #ffd1d6 0%, #ff3850 38%, #c70024 72%, #700010 100%); box-shadow: inset 0 0 0 2px rgba(255,225,130,0.55), inset 0 6px 12px rgba(255,255,255,0.55), 0 6px 14px rgba(0,0,0,0.6), 0 0 10px rgba(255,70,90,0.45); }
+.blueChips .chip-front, .blueChips .chip-back      { background: radial-gradient(circle at 30% 25%, #ccf0ff 0%, #2496ff 38%, #0050c8 72%, #002766 100%); box-shadow: inset 0 0 0 2px rgba(255,225,130,0.55), inset 0 6px 12px rgba(255,255,255,0.55), 0 6px 14px rgba(0,0,0,0.6), 0 0 10px rgba(60,170,255,0.45); }
+.greenChips .chip-front, .greenChips .chip-back     { background: radial-gradient(circle at 30% 25%, #d6ffd9 0%, #2ee05a 38%, #0e8a2e 72%, #054716 100%); box-shadow: inset 0 0 0 2px rgba(255,225,130,0.55), inset 0 6px 12px rgba(255,255,255,0.55), 0 6px 14px rgba(0,0,0,0.6), 0 0 10px rgba(70,235,110,0.45); }
+.yellowChips .chip-front, .yellowChips .chip-back    { background: radial-gradient(circle at 30% 25%, #fffad1 0%, #ffd426 40%, #d48800 75%, #7d4b00 100%); box-shadow: inset 0 0 0 2px rgba(255,245,180,0.7), inset 0 6px 12px rgba(255,255,255,0.65), 0 6px 14px rgba(0,0,0,0.6), 0 0 12px rgba(255,215,50,0.55); }
+.purpleChips .chip-front, .purpleChips .chip-back    { background: radial-gradient(circle at 30% 25%, #f3dcff 0%, #b45cff 38%, #6c24a8 72%, #330b59 100%); box-shadow: inset 0 0 0 2px rgba(255,225,130,0.55), inset 0 6px 12px rgba(255,255,255,0.55), 0 6px 14px rgba(0,0,0,0.6), 0 0 10px rgba(185,100,255,0.45); }
 
 /* 6. 구역 제목 (Ace, Pro 등) */
 #casinoArea h3 {
@@ -450,8 +501,15 @@
                     <h4 style="margin-top:0; color:var(--accent);">📅 새 모임 일정 등록 (공지)</h4>
                     <div style="display:flex; gap:5px; margin-bottom:10px;">
                         <input type="date" id="eventDate" class="big-input" style="flex:1.5; margin-bottom:0;">
-                        <input type="time" id="eventExactTime" class="big-input" style="flex:1.2; margin-bottom:0;" value="14:00">
                     </div>
+                    <input type="time" id="eventExactTime" value="20:00" style="display:none;">
+                    <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
+                        <label style="font-size:0.85rem; font-weight:bold; color:#666; white-space:nowrap;">🕑 시작 시간</label>
+                        <select id="eventTimeHour" class="big-input" style="flex:1.1; margin-bottom:0; padding:6px 4px; font-weight:bold;" onchange="window.syncEventTime()"></select>
+                        <select id="eventTimeMinute" class="big-input" style="flex:0.9; margin-bottom:0; padding:6px 4px; font-weight:bold;" onchange="window.syncEventTime()"></select>
+                        <span id="eventTimePreview" style="flex:1.2; font-size:0.82rem; font-weight:bold; color:var(--accent); text-align:center;"></span>
+                    </div>
+                    <div style="font-size:0.72rem; color:#999; margin-bottom:10px;">※ 시간을 고르면 바로 입력되고 창이 닫힙니다.</div>
                     <select id="eventMode" class="big-select">
                         <option value="regular">⚖️ 정기모임 (4G)</option>
                         <option value="lightning">⚡ 번개모임 (6G)</option>
@@ -548,6 +606,7 @@
         </div>
 
         <div id="adminCasinoControls" style="margin-top:40px; border-top:1px solid rgba(255,255,255,0.2); padding-top:20px;">
+             <button class="universal-btn" style="background:#2980b9; margin-top:10px;" onclick="window.initCasinoFromSetup()">🎰 카지노 판 새로 짜기</button>
              <button class="universal-btn" style="background:#e67e22; margin-top:10px;" onclick="window.finishCasino()">👻 고스트 확인 및 배정 종료</button>
         </div>
     </div>
@@ -849,17 +908,112 @@ window.renderMembers = function() {
             </div>
             <div style="display:flex; gap:8px;">
                 <button class="btn-sm" style="background:var(--accent); color:white; border:none; padding:8px 12px; border-radius:5px;" 
-                    onclick="window.updateMember('${m.key}', '${m.name}', ${m.handicap}, '${m.gender||'남'}')">수정</button>
+                    onclick="window.updateMember('${m.key}')">수정</button>
                 
                 <button class="btn-sm" style="background:var(--warning); color:white; border:none; padding:8px 12px; border-radius:5px;" 
-                    onclick="window.updatePw('${m.key}', '${m.name}', '${m.pw||'1234'}')">비번</button>
+                    onclick="window.updatePw('${m.key}')">비번</button>
                 
                 <button class="btn-sm" style="background:var(--danger); color:white; border:none; padding:8px 12px; border-radius:5px;" 
-                    onclick="window.deleteMember('${m.key}', '${m.name}')">삭제</button>
+                    onclick="window.deleteMember('${m.key}')">삭제</button>
             </div>
         </div>
     `).join(''); 
 };
+/* ============================================================
+   👥 [수리] 회원관리 - 수정 / 비번 버튼
+   - 원인: 버튼이 부르는 window.updateMember, window.updatePw 함수가
+           파일 안에 없었습니다. 눌러도
+           "window.updateMember is not a function" 오류만 나고
+           아무 창도 뜨지 않았습니다.
+   - 수리: 두 기능을 만들었습니다. (버튼은 회원 고유키만 넘깁니다)
+   ============================================================ */
+window.findMemberByKey = function(key) {
+    return (members || []).find(m => m && m.key === key) || null;
+};
+
+window.updateMember = function(key, name, handicap, gender) {
+    const m = window.findMemberByKey(key) || { key: key, name: name || '', handicap: handicap || 0, gender: gender || '남' };
+
+    document.getElementById('modalTitle').innerText = "✏️ 회원 정보 수정";
+    document.getElementById('modalContent').innerHTML = `
+        <label class="settings-label">이름</label>
+        <input type="text" id="editMemName" class="big-input" value="${window.escHtml(m.name)}" placeholder="이름">
+
+        <div style="display:flex; gap:10px;">
+            <select id="editMemGender" class="big-select">
+                <option value="남">남성</option>
+                <option value="여">여성</option>
+            </select>
+            <input type="number" id="editMemHandicap" class="big-input" value="${parseInt(m.handicap) || 0}" placeholder="핸디">
+        </div>
+
+        <button class="universal-btn" style="background:var(--accent);" onclick="window.saveMemberEdit('${key}')">저장</button>
+        <button class="universal-btn" style="background:#95a5a6;" onclick="window.closeModal()">취소</button>
+    `;
+    const gSel = document.getElementById('editMemGender');
+    if (gSel) gSel.value = (m.gender === '여') ? '여' : '남';
+    document.getElementById('modalOverlay').style.display = 'flex';
+};
+
+window.saveMemberEdit = function(key) {
+    const nameEl = document.getElementById('editMemName');
+    const genderEl = document.getElementById('editMemGender');
+    const handiEl = document.getElementById('editMemHandicap');
+    const name = (nameEl ? nameEl.value : '').trim();
+    const gender = genderEl ? genderEl.value : '남';
+    const handicap = handiEl ? (parseInt(handiEl.value) || 0) : 0;
+
+    if (!name) return alert("이름을 입력해주세요.");
+
+    db.ref('bowling_v14/members/' + key).update({ name: name, gender: gender, handicap: handicap })
+        .then(() => {
+            window.closeModal();
+            alert("✅ " + name + " 님 정보가 수정되었습니다.");
+        })
+        .catch(err => alert("❌ 저장 오류: " + err.message));
+};
+
+window.updatePw = function(key, name, pw) {
+    const m = window.findMemberByKey(key) || { key: key, name: name || '', pw: pw };
+    const saved = m.pw ? String(m.pw) : '';
+
+    document.getElementById('modalTitle').innerText = "🔑 " + (m.name || '회원') + " 님 비밀번호";
+    document.getElementById('modalContent').innerHTML = `
+        <div style="background:#fff9db; border:1px solid #ffe066; padding:12px; border-radius:8px; margin-bottom:14px; text-align:center;">
+            <div style="font-size:0.8rem; color:#856404; margin-bottom:4px;">지금 저장된 비밀번호</div>
+            <div style="font-size:1.7rem; font-weight:bold; color:#e03131; letter-spacing:3px;">${saved ? window.escHtml(saved) : '없음'}</div>
+        </div>
+
+        <label class="settings-label">새 비밀번호로 바꾸기</label>
+        <input type="text" id="editMemPw" class="big-input" value="" inputmode="numeric" placeholder="새 비밀번호 (숫자 4자리)">
+
+        <button class="universal-btn" style="background:var(--warning); color:#333;" onclick="window.saveMemberPw('${key}')">비밀번호 저장</button>
+        <button class="universal-btn" style="background:#95a5a6;" onclick="window.closeModal()">닫기</button>
+
+        <p style="font-size:0.72rem; color:#999; line-height:1.5; margin:6px 0 0 0;">
+            ※ 앱 로그인은 Firebase 계정 비밀번호를 씁니다. 여기서 바꾼 값은 관리용 기록입니다.
+        </p>
+    `;
+    document.getElementById('modalOverlay').style.display = 'flex';
+};
+
+window.saveMemberPw = function(key) {
+    const el = document.getElementById('editMemPw');
+    const pw = (el ? el.value : '').trim();
+    const m = window.findMemberByKey(key);
+    const who = m ? m.name : '회원';
+
+    if (!pw) return alert("새 비밀번호를 입력해주세요.");
+    if (pw.length < 4) return alert("비밀번호는 4자리 이상으로 정해주세요.");
+
+    db.ref('bowling_v14/members/' + key).update({ pw: pw })
+        .then(() => {
+            window.closeModal();
+            alert("✅ " + who + " 님 비밀번호를 '" + pw + "' 로 저장했습니다.");
+        })
+        .catch(err => alert("❌ 저장 오류: " + err.message));
+};
+
 window.runAssignment = function() {
     try {
         console.log("🚀 [정기모임 일반배정] 투명 고스트 방지 및 7단계 우선순위 적용...");
@@ -1278,6 +1432,57 @@ const formatTime = (t) => {
     return `${ampm} ${String(h).padStart(2, '0')}:${m}`;
 };
 
+/* ============================================================
+   🕑 [수리] 모임 시간 선택
+   - 휴대폰 기본 시간 선택창은 값을 골라도 '확인'을 누를 때까지 화면에 남아 있습니다.
+   - 그래서 시/분 선택상자로 바꿨습니다. 고르는 순간 값이 들어가고 창이 바로 닫힙니다.
+   ============================================================ */
+window.syncEventTime = function() {
+    const hSel = document.getElementById('eventTimeHour');
+    const mSel = document.getElementById('eventTimeMinute');
+    const target = document.getElementById('eventExactTime');
+    if (!hSel || !mSel || !target) return;
+
+    const hh = String(hSel.value || '20').padStart(2, '0');
+    const mm = String(mSel.value || '00').padStart(2, '0');
+    target.value = hh + ':' + mm;
+
+    const prev = document.getElementById('eventTimePreview');
+    if (prev) prev.innerText = formatTime(target.value);
+};
+
+window.initEventTimePicker = function(initial) {
+    const hSel = document.getElementById('eventTimeHour');
+    const mSel = document.getElementById('eventTimeMinute');
+    if (!hSel || !mSel) return;
+
+    const start = (initial || '20:00').split(':');
+    const startH = String(parseInt(start[0]) || 0).padStart(2, '0');
+    const startM = String(parseInt(start[1]) || 0).padStart(2, '0');
+
+    let hHtml = '';
+    for (let h = 0; h < 24; h++) {
+        const h12 = (h % 12) || 12;
+        const ampm = h < 12 ? '오전' : '오후';
+        const val = String(h).padStart(2, '0');
+        hHtml += `<option value="${val}">${ampm} ${h12}시</option>`;
+    }
+
+    const mins = [];
+    for (let m = 0; m < 60; m += 5) mins.push(String(m).padStart(2, '0'));
+    if (!mins.includes(startM)) mins.push(startM);
+    mins.sort();
+    const mHtml = mins.map(m => `<option value="${m}">${m}분</option>`).join('');
+
+    hSel.innerHTML = hHtml;
+    mSel.innerHTML = mHtml;
+    hSel.value = startH;
+    mSel.value = startM;
+    window.syncEventTime();
+};
+
+window.initEventTimePicker('20:00');
+
 // [번개장 선택] 참석자 명단이 쭉 뜨고, 클릭하면 바로 번개장으로 지정됩니다.
 window.renderBungaeJangSelect = function() {
     const listArea = document.getElementById('bangaeMemberList'); 
@@ -1570,8 +1775,10 @@ window.runGeneralAssignment = function() {
     }
 
     db.ref('bowling_v14/casino').once('value', sn => {
-        if (sn.exists()) {
-            alert("🎰 카지노 배정 진행 중입니다!");
+        const cs = sn.exists() ? sn.val() : null;
+        // 카지노 판이 '진행 중'일 때만 막습니다. (배정이 끝난 판은 초기화 전이라도 일반 배정 가능)
+        if (cs && cs.status !== 'finished') {
+            alert("🎰 카지노 배정 진행 중입니다!\n카지노를 끝내거나 초기화한 뒤에 [일반 배정 시작]을 눌러주세요.");
         } else {
             window.runAssignment(); 
         }
@@ -1807,6 +2014,7 @@ window.renderTodayTotalRank = function() {
     for (let i = 1; i <= settings.gameCount; i++) {
         (gameTeams[i] || []).forEach(t => {
             t.members.forEach(m => {
+                if (!m.name || m.name.includes("고스트") || m.isGhost) return;  // 고스트는 순위에서 제외
                 if (!totalMap[m.name]) totalMap[m.name] = { name: m.name, totalScore: 0, gameCount: 0 };
                 const s = parseInt(m.score) || 0;
                 if (s > 0) { totalMap[m.name].totalScore += s; totalMap[m.name].gameCount++; }
@@ -1861,6 +2069,7 @@ window.saveSettings = function() {
 };
 
 window.toggleZone = function(n) {
+    window.zoneChangedAt = Date.now();
     if(selectedBlocks.includes(n)) {
         selectedBlocks = selectedBlocks.filter(x => x !== n);
     } else {
@@ -1877,56 +2086,129 @@ window.toggleZone = function(n) {
     window.renderCustomLaneConfig();
 };
 
+/* ============================================================
+   🛠️ [수리] 레인 인원(참석숫자)·팀 입력칸
+   - 원인: 입력칸을 만드는 함수가 Firebase 값이 바뀔 때마다 호출되어
+           판 전체를 innerHTML로 다시 그렸습니다. 그래서 앞 칸을 고치고
+           다음 칸을 눌러도 그 칸이 곧바로 새로 만들어져 '한 번 클릭'이
+           사라지고 두 번 눌러야 입력이 됐습니다.
+   - 수리: 구역이 그대로면 칸을 다시 만들지 않고 값만 맞춥니다.
+           (입력 중인 칸은 건드리지 않습니다)
+   ============================================================ */
+let laneSaveTimer = null;
+
+window.updateLaneTotal = function() {
+    const el = document.getElementById('totalConfigCount');
+    if (!el) return;
+    let sum = 0;
+    (selectedBlocks || []).forEach(z => {
+        const start = (z - 1) * 4 + 3;
+        for (let i = 0; i < 4; i++) sum += parseInt(laneSettings['cnt_' + (start + i)]) || 0;
+    });
+    el.innerText = sum;
+};
+
+window.onLaneInput = function(key, el) {
+    laneSettings[key] = parseInt(el && el.value) || 0;
+    window.laneDirty = true;
+    window.updateLaneTotal();
+    window.scheduleLaneSave();
+};
+
+window.onLaneBlur = function() {
+    window.isConfigEditing = false;
+    window.scheduleLaneSave(0);
+};
+
+window.scheduleLaneSave = function(delay) {
+    if (!db) return;
+    if (!window.laneDirty) return;                    // 바뀐 것이 없으면 저장하지 않음
+    if (laneSaveTimer) clearTimeout(laneSaveTimer);
+    const d = (typeof delay === 'number') ? delay : 700;
+    laneSaveTimer = setTimeout(function() {
+        laneSaveTimer = null;
+        window.laneDirty = false;
+        db.ref('bowling_v14/laneSettings').set(JSON.parse(JSON.stringify(laneSettings)))
+            .then(function() { console.log('레인 설정 저장 완료'); })
+            .catch(function(err) { console.error('레인 설정 저장 실패', err); });
+    }, d);
+};
+
 window.renderCustomLaneConfig = function() {
     const c = document.getElementById('laneConfigArea');
     if(!c) return;
-    
-    if(selectedBlocks.length === 0) { 
-        c.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:30px; color:#999;">[1. 구역 선택] 버튼을 눌러주세요.</div>'; 
-        return; 
+
+    if(!selectedBlocks || selectedBlocks.length === 0) {
+        c.dataset.zoneKey = '';
+        c.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:30px; color:#999;">[1. 구역 선택] 버튼을 눌러주세요.</div>';
+        return;
     }
 
+    const zones = [...selectedBlocks.map(Number)].sort((a,b)=>a-b);
+    const zoneKey = zones.join(',');
+    const lanes = [];
+    zones.forEach(z => {
+        const start = (z-1)*4 + 3;
+        [start, start+1, start+2, start+3].forEach(l => lanes.push(l));
+    });
+
+    // ✅ 구역이 그대로면 : 칸을 새로 만들지 않고 '값만' 맞춘다
+    if (c.dataset.zoneKey === zoneKey && c.querySelectorAll('.lane-input').length === lanes.length * 2) {
+        lanes.forEach(l => {
+            ['cnt_', 'team_'].forEach(prefix => {
+                const el = c.querySelector('[data-key="' + prefix + l + '"]');
+                if (!el) return;
+                if (el === document.activeElement) return;   // 입력 중인 칸은 건드리지 않음
+                const v = parseInt(laneSettings[prefix + l]) || 0;
+                const s = v > 0 ? String(v) : '';
+                if (el.value !== s) el.value = s;
+            });
+        });
+        window.updateLaneTotal();
+        return;
+    }
+
+    // ✅ 구역이 바뀌었을 때만 새로 그린다
     let html = '';
-    selectedBlocks.sort((a,b)=>a-b).forEach(z => {
-        const start = (z-1)*4 + 3; 
-        [start, start+1, start+2, start+3].forEach(l => {
-            let valCnt = laneSettings['cnt_'+l] || 0; 
-            let valTeam = laneSettings['team_'+l] || 0;
-            
-            html += `
+    lanes.forEach(l => {
+        const valCnt = laneSettings['cnt_'+l] || 0;
+        const valTeam = laneSettings['team_'+l] || 0;
+
+        html += `
             <div class="lane-box-v13">
                 <div class="lane-label" style="font-weight:bold; color:var(--purple);">${l}L</div>
-                
-                <input type="number" inputmode="numeric" class="lane-input" placeholder="인원"
-                       value="${valCnt > 0 ? valCnt : ''}" 
-                       onfocus="window.isConfigEditing=true;" 
-                       onblur="window.isConfigEditing=false;" 
-                       onchange="window.updateConfig('cnt_${l}', this.value)"
+
+                <input type="number" inputmode="numeric" class="lane-input" data-key="cnt_${l}" placeholder="인원"
+                       value="${valCnt > 0 ? valCnt : ''}"
+                       onfocus="window.isConfigEditing=true;"
+                       onblur="window.onLaneBlur()"
+                       oninput="window.onLaneInput('cnt_${l}', this)"
+                       onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
                        style="width: 100%; height:40px; text-align: center; border: 1px solid #ccc; font-size:1.2rem;">
-                
-                <input type="number" inputmode="numeric" class="lane-input" placeholder="팀"
-                       value="${valTeam > 0 ? valTeam : ''}" 
-                       onfocus="window.isConfigEditing=true;" 
-                       onblur="window.isConfigEditing=false;" 
-                       onchange="window.updateConfig('team_${l}', this.value)"
+
+                <input type="number" inputmode="numeric" class="lane-input" data-key="team_${l}" placeholder="팀"
+                       value="${valTeam > 0 ? valTeam : ''}"
+                       onfocus="window.isConfigEditing=true;"
+                       onblur="window.onLaneBlur()"
+                       oninput="window.onLaneInput('team_${l}', this)"
+                       onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
                        style="width: 100%; height:40px; text-align: center; border: 1px solid #ccc; font-size:1.2rem; background:#f9f9f9;">
-            </div>`; 
-        });
+            </div>`;
     });
+    c.dataset.zoneKey = zoneKey;
     c.innerHTML = html;
+    // 다시 그리면서 입력 중이던 칸이 사라졌다면 편집 잠금을 풀어둔다
+    const ae = document.activeElement;
+    if (!ae || !ae.classList || !ae.classList.contains('lane-input')) window.isConfigEditing = false;
+    window.updateLaneTotal();
 };
 
-window.updateConfig = function(k, v) { 
-    laneSettings[k] = parseInt(v) || 0; 
-    if(db) {
-        db.ref('bowling_v14/laneSettings').set(laneSettings)
-            .then(() => {
-                console.log("레인 설정 저장 완료");
-                window.renderCustomLaneConfig(); 
-            });
-    } else {
-        window.renderCustomLaneConfig(); 
-    }
+window.updateConfig = function(k, v) {
+    laneSettings[k] = parseInt(v) || 0;
+    window.laneDirty = true;
+    window.updateLaneTotal();
+    window.scheduleLaneSave(0);
+    // ⚠️ 예전에는 저장 뒤 화면을 다시 그려서 방금 누른 칸이 사라졌습니다. 이제 다시 그리지 않습니다.
 };
 
 // 🛠️ [원상 복구] 완벽하게 맞았던 원래의 개인 에버리지 계산 공식
@@ -2377,6 +2659,413 @@ window.getMyTier = function() {
     return 'purple'; // 5번째 티어 안내 추가
 };
 
+/* ============================================================
+   🎰 [수리] 카지노 배정 엔진
+   - 원인: 화면(showPanel/updateUI)과 조편성 버튼은 renderCasino(),
+           initCasinoFromSetup(), setGameMode()를 부르는데 이 함수들이
+           파일 안에 아예 없었습니다. 그래서 카지노 탭을 열면
+           "window.renderCasino is not a function" 오류가 나고
+           판이 그려지지 않았습니다.
+   - 수리: 칩 만들기 → 등급별 칩 뽑기 → 고스트 확인/배정 종료까지
+           카지노 기능을 끝까지 쓸 수 있게 다시 붙였습니다.
+   ============================================================ */
+const CASINO_TIERS = ['red', 'blue', 'green', 'yellow', 'purple'];
+const CASINO_TIER_KOR = { red: '레드', blue: '블루', green: '그린', yellow: '옐로', purple: '퍼플' };
+const CASINO_TIER_ICON = { red: '🔴', blue: '🔵', green: '🟢', yellow: '🟡', purple: '🟣' };
+
+window.casinoMode = 'team';
+window.casinoSignature = '';
+
+window.escHtml = function(v) {
+    return String(v === undefined || v === null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+};
+
+window.casinoPower = function() {
+    const myName = (loggedInUser || '').trim();
+    return isAdmin || (managers.jungmo === myName) || (managers.lightning === myName);
+};
+
+window.casinoChipsOf = function(c, tier) {
+    if (!c) return [];
+    const arr = c[tier + 'Chips'];
+    return Array.isArray(arr) ? arr : [];
+};
+
+window.casinoAllChips = function(c) {
+    const out = [];
+    CASINO_TIERS.forEach(tier => {
+        window.casinoChipsOf(c, tier).forEach((chip, idx) => {
+            if (chip) out.push({ tier: tier, idx: idx, chip: chip });
+        });
+    });
+    return out;
+};
+
+window.setGameMode = function(mode) {
+    window.casinoMode = (mode === 'individual') ? 'individual' : 'team';
+    window.renderCasinoModeButtons();
+    if (db && window.casino && window.casino.status !== 'finished') {
+        db.ref('bowling_v14/casino/mode').set(window.casinoMode);
+    }
+};
+
+window.renderCasinoModeButtons = function() {
+    const bt = document.getElementById('btnTeamMode');
+    const bs = document.getElementById('btnSoloMode');
+    const m = (window.casino && window.casino.mode) ? window.casino.mode : window.casinoMode;
+    if (bt) bt.style.background = (m === 'team') ? 'var(--accent)' : '#ccc';
+    if (bs) bs.style.background = (m === 'individual') ? 'var(--accent)' : '#ccc';
+};
+
+// 레인 설정(구역·인원·팀)을 읽어서 팀 묶음과 레인별 정원(cnt)을 만든다
+window.casinoTeamsFromSetup = function() {
+    const laneRows = [];
+    for (let l = 1; l <= 20; l++) {
+        const cntEl = document.getElementById('cnt_' + l);
+        const teamEl = document.getElementById('team_' + l);
+        if (cntEl) laneSettings['cnt_' + l] = parseInt(cntEl.value) || 0;
+        if (teamEl) laneSettings['team_' + l] = parseInt(teamEl.value) || 0;
+        const cnt = parseInt(laneSettings['cnt_' + l]) || 0;
+        const teamNo = parseInt(laneSettings['team_' + l]) || 0;
+        if (cnt > 0) laneRows.push({ lane: l, cnt: cnt, teamNo: teamNo });
+    }
+    if (laneRows.length === 0) return { teams: [], laneRows: laneRows };
+
+    // 개인전 : 레인 하나가 한 조
+    if (window.casinoMode === 'individual') {
+        return {
+            teams: laneRows.map(r => ({ teamNo: r.lane, lanes: [{ lane: r.lane, cap: r.cnt }] })),
+            laneRows: laneRows
+        };
+    }
+
+    // 팀전 : 같은 팀 번호의 레인들을 한 팀으로 묶음
+    const byTeam = {};
+    const noTeam = [];
+    laneRows.forEach(r => {
+        if (r.teamNo > 0) {
+            if (!byTeam[r.teamNo]) byTeam[r.teamNo] = [];
+            byTeam[r.teamNo].push({ lane: r.lane, cap: r.cnt });
+        } else {
+            noTeam.push(r);
+        }
+    });
+    // 팀 번호를 비워둔 레인은 두 레인씩 묶어서 새 팀으로
+    let autoNo = 1 + Math.max(0, ...Object.keys(byTeam).map(Number));
+    noTeam.sort((a, b) => a.lane - b.lane).forEach((r, i) => {
+        const tno = autoNo + Math.floor(i / 2);
+        if (!byTeam[tno]) byTeam[tno] = [];
+        byTeam[tno].push({ lane: r.lane, cap: r.cnt });
+    });
+
+    const teams = Object.keys(byTeam).map(Number).sort((a, b) => a - b)
+        .map(tn => ({ teamNo: tn, lanes: byTeam[tn].sort((a, b) => a.lane - b.lane) }));
+    return { teams: teams, laneRows: laneRows };
+};
+
+// 🎰 카지노 판 새로 짜기 (관리자)
+window.initCasinoFromSetup = function() {
+    if (!window.casinoPower()) return alert("🚫 카지노 배정은 관리자(정모장·번개장)만 시작할 수 있습니다.");
+
+    const players = (attendees || []).filter(n => n && !String(n).includes("고스트"));
+    if (players.length === 0) return alert("❌ 참석 신청한 명단이 없습니다.\n[1.참석] 탭에서 참석자를 먼저 받아주세요.");
+
+    const setup = window.casinoTeamsFromSetup();
+    if (setup.teams.length === 0) {
+        return alert("❌ [2.조편성]에서 구역을 고르고 레인별 인원(참석숫자)을 먼저 입력해주세요.");
+    }
+
+    const teams = setup.teams;
+    const teamTotal = teams.length;
+    const totalCap = setup.laneRows.reduce((s, r) => s + r.cnt, 0);
+
+    // 실력 순위 (가중치 에버리지가 높은 순)
+    const ranking = players.map(n => {
+        const st = (typeof window.getWeightedStats === 'function') ? window.getWeightedStats(n) : { weightedAvg: 0 };
+        return { name: n, avg: parseFloat(st.weightedAvg) || 0 };
+    }).sort((a, b) => b.avg - a.avg);
+
+    // 등급 나누기 : 위에서부터 팀 수만큼 레드 → 블루 → 그린 → 옐로 → 퍼플
+    const tierMap = {};
+    const tierOrder = {};
+    ranking.forEach((p, i) => {
+        let ti = Math.floor(i / teamTotal);
+        if (ti > CASINO_TIERS.length - 1) ti = CASINO_TIERS.length - 1;
+        const tier = CASINO_TIERS[ti];
+        tierMap[p.name] = tier;
+        if (!tierOrder[tier]) tierOrder[tier] = [];
+        tierOrder[tier].push(p.name);
+    });
+
+    // 조편성 레인별 인원(cnt)대로 정확한 슬롯 풀 생성 (팀 내 레인들은 번갈아 배치)
+    const teamQueues = {};
+    teams.forEach(t => {
+        const rem = t.lanes.map(l => ({ lane: l.lane, left: l.cap }));
+        const q = [];
+        let progress = true;
+        while (progress) {
+            progress = false;
+            rem.forEach(item => {
+                if (item.left > 0) {
+                    q.push({ lane: item.lane, teamNo: t.teamNo });
+                    item.left -= 1;
+                    progress = true;
+                }
+            });
+        }
+        teamQueues[t.teamNo] = q;
+    });
+
+    const casino = {
+        status: 'open',
+        mode: window.casinoMode,
+        createdAt: Date.now(),
+        teamCount: teamTotal,
+        tierMap: tierMap
+    };
+    const teamFill = {};
+    teams.forEach(t => { teamFill[t.teamNo] = 0; });
+
+    // 각 등급 인원 + 남는 레인 자리(고스트)까지 모두 슬롯에 배정
+    const extraGhosts = Math.max(0, totalCap - players.length);
+    const activeTiers = CASINO_TIERS.filter(t => (tierOrder[t] || []).length > 0);
+    const lastTier = activeTiers.length > 0 ? activeTiers[activeTiers.length - 1] : 'red';
+
+    CASINO_TIERS.forEach(tier => {
+        let needCount = (tierOrder[tier] || []).length;
+        if (tier === lastTier) needCount += extraGhosts;
+        if (needCount === 0) return;
+
+        const chips = [];
+        for (let i = 0; i < needCount; i++) {
+            // 남은 자리가 있는 팀 중 인원이 가장 적은 팀 우선
+            const availTeams = teams
+                .filter(t => teamQueues[t.teamNo].length > 0)
+                .sort((a, b) => (teamFill[a.teamNo] - teamFill[b.teamNo]) || (a.teamNo - b.teamNo));
+            let slot;
+            if (availTeams.length > 0) {
+                const chosen = availTeams[0];
+                slot = teamQueues[chosen.teamNo].shift();
+                teamFill[chosen.teamNo] += 1;
+            } else {
+                // 정원보다 참석자가 많을 때만 예비 순환
+                const fallback = teams[i % teams.length];
+                const fl = fallback.lanes[teamFill[fallback.teamNo] % fallback.lanes.length].lane;
+                teamFill[fallback.teamNo] += 1;
+                slot = { lane: fl, teamNo: fallback.teamNo };
+            }
+            chips.push({ slot: slot, pickedBy: '' });
+        }
+        casino[tier + 'Chips'] = chips;
+    });
+
+    if (!db) return alert("❌ 데이터베이스 연결이 없습니다.");
+
+    db.ref('bowling_v14/casino').set(casino).then(() => {
+        window.casino = casino;
+        window.casinoSignature = '';
+        window.renderCasino();
+        if (typeof window.showPanel === 'function') window.showPanel('casinoPanel');
+        alert("🎰 카지노 판을 새로 만들었습니다!\n"
+            + players.length + "명 · 총 " + Math.max(players.length, totalCap) + "칩 · " + teamTotal + "팀\n\n"
+            + "조편성 레인 인원대로 배정됐어요. 각자 자기 등급 색깔 칩을 뽑아주세요.");
+    }).catch(err => alert("❌ 카지노 준비 실패: " + err.message));
+};
+
+// 칩 뽑기
+window.pickCasinoChip = function(tier, idx) {
+    const myName = (loggedInUser || '').trim();
+    if (!myName) return alert("로그인이 필요합니다.");
+
+    const c = window.casino;
+    if (!c) return alert("아직 카지노 판이 없습니다.\n관리자가 [카지노 판 새로 짜기]를 누르면 칩이 나타납니다.");
+    if (c.status === 'finished') return alert("이미 배정이 끝난 판입니다.");
+
+    const chips = window.casinoChipsOf(c, tier);
+    const chip = chips[idx];
+    if (!chip) return;
+    if (chip.pickedBy) return alert("이미 " + chip.pickedBy + " 님이 가져간 칩입니다.\n빈 칩을 골라주세요.");
+
+    const mine = window.casinoAllChips(c).find(x => x.chip.pickedBy === myName);
+    if (mine) {
+        return alert("이미 칩을 뽑으셨습니다.\n(" + (mine.chip.slot ? mine.chip.slot.teamNo : '?') + "팀 · "
+            + (mine.chip.slot ? mine.chip.slot.lane : '?') + "레인)");
+    }
+
+    const myTier = (c.tierMap && c.tierMap[myName]) || window.getMyTier();
+    if (!myTier) return alert("참석 명단에 " + myName + " 님이 없습니다.\n[1.참석] 탭에서 참석 신청을 먼저 해주세요.");
+
+    const freeInMyTier = window.casinoChipsOf(c, myTier).some(x => x && !x.pickedBy);
+    if (tier !== myTier && freeInMyTier) {
+        return alert("회원님 등급은 " + CASINO_TIER_ICON[myTier] + " " + CASINO_TIER_KOR[myTier] + " 입니다.\n"
+            + CASINO_TIER_KOR[myTier] + " 칩을 골라주세요.");
+    }
+
+    if (!confirm("이 칩을 뽑을까요?")) return;
+
+    db.ref('bowling_v14/casino/' + tier + 'Chips/' + idx + '/pickedBy')
+        .transaction(cur => (cur ? undefined : myName))
+        .then(res => {
+            if (!res || res.committed === false) {
+                return alert("방금 다른 분이 이 칩을 가져갔습니다.\n다른 칩을 골라주세요.");
+            }
+            window.casinoSignature = '';
+            const lane = chip.slot ? chip.slot.lane : '?';
+            const teamNo = chip.slot ? chip.slot.teamNo : '?';
+            alert("🎉 " + myName + " 님은\n" + teamNo + "팀 · " + lane + "레인 입니다!");
+        });
+};
+
+window.casinoPeekAll = false;
+window.toggleCasinoPeek = function() {
+    if ((loggedInUser || '').trim() !== '김범주') return;
+    window.casinoPeekAll = !window.casinoPeekAll;
+    window.casinoSignature = '';
+    window.renderCasino();
+};
+
+// 🎰 카지노 화면 그리기
+window.renderCasino = function() {
+    const area = document.getElementById('casinoArea');
+    if (!area) return;
+
+    const statusEl = document.getElementById('casinoStatus');
+    const adminBox = document.getElementById('adminCasinoControls');
+    const hasPower = window.casinoPower();
+    if (adminBox) adminBox.style.display = hasPower ? 'block' : 'none';
+    window.renderCasinoModeButtons();
+
+    const myName = (loggedInUser || '').trim();
+    const c = window.casino;
+    const all = window.casinoAllChips(c);
+    const picked = all.filter(x => x.chip && x.chip.pickedBy).length;
+    const myTier = (c && c.tierMap && c.tierMap[myName]) || null;
+    const finished = !!(c && c.status === 'finished');
+    const isBeomju = (myName === '김범주');
+    const peekAll = isBeomju && !!window.casinoPeekAll;
+
+    if (!c || all.length === 0) {
+        window.casinoSignature = '';
+        area.innerHTML = '<p style="text-align:center; color:rgba(255,255,255,0.55); padding-top:40px; line-height:1.8;">'
+            + '아직 카지노 판이 없습니다.<br>[2.조편성]에서 구역과 레인 인원을 정한 뒤<br>'
+            + '<b style="color:#f1c40f;">[카지노 판 새로 짜기]</b>를 눌러주세요.</p>';
+        if (statusEl) statusEl.innerHTML = '🎰 칩을 준비하면 이 테이블 위에 나타납니다.';
+        return;
+    }
+
+    // 칩 상태가 바뀔 때만 다시 그린다 (누르는 도중 화면이 새로 그려지지 않게)
+    const sig = [finished ? 'F' : 'O', peekAll ? 'P' : 'N', c.createdAt || 0, myName, myTier || '-', all.map(x => x.chip.pickedBy || '-').join(',')].join('|');
+    if (sig !== window.casinoSignature) {
+        window.casinoSignature = sig;
+
+        // 등급별 요약 바 (색상별 남은 개수 안내)
+        const summaryHtml = '<div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-bottom:14px;">'
+            + CASINO_TIERS.map(tier => {
+                const chips = window.casinoChipsOf(c, tier);
+                if (chips.length === 0) return '';
+                const remainCnt = chips.filter(x => x && !x.pickedBy).length;
+                const isMine = (tier === myTier && !finished);
+                return '<span style="font-size:0.78rem; padding:4px 9px; border-radius:14px; '
+                    + 'background:' + (isMine ? 'rgba(241,196,15,0.22)' : 'rgba(0,0,0,0.28)') + '; '
+                    + 'border:1px solid ' + (isMine ? '#f1c40f' : 'rgba(255,255,255,0.2)') + '; color:#fff; font-weight:bold;">'
+                    + CASINO_TIER_ICON[tier] + ' ' + CASINO_TIER_KOR[tier] + ' ' + remainCnt + '/' + chips.length
+                    + (isMine ? ' ★' : '') + '</span>';
+            }).join('') + '</div>';
+
+        // 바닥에 던져서 섞은 듯이 판 생성 시점(createdAt) 기준으로 모든 등급 칩을 한 판에 섞기
+        let seed = Number(c.createdAt) || 1234567;
+        const rand = () => {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            return seed / 4294967296;
+        };
+        const mixed = [...all];
+        for (let i = mixed.length - 1; i > 0; i--) {
+            const j = Math.floor(rand() * (i + 1));
+            const tmp = mixed[i]; mixed[i] = mixed[j]; mixed[j] = tmp;
+        }
+
+        // 일자 줄 세우기 없이 바닥에 어지럽게 던져 놓은 듯 자유 배치 (겹치지 않게 최소 간격 유지)
+        const placed = [];
+        const estCols = 4;
+        const maxTop = Math.max(220, Math.ceil(mixed.length / estCols) * 96 + 30);
+        let maxBottom = 220;
+
+        const chipsHtml = mixed.map((item, idx) => {
+            const tier = item.tier;
+            const i = item.idx;
+            const chip = item.chip;
+            const flipped = finished || !!chip.pickedBy || peekAll;
+            const laneTxt = (chip.slot ? chip.slot.lane : '?') + 'L';
+            const backLabel = chip.pickedBy
+                ? window.escHtml(chip.pickedBy)
+                : (finished ? '고스트' : ((chip.slot ? chip.slot.teamNo : '?') + '팀'));
+
+            // 어지럽게 흩어진 좌표 찾기 (최대 50번 시도해서 너무 겹치지 않게)
+            let bestX = 8 + rand() * 68;
+            let bestY = 10 + rand() * (maxTop - 90);
+            let bestScore = -1;
+            for (let tries = 0; tries < 50; tries++) {
+                const cx = 3 + rand() * 73; // % (칩 너비 70px 고려)
+                const cy = 6 + rand() * (maxTop - 86);
+                let minDist = 9999;
+                for (let p = 0; p < placed.length; p++) {
+                    const dx = (cx - placed[p].x) * 3.2; // %를 대략 px 비율로 환산
+                    const dy = (cy - placed[p].y);
+                    const d = Math.hypot(dx, dy);
+                    if (d < minDist) minDist = d;
+                }
+                if (placed.length === 0 || minDist >= 78) {
+                    bestX = cx; bestY = cy; bestScore = minDist; break;
+                }
+                if (minDist > bestScore) {
+                    bestScore = minDist; bestX = cx; bestY = cy;
+                }
+            }
+            placed.push({ x: bestX, y: bestY });
+            if (bestY + 86 > maxBottom) maxBottom = bestY + 86;
+
+            const tilt = Math.round((rand() - 0.5) * 44); // -22deg ~ +22deg 자유 회전
+            const back = flipped
+                ? '<span style="font-size:1.15rem; font-weight:900; color:#fff; line-height:1; text-shadow:0 1px 3px rgba(0,0,0,0.65);">' + laneTxt + '</span>'
+                  + '<span style="margin-top:4px; font-size:0.6rem; font-weight:bold; color:#fff; background:rgba(0,0,0,0.45); border-radius:8px; padding:1px 5px; max-width:86%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + backLabel + '</span>'
+                : '<span style="font-size:1.45rem; font-weight:900; color:#fff; text-shadow:0 2px 5px rgba(0,0,0,0.6);">?</span>';
+
+            return '<div class="casino-chip scattered ' + tier + 'Chips ' + (flipped ? 'picked' : '') + '" '
+                + 'style="left:' + bestX.toFixed(1) + '%; top:' + Math.round(bestY) + 'px; z-index:' + (idx + 1) + '; transform:rotate(' + tilt + 'deg);" '
+                + 'onclick="window.pickCasinoChip(\'' + tier + '\', ' + i + ')">'
+                + '<div class="chip-inner">'
+                + '<div class="chip-front">?</div>'
+                + '<div class="chip-back">' + back + '</div>'
+                + '</div></div>';
+        }).join('');
+
+        const gridHtml = '<div class="casino-felt-scatter" style="height:' + Math.round(maxBottom) + 'px;">' + chipsHtml + '</div>';
+
+        area.innerHTML = summaryHtml + gridHtml;
+    }
+
+    if (statusEl) {
+        const realCount = (attendees || []).filter(n => n && !String(n).includes('고스트')).length;
+        const peekBtn = (isBeomju && !finished)
+            ? '<div style="margin-top:8px;"><button type="button" onclick="window.toggleCasinoPeek()" style="padding:6px 12px; border-radius:8px; border:1px solid #f1c40f; background:' + (peekAll ? '#f1c40f' : 'rgba(0,0,0,0.35)') + '; color:' + (peekAll ? '#000' : '#f1c40f') + '; font-weight:bold; font-size:0.85rem; cursor:pointer;">' + (peekAll ? '🙈 전체 칩 다시 덮기 (김범주 전용)' : '🔍 전체 칩 열어보기 (김범주 전용)') + '</button></div>'
+            : '';
+        if (finished) {
+            statusEl.innerHTML = '✅ 배정 완료 — 칩 ' + all.length + '개 중 ' + picked + '명이 뽑았습니다.';
+        } else {
+            const remain = all.length - picked;
+            const mismatch = (realCount > 0 && realCount !== all.length)
+                ? '<div style="margin-top:6px; font-size:0.85rem; color:#ffe066;">⚠️ 현재 참석자(' + realCount + '명)와 칩(' + all.length + '개) 수가 다릅니다. [카지노 판 새로 짜기]를 눌러 주세요!</div>'
+                : '';
+            statusEl.innerHTML = (myTier
+                ? '내 등급: ' + CASINO_TIER_ICON[myTier] + ' ' + CASINO_TIER_KOR[myTier] + ' · '
+                : '<span style="color:#ffd43b;">참석 명단에 없음 · </span>')
+                + '남은 칩 ' + remain + '개 / 전체 ' + all.length + '개' + mismatch + peekBtn;
+        }
+    }
+};
+
 // 카지노 종료 후 -> 공식 팀 확정 -> 점수 입력창 직행
 // 3. 카지노 종료 및 입력창 직행 (에러 원인 해결 완벽 수리)
 // 3. 카지노 종료 및 입력창 직행
@@ -2384,6 +3073,8 @@ window.finishCasino = function() {
     if (!isAdmin) return alert("관리자만 종료할 수 있습니다.");
     if (!confirm("카지노 배정을 종료하고 '점수 입력창'으로 바로 이동할까요?")) return;
     if (!window.casino) return alert("카지노 데이터가 없습니다.");
+    const pickedAll = window.casinoAllChips(window.casino).filter(x => x.chip && x.chip.pickedBy).length;
+    if (pickedAll === 0) return alert("아직 아무도 칩을 뽑지 않았습니다.");
 
     const allChips = [
         ...(window.casino.redChips || []), ...(window.casino.blueChips || []),
@@ -2414,6 +3105,7 @@ window.finishCasino = function() {
     let finalTeams = Object.values(finalTeamsMap).sort((a,b) => a.teamNo - b.teamNo);
     const maxAvg = Math.max(...finalTeams.map(t => t.totalAvg), 0);
     finalTeams.forEach(t => t.matchHandy = Math.max(0, Math.round(maxAvg - t.totalAvg)));
+    const ghostSlots = allChips.filter(ch => !ch.pickedBy).length;
 
     const updates = {};
     updates[`bowling_v14/gameTeams/${currentTargetGame}`] = finalTeams; 
@@ -2423,7 +3115,8 @@ window.finishCasino = function() {
 
     db.ref().update(updates).then(() => {
         currentInputGame = currentTargetGame; // 🎯 이 한 줄 추가!
-        alert("✅ 배정 완료! 점수 입력창으로 바로 이동합니다.");
+        window.casinoSignature = '';
+        alert("✅ 배정 완료! (" + (allChips.length - ghostSlots) + "명 · 고스트 " + ghostSlots + "자리)\n점수 입력창으로 바로 이동합니다.");
         window.showPanel('inputPanel', document.querySelectorAll('.tab-btn')[4]);
     }).catch(err => {
         alert("저장 실패: " + err.message);
@@ -2555,7 +3248,8 @@ if (db) {
         
         if(val.managers) managers = val.managers; 
         if(val.laneSettings) laneSettings = val.laneSettings || {}; 
-        if(val.selectedBlocks) selectedBlocks = val.selectedBlocks || []; 
+        // 🛡️ 방금 구역 버튼을 눌렀는데 먼저 보낸 저장 응답이 돌아와서 되돌리는 것을 막습니다 (1.5초 보호)
+        if(val.selectedBlocks && (Date.now() - (window.zoneChangedAt || 0) > 1500)) selectedBlocks = val.selectedBlocks || []; 
 
         if (!window.isScoreEditing && !window.isConfigEditing) {
             gameTeams = val.gameTeams || {};
@@ -2563,10 +3257,37 @@ if (db) {
         }
     });
 }
+// 💾 [보강] 점수칸에서 손을 떼면 그 점수를 조용히 저장합니다.
+//   (원래 부르기만 하고 함수가 없어서 오류가 나던 자리입니다)
+window.syncScoreDirect = function(gameNo, teamNo, name, value) {
+    const v = parseInt(value) || 0;
+    const teams = gameTeams[gameNo] || [];
+    let changed = false;
+    teams.forEach(t => {
+        if (String(t.teamNo) !== String(teamNo)) return;
+        (t.members || []).forEach(m => {
+            if (m.name === name) { m.score = v; changed = true; }
+        });
+    });
+    if (!changed || !db) return;
+
+    if (window.scoreSaveTimer) clearTimeout(window.scoreSaveTimer);
+    window.scoreSaveTimer = setTimeout(function() {
+        window.scoreSaveTimer = null;
+        db.ref('bowling_v14/gameTeams').set(JSON.parse(JSON.stringify(gameTeams)))
+            .then(() => console.log('점수 자동 저장 완료'))
+            .catch(err => console.error('점수 저장 실패', err));
+    }, 900);
+};
+
 window.renderInputs = function() {
     const tabs = document.getElementById('inputTabs');
     const area = document.getElementById('inputGridArea');
     if (!area) return;
+
+    // 입력 중인 점수칸이 있으면 화면을 다시 그리지 않는다 (한 번 클릭으로 입력되게)
+    const focusedEl = document.activeElement;
+    if (focusedEl && focusedEl.classList && focusedEl.classList.contains('score-input')) return;
 
     const myName = (loggedInUser || "").trim();
     const isPowerfulManager = isAdmin || (managers.jungmo === myName) || (managers.lightning === myName);
@@ -2724,6 +3445,7 @@ window.renderAllStats = function() {
     if(typeof window.renderHistoricalStats === 'function') window.renderHistoricalStats();
     if(typeof window.renderStatsGameTabs === 'function') window.renderStatsGameTabs();
     if(typeof window.renderCurrentGameStats === 'function') window.renderCurrentGameStats(); 
+    if(typeof window.renderTodayTotalRank === 'function') window.renderTodayTotalRank();
 
     const panel = document.getElementById('statsPanel');
     if(!panel) return;
