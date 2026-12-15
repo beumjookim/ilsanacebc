@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V18.0 (Final)</title>
+<title>Ace Bowling V18.1 (710)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -426,13 +426,155 @@
     text-align: left;
     text-shadow: 1px 1px 2px #000;
 }
+/* ============================================================
+   ✨ V18.1 [710 참고] 시니어 친화 UI
+   - ① 하단 고정 탭바  ② 큰 글씨 퀵버튼  ③ 출석 요약 + 행운상
+   - ④ 마이볼링 개인 기록 카드
+   ============================================================ */
+:root { --bn-h: 68px; }
+
+/* ── ① 하단 고정 탭바 (모바일에서 엄지로 닿는 곳) ───────────── */
+#bottomNav {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    height: var(--bn-h);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: content-box;
+    background: #ffffff;
+    border-top: 1px solid #dee2e6;
+    display: flex;
+    z-index: 2600;
+    box-shadow: 0 -4px 14px rgba(0,0,0,0.10);
+}
+#bottomNav .bn-btn {
+    flex: 1 1 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1px; padding: 6px 2px;
+    background: none; border: none; border-radius: 0;
+    color: #868e96; cursor: pointer;
+    font-weight: bold; font-size: 13px !important; line-height: 1.15;
+    height: auto !important; max-height: none !important;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.15s, background 0.15s;
+}
+#bottomNav .bn-btn .bn-ico { font-size: 24px !important; line-height: 1; }
+#bottomNav .bn-btn.active { color: #1971c2; background: #eef6ff; }
+#bottomNav .bn-btn.active .bn-ico { transform: translateY(-1px) scale(1.08); }
+#bottomNav .bn-btn:active { background: #e7f5ff; }
+
+/* 하단 탭바에 내용이 가려지지 않도록 여백 확보 */
+body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
+.content-area { padding-bottom: calc(var(--bn-h) + 60px) !important; }
+
+/* 넓은 화면(태블릿·PC)에서는 다섯 칸을 가운데로 모아 보기 좋게 */
+@media (min-width: 900px) {
+    #bottomNav { justify-content: center; }
+    #bottomNav .bn-btn { flex: 0 1 150px; max-width: 150px; }
+}
+
+/* ── ② 큰 글씨 퀵버튼 (광고·쇼핑 없이 딱 4개) ──────────────── */
+.quick-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 4px 0 12px 0;
+}
+@media (min-width: 760px) { .quick-grid { grid-template-columns: repeat(4, 1fr); } }
+.quick-btn {
+    min-height: 78px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: none; border-radius: 14px; color: #fff; cursor: pointer;
+    font-weight: 900; font-size: 17px !important; letter-spacing: -0.3px;
+    height: auto !important; max-height: none !important;
+    box-shadow: 0 3px 9px rgba(0,0,0,0.18);
+    transition: transform 0.08s, filter 0.15s;
+}
+.quick-btn .q-ico { font-size: 25px !important; line-height: 1; }
+.quick-btn:active { transform: scale(0.97); filter: brightness(0.95); }
+.quick-btn.q1 { background: linear-gradient(135deg, #22c55e, #0ca678); }
+.quick-btn.q2 { background: linear-gradient(135deg, #f59f00, #e8590c); }
+.quick-btn.q3 { background: linear-gradient(135deg, #4dabf7, #1971c2); }
+.quick-btn.q4 { background: linear-gradient(135deg, #9775fa, #6741d9); }
+
+/* ── ③ 출석 요약 카드 ─────────────────────────────────────── */
+.att-sum-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.att-sum-num { font-size: 27px; font-weight: 900; color: #1971c2; line-height: 1; }
+.att-sum-chip {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: #e7f5ff; border: 1px solid #a5d8ff; color: #1864ab;
+    padding: 5px 11px; border-radius: 16px; font-size: 14px; font-weight: bold;
+}
+.att-sum-chip.f { background: #fff0f6; border-color: #fcc2d7; color: #a61e4d; }
+
+/* ── ③ 행운상 추첨 ────────────────────────────────────────── */
+.lucky-stage {
+    background: radial-gradient(circle at 50% 20%, #3b1d6e, #1b0f33 70%);
+    border-radius: 16px; padding: 22px 12px 18px; text-align: center;
+    border: 2px solid #f1c40f; box-shadow: inset 0 0 26px rgba(241,196,15,0.18);
+}
+.lucky-name {
+    font-size: 30px; font-weight: 900; color: #ffe066; letter-spacing: -0.5px;
+    min-height: 2.6rem; line-height: 1.25; word-break: keep-all;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.6);
+}
+.lucky-sub { font-size: 13px; color: #d0bfff; font-weight: bold; margin-top: 8px; }
+.lucky-name.lucky-winner { color: #fff; animation: luckyPop 0.6s ease-out 2; }
+@keyframes luckyPop {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.22); }
+    70%  { transform: scale(0.96); }
+    100% { transform: scale(1); }
+}
+.lucky-winner-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.lucky-winner-list span {
+    background: #fff9db; border: 1px solid #ffe066; color: #a5670b;
+    padding: 5px 10px; border-radius: 14px; font-weight: bold; font-size: 14px;
+}
+
+/* ── ④ 마이볼링 개인 기록 카드 ────────────────────────────── */
+.mb-name {
+    cursor: pointer; text-decoration: underline dotted #adb5bd;
+    text-underline-offset: 3px; -webkit-tap-highlight-color: transparent;
+}
+.mb-name:active { opacity: 0.6; }
+.mb-hero {
+    display: flex; align-items: center; gap: 12px;
+    background: linear-gradient(135deg, #e7f5ff, #f8f9fa);
+    border: 1px solid #a5d8ff; border-radius: 14px; padding: 14px; margin-bottom: 12px;
+}
+.mb-avatar {
+    width: 54px; height: 54px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #4dabf7, #1971c2); color: #fff;
+    font-size: 21px; font-weight: 900;
+}
+.mb-tier {
+    display: inline-block; padding: 3px 9px; border-radius: 12px;
+    font-size: 12.5px; font-weight: 900; border: 1px solid transparent;
+}
+.mb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.mb-cell {
+    background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 12px;
+    padding: 10px 6px; text-align: center;
+}
+.mb-cell .mb-k { font-size: 12px; color: #868e96; font-weight: bold; }
+.mb-cell .mb-v { font-size: 21px; font-weight: 900; color: #212529; line-height: 1.25; }
+.mb-cell .mb-v small { font-size: 11px; font-weight: bold; color: #868e96; }
+.mb-hint {
+    background: #fff9db; border: 1px solid #ffe066; color: #856404;
+    border-radius: 10px; padding: 12px; text-align: center; font-size: 14px; line-height: 1.55;
+}
+.lucky-big-btn {
+    width: 100%; min-height: 56px; border: none; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(135deg, #f59f00, #e8590c); color: #fff;
+    font-size: 17px !important; font-weight: 900; max-height: none !important;
+    box-shadow: 0 3px 10px rgba(232,89,12,0.35);
+}
+.lucky-big-btn:disabled { opacity: 0.55; cursor: default; }
+
    </style>
 </head>
 <body>
 
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V18.0</p>
+        <p style="color:#eee; font-weight:bold;">V18.1</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -461,7 +603,7 @@
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V18.0</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V18.1</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -475,7 +617,7 @@
 </div>
 
     <div style="display: flex; align-items: center; gap: 6px;">
-        <span id="userInfo" style="font-weight: bold; color: var(--primary); font-size: 0.75rem; white-space: nowrap;"></span>
+        <span id="userInfo" onclick="window.openMyBowling(window.currentUserName())" title="내 마이볼링 기록 카드" style="font-weight: bold; color: var(--primary); font-size: 0.75rem; white-space: nowrap; cursor:pointer; text-decoration:underline dotted #adb5bd; text-underline-offset:3px;"></span>
         <button id="logoutBtn" onclick="window.logout()" style="padding: 3px 6px; background: var(--danger); color: white; border: none; border-radius: 4px; font-size: 0.7rem; font-weight: bold; cursor: pointer; white-space: nowrap;">로그아웃</button>
     </div>
 </div>
@@ -483,20 +625,43 @@
 
 
 <div class="tab-menu" id="mainTabMenu">
-    <button class="tab-btn active" onclick="window.showPanel('attendPanel', this)">1.참석</button>
-    <button class="tab-btn" onclick="window.showPanel('groupPanel', this)">2.조편성</button>
-    <button class="tab-btn" onclick="window.showPanel('casinoPanel', this)">🎰 카지노</button>
-    <button class="tab-btn" onclick="window.showPanel('progressPanel', this)">3.진행</button>
-    <button class="tab-btn" onclick="window.clickInputTab(this)">4.입력</button>
-    <button class="tab-btn" onclick="window.showPanel('statsPanel', this)">통계</button>
-    <button class="tab-btn" onclick="window.showPanel('archivePanel', this)">📂 기록보관소</button>
-    <button class="tab-btn" onclick="window.showPanel('memberPanel', this)">회원관리</button>
-    <button class="tab-btn" id="settingsTabBtn" onclick="window.showPanel('settingsPanel', this)" style="display:none;">⚙️ 설정</button>
+    <button class="tab-btn active" data-panel="attendPanel" onclick="window.showPanel('attendPanel', this)">1.참석</button>
+    <button class="tab-btn" data-panel="groupPanel" onclick="window.showPanel('groupPanel', this)">2.조편성</button>
+    <button class="tab-btn" data-panel="casinoPanel" onclick="window.showPanel('casinoPanel', this)">🎰 카지노</button>
+    <button class="tab-btn" data-panel="progressPanel" onclick="window.showPanel('progressPanel', this)">3.진행</button>
+    <button class="tab-btn" data-panel="inputPanel" onclick="window.clickInputTab(this)">4.입력</button>
+    <button class="tab-btn" data-panel="statsPanel" onclick="window.showPanel('statsPanel', this)">통계</button>
+    <button class="tab-btn" data-panel="archivePanel" onclick="window.showPanel('archivePanel', this)">📂 기록보관소</button>
+    <button class="tab-btn" data-panel="memberPanel" onclick="window.showPanel('memberPanel', this)">회원관리</button>
+    <button class="tab-btn" id="settingsTabBtn" data-panel="settingsPanel" onclick="window.showPanel('settingsPanel', this)" style="display:none;">⚙️ 설정</button>
 </div>
+
+<!-- ✨ V18.1 [710 참고] 하단 고정 탭바 (모바일 엄지존) -->
+<nav id="bottomNav" aria-label="주요 화면 바로가기">
+    <button class="bn-btn active" type="button" data-panel="attendPanel" onclick="window.goBottom('attendPanel')"><span class="bn-ico">🎳</span><span>참석</span></button>
+    <button class="bn-btn" type="button" data-panel="groupPanel" onclick="window.goBottom('groupPanel')"><span class="bn-ico">👥</span><span>조편성</span></button>
+    <button class="bn-btn" type="button" data-panel="casinoPanel" onclick="window.goBottom('casinoPanel')"><span class="bn-ico">🎰</span><span>카지노</span></button>
+    <button class="bn-btn" type="button" data-panel="statsPanel" onclick="window.goBottom('statsPanel')"><span class="bn-ico">🏆</span><span>순위</span></button>
+    <button class="bn-btn" type="button" data-panel="memberPanel" onclick="window.goBottom('memberPanel')"><span class="bn-ico">📋</span><span>회원</span></button>
+</nav>
 
         <div class="content-area">
             
             <div id="attendPanel" class="panel active">
+                <!-- ✨ V18.1 [710 참고] 큰 글씨 퀵버튼 + 오늘 출석 요약 -->
+                <div class="input-box" style="border:2px solid #a5d8ff; background:linear-gradient(180deg,#f7fbff,#ffffff);">
+                    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
+                        <b style="font-size:16px; color:#1971c2;">⚡ 자주 쓰는 기능</b>
+                        <span style="font-size:12px; color:#868e96;">한 번만 누르면 바로 실행</span>
+                    </div>
+                    <div class="quick-grid">
+                        <button type="button" class="quick-btn q1" onclick="window.quickAttendToday()"><span class="q-ico">✅</span><span>오늘 정모 참석</span></button>
+                        <button type="button" class="quick-btn q2" onclick="window.openLuckyDraw()"><span class="q-ico">🎁</span><span>행운상 추첨</span></button>
+                        <button type="button" class="quick-btn q3" onclick="window.goBottom('casinoPanel')"><span class="q-ico">🎰</span><span>카지노 칩 뽑기</span></button>
+                        <button type="button" class="quick-btn q4" onclick="window.goBottom('statsPanel')"><span class="q-ico">🏆</span><span>순위표 보기</span></button>
+                    </div>
+                    <div id="attSummaryBox"></div>
+                </div>
                 <div id="adminEventCreate" class="input-box" style="display:none; border:2px solid var(--accent);">
                     <h4 style="margin-top:0; color:var(--accent);">📅 새 모임 일정 등록 (공지)</h4>
                     <div style="display:flex; gap:5px; margin-bottom:10px;">
@@ -683,6 +848,9 @@
                     <div id="currentIndivRankTable"></div>
                     <div class="section-title" style="margin-top:40px; border-left:4px solid var(--danger);">👑 오늘의 최종 합계 순위 (전체 게임 누적)</div>
                     <div id="todayTotalRankTable"></div>      
+                    <div style="display:flex; gap:8px; margin-top:14px;">
+                        <button class="universal-btn" style="background:#f59f00; margin-bottom:0;" onclick="window.openLuckyDraw()">🎁 오늘의 행운상 추첨</button>
+                    </div>
                 </div>
             </div>
 <div id="archivePanel" class="panel">
@@ -901,7 +1069,7 @@ window.renderMembers = function() {
     area.innerHTML = members.sort((a,b)=>a.name.localeCompare(b.name)).map(m => `
         <div class="member-row" style="padding: 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; background:#fff;">
             <div style="display:flex; flex-direction:column;">
-                <b style="font-size:1.2rem; color:#333;">${m.name}</b>
+                <b class="mb-name" data-name="${window.escHtml(m.name)}" style="font-size:1.2rem; color:#333;">${m.name}</b>
                 <span style="font-size:0.9rem; color:#666;">
                     ${m.gender || '남'} / <span style="color:var(--purple); font-weight:bold;">H:${m.handicap || 0}</span>
                 </span>
@@ -1260,6 +1428,9 @@ window.showPanel = function(id, btn) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     if(btn) btn.classList.add('active');
 
+    // ✨ V18.1 하단 탭바 활성 표시를 현재 화면과 맞춤
+    if(typeof window.syncBottomNav === 'function') window.syncBottomNav(id);
+
     if(id !== 'inputPanel') currentInputTeam = null;
 
     // 데이터 렌더링 연결
@@ -1609,7 +1780,7 @@ window.renderEventList = function() {
                     return `
                         <div style="background:${mInfo.gender==='여'?'#fff0f6':'#e7f5ff'}; border:1px solid ${mInfo.gender==='여'?'#ffdeeb':'#d0ebff'}; padding:6px 12px; border-radius:20px; font-size:0.85rem; display:flex; align-items:center;">
                             <span style="color:#adb5bd; font-size:0.7rem; margin-right:4px;">${idx + 1}</span> 
-                            <b>${name}</b> 
+                            <b class="mb-name" data-name="${window.escHtml(name)}">${name}</b> 
                             <span style="margin-left:4px; color:#845ef7; font-weight:bold;">${mInfo.handicap}</span>
                             ${hasPower ? `<span style="color:#fa5252; margin-left:6px; cursor:pointer; font-weight:bold; font-size:1rem;" onclick="window.kickMember('${id}', '${name}')">×</span>` : ''}
                         </div>`;
@@ -1894,7 +2065,7 @@ window.renderCurrentGameStats = function() {
                     ${indivList.map((p, i) => `
                         <tr>
                             <td>${i + 1}</td>
-                            <td style="font-weight:bold; white-space:nowrap;">${p.name}</td>
+                            <td style="font-weight:bold; white-space:nowrap;"><span class="mb-name" data-name="${window.escHtml(p.name)}">${p.name}</span></td>
                             ${p.scores.map((s, idx) => `
                                 <td style="${(s >= 200) ? 'color:#e74c3c; font-weight:bold;' : ((idx+1) === currentStatsGame ? 'color:#222;' : 'color:#adb5bd;')} ${(idx+1) === currentStatsGame ? 'background:#e7f5ff;' : ''}">
                                     ${s}
@@ -1987,7 +2158,7 @@ window.renderHistoricalStats = function() {
         return `
             <tr>
                 <td>${i + 1}</td>
-                <td style="font-weight:bold;">${s.name}</td>
+                <td style="font-weight:bold;"><span class="mb-name" data-name="${window.escHtml(s.name)}">${s.name}</span></td>
                 <td style="font-size:0.8rem; color:#666;">${s.attendedSessions}/${clubWindowDates.length}</td>
                 <td>${s.count}</td>
                 <td ${avgClass}>${s.avg}</td>
@@ -2036,7 +2207,7 @@ window.renderTodayTotalRank = function() {
         return `
             <tr style="${i === 0 ? 'background: #fff9db; font-weight: bold;' : ''}">
                 <td>${i + 1}</td>
-                <td>${i === 0 ? '👑 ' : ''}${s.name}</td>
+                <td>${i === 0 ? '👑 ' : ''}<span class="mb-name" data-name="${window.escHtml(s.name)}">${s.name}</span></td>
                 <td>${s.gameCount}G</td>
                 <td ${totalClass}>${s.totalScore}</td>
             </tr>`;
@@ -2285,7 +2456,7 @@ window.renderGameProgress = function() {
         return `
             <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f1f1f1; align-items:center;">
                 <div style="line-height:1.2;">
-                    <b style="font-size:1.05rem; ${isG ? 'color:#e74c3c;' : ''}">${m.name}</b><br>
+                    <b class="mb-name" data-name="${window.escHtml(m.name)}" style="font-size:1.05rem; ${isG ? 'color:#e74c3c;' : ''}">${m.name}</b><br>
                     <small style="color:#666;">${!isG ? `(${s.simpleAvg12 || 0}) <b>${s.weightedAvg || 0}</b> ${arrow}` : `<span style="color:#e74c3c;">(타팀평균)</span>`} <b style="color:#8e44ad; margin-left:4px;">H:${h}</b></small>
                 </div>
                 <div style="font-size:1.15rem; font-weight:bold; ${isG ? 'color:#e74c3c;' : ''}">${total}</div>
@@ -3939,7 +4110,380 @@ const originalUpdateUIForCleanup = window.updateUI;
 window.updateUI = function() {
     if (originalUpdateUIForCleanup) originalUpdateUIForCleanup();
     // window.autoCleanUpOldData();  <-- 🚨 앞에 // 를 붙여서 청소기가 안 돌아가게 막습니다!
+    // ✨ V18.1: 오늘 출석 요약 카드도 같이 새로 그립니다
+    if (typeof window.refreshAttSummary === 'function') window.refreshAttSummary();
 };
+
+/* ============================================================
+   ✨ V18.1 [710 참고] 추가 기능 모음
+   ① 하단 고정 탭바 ② 큰 글씨 퀵버튼
+   ③ 오늘 출석 요약 + 행운상 추첨 ④ 마이볼링 개인 기록 카드
+   - 기존 데이터 구조(Firebase/localStorage)는 그대로 두고 읽기만 합니다.
+   - 행운상 당첨 기록만 이 기기(localStorage)에 날짜별로 남깁니다.
+   ============================================================ */
+
+window.currentUserName = function() {
+    return String(loggedInUser || '').trim();
+};
+
+/* ── ① 하단 탭바 ─────────────────────────────────────────── */
+window.syncBottomNav = function(panelId) {
+    document.querySelectorAll('#bottomNav .bn-btn').forEach(b => {
+        if (b.getAttribute('data-panel') === panelId) b.classList.add('active');
+        else b.classList.remove('active');
+    });
+};
+
+window.goBottom = function(panelId) {
+    if (!panelId) return;
+    const topBtn = document.querySelector('.tab-btn[data-panel="' + panelId + '"]');
+    window.showPanel(panelId, topBtn || null);
+    const ca = document.querySelector('.content-area');
+    if (ca) ca.scrollTop = 0;
+};
+
+/* ── ② 퀵버튼: 다가오는 모임 찾기 / 오늘 정모 참석 ───────── */
+window.findNextEvent = function() {
+    const now = new Date();
+    const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    const ids = Object.keys(events || {})
+        .filter(id => events[id] && events[id].date && events[id].date >= today)
+        .sort((a, b) => String(events[a].date + ' ' + (events[a].time || '')).localeCompare(String(events[b].date + ' ' + (events[b].time || ''))));
+    if (ids.length === 0) return null;
+    const ev = events[ids[0]];
+    return Object.assign({ _id: ids[0] }, ev);
+};
+
+window.quickAttendToday = function() {
+    const myName = window.currentUserName();
+    if (!myName) return alert("로그인이 필요합니다.");
+
+    const ev = window.findNextEvent();
+    if (!ev) return alert("📅 예정된 모임이 없습니다.\n관리자가 [새 모임 일정 등록]으로 공지를 올리면 참석 신청할 수 있어요.");
+
+    const list = Array.isArray(ev.attendees) ? ev.attendees.slice() : [];
+    if (list.includes(myName)) {
+        return alert("✅ 이미 " + ev.date + " 모임에 참석 신청하셨습니다.\n(현재 신청 " + list.length + "명)");
+    }
+
+    list.push(myName);
+    db.ref('bowling_v14/events/' + ev._id + '/attendees').set(list)
+        .then(() => {
+            alert("✅ " + myName + " 님, " + ev.date + " " + formatTime(ev.time) + " 모임 참석 완료!\n(현재 신청 " + list.length + "명)");
+        })
+        .catch(err => alert("❌ 참석 신청 실패: " + err.message));
+};
+
+/* ── ③ 오늘 출석 요약 ──────────────────────────────────────── */
+window.refreshAttSummary = function() {
+    const box = document.getElementById('attSummaryBox');
+    if (!box) return;
+
+    const real = (attendees || []).filter(n => n && !String(n).includes('고스트'));
+    const fCount = real.filter(n => (members.find(m => m.name === n) || {}).gender === '여').length;
+    const mCount = real.length - fCount;
+    const ev = window.findNextEvent();
+
+    let html = '<div style="border-top:1px dashed #dee2e6; padding-top:12px;">';
+    html += '<div class="att-sum-head" style="margin-bottom:8px;">'
+          + '<span style="font-size:14px; font-weight:900; color:#495057;">👥 오늘 참석</span>'
+          + '<span class="att-sum-num">' + real.length + '</span>'
+          + '<span style="font-size:16px; font-weight:bold; color:#495057;">명</span>'
+          + (real.length ? '<span style="font-size:13px; color:#868e96;">남 ' + mCount + ' · 여 ' + fCount + '</span>' : '')
+          + '</div>';
+
+    if (real.length > 0) {
+        html += '<div style="display:flex; flex-wrap:wrap; gap:6px;">'
+              + real.map(n => {
+                    const isF = (members.find(m => m.name === n) || {}).gender === '여';
+                    const me = (String(n).trim() === window.currentUserName()) ? ' ⭐' : '';
+                    return '<span class="att-sum-chip mb-name' + (isF ? ' f' : '') + '" data-name="' + window.escHtml(n) + '">'
+                        + window.escHtml(n) + me + '</span>';
+                }).join('')
+              + '</div>';
+    } else {
+        html += '<div style="font-size:14px; color:#adb5bd; padding:6px 0 2px; line-height:1.5;">'
+              + '아직 오늘 참석 명단이 비어 있습니다.<br>위의 <b style="color:#0ca678;">[오늘 정모 참석]</b> 버튼을 눌러주세요.</div>';
+    }
+
+    if (ev) {
+        const joined = (ev.attendees || []).includes(window.currentUserName());
+        html += '<div style="margin-top:10px; font-size:13px; color:#495057; background:#f8f9fa; border:1px solid #e9ecef; border-radius:10px; padding:8px 10px;">'
+              + '📅 다가오는 모임 <b>' + ev.date + '</b> ' + formatTime(ev.time)
+              + ' · 신청 <b>' + ((ev.attendees || []).length) + '명</b>'
+              + (joined ? ' <span style="color:#0ca678; font-weight:900;">· 나 참석 ✅</span>' : '')
+              + '</div>';
+    }
+    html += '</div>';
+    box.innerHTML = html;
+};
+
+/* ── ③ 행운상 추첨 (럭키 드로우) ──────────────────────────── */
+function luckyTodayKey() {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+}
+function luckyLoad() {
+    try {
+        const v = JSON.parse(localStorage.getItem('ace_lucky_' + luckyTodayKey()) || '[]');
+        return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+}
+function luckySave(arr) {
+    try { localStorage.setItem('ace_lucky_' + luckyTodayKey(), JSON.stringify(arr || [])); } catch (e) {}
+}
+
+window.luckyPool = function(excludeDrawn) {
+    let pool = (attendees || [])
+        .filter(n => n && !String(n).includes('고스트'))
+        .map(n => String(n).trim())
+        .filter(Boolean);
+    pool = [...new Set(pool)];
+    if (excludeDrawn) {
+        const w = luckyLoad();
+        pool = pool.filter(n => !w.includes(n));
+    }
+    return pool;
+};
+
+window.luckyCanDraw = function() {
+    const me = window.currentUserName();
+    return !!isAdmin || (managers.jungmo === me) || (managers.lightning === me);
+};
+
+window.openLuckyDraw = function() {
+    const total = window.luckyPool(false).length;
+    const winners = luckyLoad();
+    const stillIn = window.luckyPool(true).length;
+    const canDraw = window.luckyCanDraw();
+
+    document.getElementById('modalTitle').innerHTML = '🎁 행운상 추첨';
+    document.getElementById('modalContent').innerHTML =
+        '<div class="lucky-stage">'
+        + '<div class="lucky-name" id="luckyName">?</div>'
+        + '<div class="lucky-sub" id="luckySub">' + (total > 0 ? ('오늘 참석 ' + total + '명 중 1명') : '오늘 참석자가 없습니다') + '</div>'
+        + '</div>'
+        + '<button type="button" class="lucky-big-btn" id="luckyDrawBtn" style="margin-top:14px;" onclick="window.runLuckySpin()" '
+        + ((total > 0 && canDraw) ? '' : 'disabled') + '>' + (winners.length ? '🔁 다시 뽑기' : '🎯 추첨 시작') + '</button>'
+        + (canDraw ? '' : '<div class="mb-hint" style="margin-top:10px;">🔒 행운상 추첨은 <b>관리자·정모장</b>만 돌릴 수 있습니다.</div>')
+        + '<div id="luckyPoolInfo" style="text-align:center; font-size:13px; color:#868e96; margin-top:10px; font-weight:bold;"></div>'
+        + '<label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:14px; font-weight:bold; color:#495057;">'
+        + '<input type="checkbox" id="luckyExclude" checked style="width:22px; height:22px; max-height:none !important;"> 이미 뽑힌 사람은 빼고 뽑기</label>'
+        + '<div id="luckyWinnerArea" style="margin-top:14px;"></div>'
+        + (total === 0 ? '<div class="mb-hint" style="margin-top:12px;">오늘 참석자 명단이 비어 있습니다.<br>[참석] 화면에서 참석자를 먼저 등록해 주세요.</div>' : '')
+        + (winners.length > 0 ? '<button type="button" class="btn-sm" style="width:100%; margin-top:12px; padding:10px; color:#868e96;" onclick="window.resetLuckyDraw()">🗑️ 오늘 당첨 기록 지우기 (' + winners.length + '명)</button>' : '')
+        + (stillIn === 0 && total > 0 ? '<div class="mb-hint" style="margin-top:12px;">참석자 모두가 이미 당첨됐습니다.<br>기록을 지우면 처음부터 다시 뽑을 수 있어요.</div>' : '');
+
+    document.getElementById('modalOverlay').style.display = 'flex';
+    window.refreshLuckyWinners();
+};
+
+window.refreshLuckyWinners = function() {
+    const info = document.getElementById('luckyPoolInfo');
+    const area = document.getElementById('luckyWinnerArea');
+    const winners = luckyLoad();
+    if (info) {
+        const total = window.luckyPool(false).length;
+        info.innerText = '참석 ' + total + '명 · 남은 후보 ' + window.luckyPool(true).length + '명 · 당첨 ' + winners.length + '명';
+    }
+    if (!area) return;
+    area.innerHTML = winners.length
+        ? '<div style="font-size:13px; font-weight:900; color:#495057; margin-bottom:4px;">🏅 오늘의 당첨자</div>'
+          + '<div class="lucky-winner-list">'
+          + winners.map((n, i) => '<span>' + (i + 1) + '. ' + window.escHtml(n) + '</span>').join('')
+          + '</div>'
+        : '<div style="font-size:13px; color:#adb5bd;">아직 당첨자가 없습니다.</div>';
+};
+
+window.runLuckySpin = function() {
+    if (!window.luckyCanDraw()) return alert("🔒 행운상 추첨은 관리자·정모장만 돌릴 수 있습니다.");
+    const cb = document.getElementById('luckyExclude');
+    const excludeDrawn = cb ? cb.checked : true;
+    const pool = window.luckyPool(excludeDrawn);
+    const nameEl = document.getElementById('luckyName');
+    const subEl = document.getElementById('luckySub');
+    const btn = document.getElementById('luckyDrawBtn');
+    if (!nameEl) return;
+
+    if (pool.length === 0) {
+        if (window.luckyPool(false).length === 0) {
+            return alert("오늘 참석자 명단이 없습니다.\n[참석] 화면에서 참석자를 먼저 등록해 주세요.");
+        }
+        return alert("참석자 모두가 이미 당첨되었습니다.\n[오늘 당첨 기록 지우기]를 누른 뒤 다시 뽑아주세요.");
+    }
+
+    if (btn) btn.disabled = true;
+    nameEl.classList.remove('lucky-winner');
+    if (subEl) subEl.innerText = '두구두구... 🥁';
+
+    let tick = 0;
+    const reveal = () => {
+        const winner = pool[Math.floor(Math.random() * pool.length)];
+        const all = luckyLoad();
+        if (!all.includes(winner)) { all.push(winner); luckySave(all); }
+        nameEl.innerText = '🎉 ' + winner;
+        nameEl.classList.add('lucky-winner');
+        if (subEl) subEl.innerHTML = '<span style="color:#ffe066;">축하합니다! 오늘의 행운상</span>';
+        if (btn) { btn.disabled = false; btn.innerHTML = '🔁 다시 뽑기'; }
+        window.refreshLuckyWinners();
+    };
+    const frame = () => {
+        nameEl.innerText = pool[Math.floor(Math.random() * pool.length)];
+        tick++;
+        if (tick < 16) setTimeout(frame, 55);
+        else if (tick < 24) setTimeout(frame, 110);
+        else if (tick < 30) setTimeout(frame, 190);
+        else reveal();
+    };
+    frame();
+};
+
+window.resetLuckyDraw = function() {
+    if (!confirm("오늘의 행운상 당첨 기록을 지울까요?")) return;
+    luckySave([]);
+    const nameEl = document.getElementById('luckyName');
+    const subEl = document.getElementById('luckySub');
+    const btn = document.getElementById('luckyDrawBtn');
+    const total = window.luckyPool(false).length;
+    if (nameEl) { nameEl.innerText = '?'; nameEl.classList.remove('lucky-winner'); }
+    if (subEl) subEl.innerText = total > 0 ? ('오늘 참석 ' + total + '명 중 1명') : '오늘 참석자가 없습니다';
+    if (btn) { btn.disabled = total === 0; btn.innerHTML = '🎯 추첨 시작'; }
+    window.refreshLuckyWinners();
+};
+
+/* ── ④ 마이볼링 개인 기록 카드 ─────────────────────────────── */
+window.bowlingTier = function(avg) {
+    avg = parseFloat(avg) || 0;
+    if (avg >= 220) return { label: '마스터', icon: '👑', color: '#e8590c', bg: '#fff4e6' };
+    if (avg >= 200) return { label: '챔피언', icon: '🏆', color: '#c2255c', bg: '#fff0f6' };
+    if (avg >= 180) return { label: '골드', icon: '🥇', color: '#9c6f00', bg: '#fff9db' };
+    if (avg >= 160) return { label: '실버', icon: '🥈', color: '#495057', bg: '#f1f3f5' };
+    if (avg >= 140) return { label: '브론즈', icon: '🥉', color: '#8a5a2b', bg: '#fdf2e9' };
+    return { label: '루키', icon: '🌱', color: '#2b8a3e', bg: '#ebfbee' };
+};
+
+window.getMemberCardData = function(name) {
+    const st = window.getWeightedStats(name);
+    const mine = (records || [])
+        .filter(r => String(r.name || '').trim() === name && Array.isArray(r.scs))
+        .map(r => ({
+            date: String(r.date || ''),
+            scs: r.scs.map(s => parseInt(s) || 0).filter(s => s > 0)
+        }))
+        .filter(r => r.scs.length > 0)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+    let games = 0, sum = 0, best = 0, bestSeries = 0, bestSeriesDate = '';
+    mine.forEach(r => {
+        r.scs.forEach(s => { games++; sum += s; if (s > best) best = s; });
+        for (let i = 0; i + 3 <= r.scs.length; i++) {
+            const t = r.scs[i] + r.scs[i + 1] + r.scs[i + 2];
+            if (t > bestSeries) { bestSeries = t; bestSeriesDate = r.date; }
+        }
+    });
+
+    let rankText = '';
+    const real = (attendees || []).filter(n => n && !String(n).includes('고스트'));
+    if (real.length > 0) {
+        const ranked = real.map(n => ({ n: String(n).trim(), a: window.getWeightedStats(n).weightedAvg }))
+            .sort((x, y) => y.a - x.a);
+        const idx = ranked.findIndex(x => x.n === name);
+        if (idx >= 0) rankText = (idx + 1) + '위 / ' + ranked.length + '명';
+    }
+
+    return {
+        weightedAvg: st.weightedAvg || 0,
+        simpleAvg: st.simpleAvg12 || 0,
+        games: games,
+        total: sum,
+        gameAvg: games > 0 ? Math.round(sum / games) : 0,
+        best: best,
+        bestSeries: bestSeries,
+        bestSeriesDate: bestSeriesDate,
+        sessions: mine.length,
+        recent: mine.slice(-6).reverse(),
+        rankText: rankText
+    };
+};
+
+window.openMyBowling = function(name) {
+    name = String(name || '').trim();
+    if (!name) return;
+    if (name.includes('고스트')) return;
+
+    const m = (members || []).find(x => x.name === name) || {};
+    const d = window.getMemberCardData(name);
+    const tier = window.bowlingTier(d.weightedAvg);
+    const handicap = parseInt(m.handicap) || 0;
+    const gender = m.gender || '-';
+    const isMe = (name === window.currentUserName());
+
+    const avgCell = d.games > 0 ? d.weightedAvg : '-';
+
+    const statCell = (k, v, color, unit) =>
+        '<div class="mb-cell"><div class="mb-k">' + k + '</div>'
+        + '<div class="mb-v" style="color:' + (color || '#212529') + ';">' + v
+        + (unit ? '<small>' + unit + '</small>' : '') + '</div></div>';
+
+    let html = '<div class="mb-hero">'
+        + '<div class="mb-avatar">' + window.escHtml(name.slice(0, 1)) + '</div>'
+        + '<div style="flex:1; min-width:0;">'
+        + '<div style="font-size:19px; font-weight:900; color:#212529; line-height:1.2;">' + window.escHtml(name)
+        + (isMe ? ' <span style="font-size:12px; color:#1971c2;">(나)</span>' : '') + '</div>'
+        + '<div style="font-size:13px; color:#495057; margin-top:3px;">'
+        + gender + ' · 핸디 <b>' + handicap + '</b>' + (d.rankText ? ' · 오늘 <b>' + d.rankText + '</b>' : '')
+        + '</div>'
+        + '<div style="margin-top:7px;">'
+        + '<span class="mb-tier" style="color:' + tier.color + '; background:' + tier.bg + ';">'
+        + tier.icon + ' ' + (d.games > 0 ? tier.label : '기록 없음') + '</span>'
+        + '</div></div></div>';
+
+    html += '<div class="mb-grid">'
+        + statCell('가중 에버', avgCell, '#1971c2')
+        + statCell('최고 게임', d.best || '-', '#e8590c')
+        + statCell('3게임 합계', d.bestSeries || '-', '#7048e8')
+        + statCell('출석', d.sessions, '#212529', '회')
+        + statCell('게임 수', d.games, '#212529', 'G')
+        + statCell('단순 평균', d.games > 0 ? d.simpleAvg : '-', '#868e96')
+        + '</div>';
+
+    html += '<h4 style="margin:4px 0 8px 0; font-size:16px; color:#2c3e50; border-left:4px solid #4dabf7; padding-left:8px;">📈 최근 경기 기록</h4>';
+
+    if (d.recent.length > 0) {
+        html += '<div style="overflow-x:auto;"><table class="stats-table" style="min-width:300px;">'
+            + '<thead><tr><th>날짜</th><th>게임별 점수</th><th>AVG</th></tr></thead><tbody>'
+            + d.recent.map(r => {
+                const avg = Math.round(r.scs.reduce((a, b) => a + b, 0) / r.scs.length);
+                return '<tr>'
+                    + '<td style="white-space:nowrap; font-size:12.5px;">' + window.escHtml(r.date) + '</td>'
+                    + '<td style="text-align:left; padding-left:10px; font-weight:bold; color:#343a40;">' + r.scs.join(' · ') + '</td>'
+                    + '<td style="font-weight:900; color:' + (avg >= 200 ? '#e03131' : '#1971c2') + ';">' + avg + '</td>'
+                    + '</tr>';
+            }).join('')
+            + '</tbody></table></div>';
+        if (d.bestSeries > 0) {
+            html += '<div style="font-size:12px; color:#868e96; margin-top:6px; text-align:right;">'
+                + '최고 3게임 합계 ' + d.bestSeries + '점 (' + d.bestSeriesDate + ')</div>';
+        }
+    } else {
+        html += '<div class="mb-hint">📭 아직 저장된 경기 기록이 없습니다.<br>'
+            + '점수를 입력하고 <b>최종 저장</b>을 하면<br>이 카드에 자동으로 쌓입니다.</div>';
+    }
+
+    document.getElementById('modalTitle').innerHTML = '🎳 마이볼링 · ' + window.escHtml(name);
+    document.getElementById('modalContent').innerHTML = html;
+    document.getElementById('modalOverlay').style.display = 'flex';
+};
+
+/* 이름을 누르면 개인 카드가 열리도록 (모든 화면 공통) */
+document.addEventListener('click', function(e) {
+    const el = (e.target && e.target.closest) ? e.target.closest('.mb-name') : null;
+    if (!el) return;
+    const n = el.getAttribute('data-name');
+    if (!n) return;
+    e.preventDefault();
+    window.openMyBowling(n);
+}, true);
 </script> 
 
 <div id="admin-notice-panel" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); width: 90%; max-width: 400px; background:#fff; z-index:10000; border:3px solid #FFEB33; padding:20px; border-radius:15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
