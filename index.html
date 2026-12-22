@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V18.1 (710)</title>
+<title>Ace Bowling V19.2 (순위·기록 3단계 · 내 방 화면 이동형)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -176,6 +176,9 @@
         table.stats-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 10px; }
         table.stats-table th { background: #f1f3f5; padding: 8px; border: 1px solid #ddd; }
         table.stats-table td { padding: 8px; border: 1px solid #ddd; text-align: center; }
+        /* 실시간 순위표: 휴대폰에서도 원점·핸디반영까지 한눈에 보이게 좌우 여백을 줄입니다 */
+        table.stats-table.live-rank-table { font-size: 0.78rem; }
+        table.stats-table.live-rank-table th, table.stats-table.live-rank-table td { padding: 5px 3px; }
 
         #modalOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; display: none; justify-content: center; align-items: center; }
         .modal-box { background: white; width: 90%; max-width: 400px; border-radius: 12px; padding: 20px; max-height: 80vh; overflow-y: auto; }
@@ -568,13 +571,227 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
 }
 .lucky-big-btn:disabled { opacity: 0.55; cursor: default; }
 
+/* ── ⑤ 개인 방(마이볼링): 오늘 배정 팀·레인 + 1G~4G 점수 입력 ── */
+.mr-assign {
+    background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 12px;
+}
+.mr-assign-title { font-size: 12.5px; font-weight: 900; color: #495057; margin-bottom: 3px; }
+.mr-assign-main { font-size: 15px; font-weight: 900; color: #1971c2; line-height: 1.4; word-break: keep-all; }
+.mr-assign-main .mr-lane { color: #e8590c; }
+.mr-assign-per { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.mr-assign-chip { font-size: 12px; font-weight: bold; background: #e7f5ff; color: #1971c2; border-radius: 10px; padding: 3px 8px; white-space: nowrap; }
+.mr-assign.mr-none {
+    background: #fff9db; border-color: #ffe066; color: #856404;
+    text-align: center; font-weight: bold; font-size: 14px; line-height: 1.5;
+}
+.mr-wait-main { font-size: 14px; font-weight: bold; color: #856404; line-height: 1.55; word-break: keep-all; }
+.mr-wait-sub { margin-top: 6px; font-size: 12px; font-weight: bold; color: #a6822e; line-height: 1.4; }
+.mr-score-box { border: 1px solid #dee2e6; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; background: #fff; }
+.mr-score-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.mr-score-title { font-size: 14px; font-weight: 900; color: #2c3e50; }
+.mr-score-hint { font-size: 11.5px; color: #868e96; font-weight: bold; white-space: nowrap; }
+.mr-score-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f1f3f5; }
+.mr-score-row:last-of-type { border-bottom: none; }
+.mr-score-label { font-size: 14px; font-weight: 900; color: #212529; min-width: 0; line-height: 1.3; }
+.mr-score-label small { font-weight: bold; color: #868e96; font-size: 11.5px; margin-left: 4px; white-space: nowrap; }
+.mr-score-input {
+    width: 82px; flex: 0 0 82px; height: 40px !important; max-height: 40px !important;
+    font-size: 1.15rem !important; font-weight: 900; text-align: center;
+    border: 2px solid #ccc; border-radius: 8px; padding: 4px; box-sizing: border-box; background: #fff;
+}
+.mr-score-input:focus { border-color: #0ca678; outline: none; background: #f0fff4; }
+.mr-score-ro { font-size: 15px; font-weight: 900; color: #1971c2; white-space: nowrap; }
+.mr-score-ro.mr-empty { color: #adb5bd; font-weight: bold; font-size: 13px; }
+.mr-save-msg { min-height: 18px; font-size: 12.5px; font-weight: bold; color: #0ca678; text-align: center; margin: 2px 0; }
+.mr-lock-hint { font-size: 12.5px; color: #868e96; background: #f8f9fa; border-radius: 8px; padding: 8px 10px; text-align: center; font-weight: bold; line-height: 1.4; }
+.mr-save-note { font-size: 11.5px; color: #868e96; text-align: center; line-height: 1.5; margin-top: 6px; }
+
+/* ============================================================
+   ✨ V19.0 단순화 통합본
+   - 역할별 메뉴(일반 3개 / 관리자 3+4개)
+   - [순위 · 기록] 서브탭 · 게임별 순위 공개 잠금
+   - 내 방 [우리 팀 점수 현황] (읽기 전용)
+   ============================================================ */
+.tab-btn.admin-tab { background: #f3f0ff; border-color: #d0bfff; color: #5f3dc4; }
+.tab-btn.admin-tab.active { background: #6741d9; border-color: #6741d9; color: #fff; }
+/* ✨ V19.0: 회원 3개 탭은 가로 스크롤 없이 꽉 차게, 관리자 7개 탭은 옆으로 스크롤하며 좀 더 좁게 */
+#mainTabMenu:not(.many) { gap: 6px; }
+#mainTabMenu:not(.many) .tab-btn { flex: 1 1 0; min-width: 0; padding: 10px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mainTabMenu.many .tab-btn { padding: 10px 10px; }
+@media screen and (max-width: 800px) {
+    #mainTabMenu.many .tab-btn { font-size: 13.5px !important; }
+}
+#bottomNav.many .bn-btn { font-size: 11px !important; padding: 6px 0; }
+#bottomNav.many .bn-btn .bn-ico { font-size: 20px !important; }
+#bottomNav .bn-btn span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bottomNav .bn-btn.admin-bn { color: #6741d9; }
+#bottomNav .bn-btn.admin-bn.active { color: #5f3dc4; background: #f3f0ff; }
+
+/* [순위 · 기록] 서브탭 */
+.rank-subtabs {
+    display: flex; gap: 6px; margin: 4px 0 14px 0; background: #fff;
+    padding: 6px; border-radius: 12px; border: 1px solid #dee2e6;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+}
+.rank-subtab {
+    flex: 1 1 0; min-width: 0; padding: 10px 4px; border: 1px solid #dee2e6;
+    background: #f8f9fa; border-radius: 9px; font-weight: 900;
+    font-size: 13.5px !important; color: #495057; cursor: pointer;
+    white-space: nowrap; letter-spacing: -0.4px;
+}
+.rank-subtab.active { background: #1971c2; border-color: #1971c2; color: #fff; box-shadow: 0 2px 5px rgba(25,113,194,0.3); }
+.rank-sub-view { display: none; }
+.rank-sub-view.active { display: block; }
+
+/* 게임별 순위 공개 잠금 안내 */
+.rank-lock-notice {
+    background: #fff9db; border: 2px solid #ffe066; color: #856404;
+    border-radius: 12px; padding: 14px 12px; text-align: center;
+    font-size: 14.5px; font-weight: 900; line-height: 1.55; word-break: keep-all;
+}
+.rank-admin-bar { margin-top: 8px; text-align: center; }
+.rank-admin-btn {
+    padding: 10px 14px; border-radius: 9px; border: none; font-weight: 900;
+    font-size: 13.5px !important; cursor: pointer; color: #fff; background: #f59f00;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.12); max-height: none !important; height: auto !important;
+}
+.rank-admin-btn.hide { background: #495057; }
+
+/* 내 방: 우리 팀 점수 현황 (읽기 전용) */
+.mr-team-box {
+    border: 1px solid #a5d8ff; border-radius: 12px; padding: 10px 12px;
+    margin-bottom: 12px; background: #f8fbff;
+}
+.mr-team-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.mr-team-title { font-size: 14px; font-weight: 900; color: #1864ab; }
+.mr-team-ro {
+    font-size: 11px; font-weight: 900; color: #1971c2; background: #e7f5ff;
+    border: 1px solid #a5d8ff; border-radius: 10px; padding: 1px 7px; white-space: nowrap;
+}
+.mr-team-ranks { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+.mr-team-rank-badge {
+    background: #fff9db; border: 1px solid #ffe066; color: #a5670b;
+    border-radius: 10px; padding: 7px 10px; font-size: 13px; font-weight: 900;
+    line-height: 1.4; word-break: keep-all;
+}
+.mr-team-rank-badge .mr-badge-game {
+    display: inline-block; background: #fab005; color: #fff; border-radius: 8px;
+    padding: 1px 7px; font-size: 11.5px; margin-right: 5px;
+}
+.mr-team-lock {
+    background: #f1f3f5; border: 1px dashed #ced4da; color: #495057;
+    border-radius: 10px; padding: 7px 10px; font-size: 12.5px; font-weight: bold;
+    line-height: 1.45; word-break: keep-all;
+}
+.mr-team-table { font-size: 0.78rem; margin-bottom: 4px; min-width: 250px; }
+.mr-team-table th, .mr-team-table td { padding: 5px 3px; }
+.mr-team-table tr.is-me td { background: #e7f5ff; font-weight: 900; }
+.mr-team-table td.mr-team-score { font-weight: bold; color: #212529; }
+.mr-team-table td.mr-team-empty { color: #adb5bd; }
+.mr-team-table td.mr-team-total { font-weight: 900; color: #e8590c; background: #fff4e6; }
+.mr-team-note { font-size: 11px; color: #868e96; text-align: center; line-height: 1.45; margin-top: 4px; }
+
+/* ── ✨ V19.1 내 방: 모달 대신 전용 화면 패널 ── */
+.myroom-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 10px 0 10px 0; position: sticky; top: 0; z-index: 5;
+    background: rgba(255,255,255,0.96); padding: 4px 0;
+}
+.myroom-back-btn {
+    padding: 9px 14px; border-radius: 10px; border: 1px solid #ced4da;
+    background: #fff; color: #212529; font-weight: 900; font-size: 14px !important;
+    cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.06); max-height: none !important; height: auto !important;
+}
+.myroom-back-btn:active { background: #f1f3f5; }
+.myroom-topbar-title { font-size: 15px; font-weight: 900; color: #1971c2; }
+.myroom-hero { margin-bottom: 12px; }
+.myroom-panel-body { padding-top: 2px; }
+
+/* ── ✨ V19.1 [순위 · 기록 > 최근 경기 기록] 최근 6개월 카드 ── */
+.recent-summary {
+    background: #e6fcf5; border: 1px solid #96f2d7; color: #087f5b;
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 800;
+    margin-bottom: 12px; line-height: 1.5;
+}
+.recent-list { display: flex; flex-direction: column; gap: 10px; }
+.recent-rec-card {
+    display: block; width: 100%; text-align: left; box-sizing: border-box;
+    border: 1px solid #dee2e6; border-radius: 12px; background: #fff;
+    padding: 12px 14px; cursor: pointer; color: #212529;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.04); max-height: none !important; height: auto !important;
+}
+.recent-rec-card.regular { border-left: 5px solid #e64980; }
+.recent-rec-card.lightning { border-left: 5px solid #f59f00; }
+.recent-rec-card.selected { background: #f8fbff; box-shadow: 0 0 0 2px #1971c2 inset; }
+.recent-rec-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.recent-rec-date { font-size: 15px; font-weight: 900; color: #212529; }
+.recent-rec-type {
+    font-size: 12px; font-weight: 900; border-radius: 10px; padding: 2px 8px; white-space: nowrap;
+}
+.recent-rec-type.regular { background: #fff0f6; color: #c2255c; border: 1px solid #ffdeeb; }
+.recent-rec-type.lightning { background: #fff9db; color: #a5670b; border: 1px solid #ffe066; }
+.recent-rec-my { font-size: 13.5px; font-weight: 800; color: #1971c2; margin-top: 7px; line-height: 1.5; word-break: keep-all; }
+.recent-rec-my.none { color: #adb5bd; font-weight: bold; }
+.recent-rec-sub { font-size: 12px; color: #868e96; margin-top: 4px; font-weight: bold; line-height: 1.45; word-break: keep-all; }
+.recent-rec-more { float: right; color: #adb5bd; font-size: 11.5px; font-weight: bold; margin-top: 6px; }
+.recent-empty {
+    padding: 24px; text-align: center; color: #868e96; background: #f8f9fa;
+    border-radius: 10px; border: 1px dashed #ced4da; font-size: 14px; line-height: 1.6;
+}
+#recentDetailBox { border: 2px solid #0ca678; }
+
+/* ── ✨ V19.2 [순위 · 기록] 3단계 서브탭 (오늘의 정모 결과 / 본인의 전체 기록 / 전체 정모 기록) ── */
+#rankSubTabs { gap: 5px; padding: 5px; }
+#rankSubTabs .rank-subtab { display: flex; align-items: center; justify-content: center; }
+.rank-subtab .rs-ico { margin-right: 3px; }
+@media screen and (max-width: 480px) {
+    #rankSubTabs .rank-subtab { font-size: 12px !important; padding: 10px 2px; letter-spacing: -0.6px; }
+    #rankSubTabs .rank-subtab .rs-ico { display: none; }
+}
+@media screen and (max-width: 360px) {
+    #rankSubTabs .rank-subtab { font-size: 11.5px !important; letter-spacing: -0.8px; }
+}
+
+/* 전체 정모 기록 필터 */
+.allrec-filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.allrec-filter-label { font-size: 12.5px; font-weight: 900; color: #495057; min-width: 34px; }
+.allrec-filter-row .filter-btn { margin-bottom: 0; }
+
+/* 본인의 전체 기록 */
+.myrec-who { margin-bottom: 10px; }
+.myrec-me-title { font-size: 15px; font-weight: 900; color: #1971c2; line-height: 1.4; }
+.myrec-me-badge { font-size: 12px; color: #1971c2; }
+.myrec-admin-pick { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
+.myrec-admin-pick label { font-size: 12px; font-weight: 900; color: #5f3dc4; white-space: nowrap; }
+.myrec-admin-pick select { margin-bottom: 0 !important; padding: 8px 10px !important; font-size: 14px !important; flex: 1; min-width: 0; }
+.myrec-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+@media (min-width: 600px) { .myrec-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.myrec-stat { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 10px; padding: 10px 6px; text-align: center; }
+.myrec-stat .k { font-size: 11.5px; color: #495057; font-weight: 800; line-height: 1.3; word-break: keep-all; }
+.myrec-stat .v { font-size: 20px; font-weight: 900; color: #1971c2; line-height: 1.3; }
+.myrec-stat .sub { font-size: 10.5px; color: #868e96; font-weight: bold; line-height: 1.35; word-break: keep-all; }
+.myrec-stat.wide { grid-column: 1 / -1; }
+.myrec-stat.wide .v { font-size: 14.5px; color: #212529; }
+.myrec-table-title { font-size: 14px; font-weight: 900; color: #2c3e50; margin: 6px 0 8px 0; border-left: 4px solid #1971c2; padding-left: 8px; }
+.myrec-table-title span { font-size: 12px; font-weight: bold; color: #868e96; }
+table.stats-table.myrec-table { font-size: 0.76rem; min-width: 0; width: 100%; }
+table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4px 2px; }
+.myrec-table td.myrec-date { white-space: nowrap; font-size: 0.7rem; line-height: 1.25; }
+.myrec-table td.myrec-date small { font-size: 0.66rem; color: #868e96; }
+.myrec-table td.myrec-total { font-weight: 900; color: #d35400; }
+.myrec-table td.myrec-avg { font-weight: 900; color: #1565c0; }
+.myrec-table span.recent-rec-type { padding: 1px 4px; font-size: 10px; }
+.myrec-note { font-size: 0.72rem; color: #888; line-height: 1.5; margin-top: 4px; }
+.myrec-empty { padding: 26px 14px; text-align: center; color: #495057; background: #f8f9fa; border-radius: 10px; border: 1px dashed #ced4da; font-size: 14px; line-height: 1.65; word-break: keep-all; }
+
    </style>
 </head>
 <body>
 
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V18.1</p>
+        <p style="color:#eee; font-weight:bold;">V19.2</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -603,7 +820,7 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V18.1</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.2</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -624,26 +841,9 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
 
 
 
-<div class="tab-menu" id="mainTabMenu">
-    <button class="tab-btn active" data-panel="attendPanel" onclick="window.showPanel('attendPanel', this)">1.참석</button>
-    <button class="tab-btn" data-panel="groupPanel" onclick="window.showPanel('groupPanel', this)">2.조편성</button>
-    <button class="tab-btn" data-panel="casinoPanel" onclick="window.showPanel('casinoPanel', this)">🎰 카지노</button>
-    <button class="tab-btn" data-panel="progressPanel" onclick="window.showPanel('progressPanel', this)">3.진행</button>
-    <button class="tab-btn" data-panel="inputPanel" onclick="window.clickInputTab(this)">4.입력</button>
-    <button class="tab-btn" data-panel="statsPanel" onclick="window.showPanel('statsPanel', this)">통계</button>
-    <button class="tab-btn" data-panel="archivePanel" onclick="window.showPanel('archivePanel', this)">📂 기록보관소</button>
-    <button class="tab-btn" data-panel="memberPanel" onclick="window.showPanel('memberPanel', this)">회원관리</button>
-    <button class="tab-btn" id="settingsTabBtn" data-panel="settingsPanel" onclick="window.showPanel('settingsPanel', this)" style="display:none;">⚙️ 설정</button>
-</div>
-
-<!-- ✨ V18.1 [710 참고] 하단 고정 탭바 (모바일 엄지존) -->
-<nav id="bottomNav" aria-label="주요 화면 바로가기">
-    <button class="bn-btn active" type="button" data-panel="attendPanel" onclick="window.goBottom('attendPanel')"><span class="bn-ico">🎳</span><span>참석</span></button>
-    <button class="bn-btn" type="button" data-panel="groupPanel" onclick="window.goBottom('groupPanel')"><span class="bn-ico">👥</span><span>조편성</span></button>
-    <button class="bn-btn" type="button" data-panel="casinoPanel" onclick="window.goBottom('casinoPanel')"><span class="bn-ico">🎰</span><span>카지노</span></button>
-    <button class="bn-btn" type="button" data-panel="statsPanel" onclick="window.goBottom('statsPanel')"><span class="bn-ico">🏆</span><span>순위</span></button>
-    <button class="bn-btn" type="button" data-panel="memberPanel" onclick="window.goBottom('memberPanel')"><span class="bn-ico">📋</span><span>회원</span></button>
-</nav>
+<!-- ✨ V19.0 역할별 메뉴(일반 회원 3개 / 관리자 3+4개): 상단·하단 동일 구조, renderRoleMenus가 그림 -->
+<div class="tab-menu" id="mainTabMenu"></div>
+<nav id="bottomNav" aria-label="주요 화면 바로가기"></nav>
 
         <div class="content-area">
             
@@ -656,9 +856,9 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
                     </div>
                     <div class="quick-grid">
                         <button type="button" class="quick-btn q1" onclick="window.quickAttendToday()"><span class="q-ico">✅</span><span>오늘 정모 참석</span></button>
-                        <button type="button" class="quick-btn q2" onclick="window.openLuckyDraw()"><span class="q-ico">🎁</span><span>행운상 추첨</span></button>
-                        <button type="button" class="quick-btn q3" onclick="window.goBottom('casinoPanel')"><span class="q-ico">🎰</span><span>카지노 칩 뽑기</span></button>
-                        <button type="button" class="quick-btn q4" onclick="window.goBottom('statsPanel')"><span class="q-ico">🏆</span><span>순위표 보기</span></button>
+                        <button type="button" class="quick-btn q2" onclick="window.openMyRoom()"><span class="q-ico">🚪</span><span>내 방 열기</span></button>
+                        <button type="button" class="quick-btn q3" onclick="window.goMenu('casinoPanel')"><span class="q-ico">🎰</span><span>카지노 · 행운상</span></button>
+                        <button type="button" class="quick-btn q4" onclick="window.goMenu('rankPanel')"><span class="q-ico">🏆</span><span>순위 · 기록</span></button>
                     </div>
                     <div id="attSummaryBox"></div>
                 </div>
@@ -686,6 +886,16 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
                 <div id="eventListArea"></div>
 
                 <input type="file" id="excelInput" accept=".xlsx, .xls" style="display:none;">
+            </div>
+
+            <!-- ✨ V19.1 내 방(마이볼링): 모달 팝업 대신 전용 화면 패널로 이동 -->
+            <div id="myRoomPanel" class="panel" aria-label="내 방">
+                <div class="myroom-topbar">
+                    <button type="button" class="myroom-back-btn" id="myRoomBackBtn" onclick="window.closeMyRoom()">← 돌아가기</button>
+                    <span class="myroom-topbar-title">🎳 내 방</span>
+                </div>
+                <div id="myRoomHeader"></div>
+                <div id="myRoomLiveArea" class="myroom-panel-body" data-name="" data-sig=""></div>
             </div>
 
             <div id="groupPanel" class="panel">
@@ -775,16 +985,13 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
              <button class="universal-btn" style="background:#e67e22; margin-top:10px;" onclick="window.finishCasino()">👻 고스트 확인 및 배정 종료</button>
         </div>
     </div>
+    <div class="input-box" style="margin-top:14px; text-align:center; border:2px solid #f59f00;">
+        <div class="section-title" style="margin-top:0; border-left-color:#f59f00;">🎁 행운상 추첨</div>
+        <p style="font-size:0.85rem; color:#666; margin:0 0 10px;">오늘 참석자 중 한 명을 뽑습니다. (관리자·정모장 실행)</p>
+        <button type="button" class="universal-btn" style="background:#f59f00; margin-bottom:0;" onclick="window.openLuckyDraw()">🎁 오늘의 행운상 추첨</button>
+    </div>
 </div>
             
-
-            <div id="progressPanel" class="panel">
-                <div class="input-box">
-                    <input type="date" id="progDate" class="big-input" style="width:auto; margin-bottom:15px;" onchange="window.renderGameProgress()">
-                    <div id="progTabs" class="rank-tabs"></div>
-                    <div id="teamCardArea"></div>
-                </div>
-            </div>
 
             <div id="inputPanel" class="panel">
     <div id="scoreSection">
@@ -792,6 +999,12 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
                 <h3 style="margin:0;">📝 점수 입력 (<span id="inputGameTitle">1G</span>)</h3>
                 </div>
+
+            <div id="selfScoreBanner" style="background:#e8f5e9; border:1px solid #a5d6a7; color:#1b5e20; padding:10px 12px; border-radius:8px; margin-bottom:12px; font-size:0.85rem; line-height:1.5;"></div>
+            <label id="teamEditToggleWrap" style="display:none; align-items:center; gap:8px; background:#f3e5f5; border:1px solid #ce93d8; color:#6a1b9a; padding:8px 12px; border-radius:8px; margin-bottom:12px; font-weight:bold; font-size:0.85rem; cursor:pointer;">
+                <input type="checkbox" id="teamEditToggle" style="width:20px; height:20px;" onchange="window.toggleTeamEdit(this.checked)">
+                👥 같은 팀원 점수도 함께 입력하기
+            </label>
             
             <div id="filterInfo" style="display:none; background:#f3e5f5; padding:12px; border-radius:8px; margin-bottom:15px; text-align:center; font-weight:bold; color:#8e44ad; border:1px solid #e1bee7;">
                 <span id="filterTeamName"></span> 점수 입력 중...
@@ -804,10 +1017,14 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
             
             <div id="inputTabs" class="rank-tabs"></div>
             <div id="inputGridArea" style="margin-top:15px;"></div>
+            <div id="inputSaveBar" style="display:none; margin-top:12px; text-align:center;">
+                <button class="universal-btn" style="background:#2e7d32; margin:0;" onclick="window.saveMyScores()">💾 내 점수 저장</button>
+                <div style="font-size:0.75rem; color:#666; margin-top:6px;">※ 점수칸을 벗어나도 자동 저장됩니다. (0~300점)</div>
+            </div>
             
             </div>
 
-        <div style="margin-top: 40px; padding: 20px; border: 2px dashed #e67e22; border-radius: 12px; background: #fffcf9; text-align: center;">
+        <div id="finishMeetingBox" style="margin-top: 40px; padding: 20px; border: 2px dashed #e67e22; border-radius: 12px; background: #fffcf9; text-align: center;">
             <h4 style="margin-top:0; color:#e67e22;">🏁 오늘 모임 최종 완료</h4>
             <p style="font-size: 0.85rem; color: #777; margin-bottom: 15px; line-height: 1.4;">
                 모든 게임이 끝났나요?<br>
@@ -816,56 +1033,95 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
             <button class="universal-btn" 
                     style="background: #2c3e50; color: white; font-weight: bold; height: 50px; border: none; width: 100%;" 
                     onclick="window.finishMeetingAndArchive()">
-                🚀 기록 보관 및 다음 모임 준비
+                🏁 모임 종료 및 기록 저장
             </button>
         </div>
     </div>
 </div>
 
-            <div id="statsPanel" class="panel">
-                <div class="input-box">
-                    <div class="section-title">📈 기간별 개인 에버 (기록)</div>
-                    <div style="margin-bottom:15px; display:flex; flex-wrap:wrap;">
-                        <button class="filter-btn" onclick="window.setStatsPeriod('all', this)">전체</button>
+            <!-- ✨ V19.2 통합 [순위 · 기록] 3단계: ① 오늘의 정모 결과 / ② 본인의 전체 기록 / ③ 전체 정모 기록 -->
+            <div id="rankPanel" class="panel">
+                <div id="rankSubTabs" class="rank-subtabs" role="tablist" aria-label="순위 및 기록">
+                    <button type="button" class="rank-subtab active" role="tab" aria-selected="true" data-sub="today" onclick="window.setRankSub('today')"><span class="rs-ico">🏆</span><span class="rs-label">오늘의 정모 결과</span></button>
+                    <button type="button" class="rank-subtab" role="tab" aria-selected="false" data-sub="my" onclick="window.setRankSub('my')"><span class="rs-ico">🎳</span><span class="rs-label">본인의 전체 기록</span></button>
+                    <button type="button" class="rank-subtab" role="tab" aria-selected="false" data-sub="all" onclick="window.setRankSub('all')"><span class="rs-ico">📚</span><span class="rs-label">전체 정모 기록</span></button>
+                </div>
+
+                <!-- ① 오늘의 정모 결과 (기존 오늘 게임별 순위 · 공개/잠금 규칙 그대로) -->
+                <div id="rankSubToday" class="rank-sub-view active">
+                    <div class="input-box">
+                        <div class="section-title" style="margin-top:0;">⚡ 오늘 게임별 순위</div>
+                        <div id="statsGameTabs" class="rank-tabs"></div>
+                        <div id="gameLockBox" style="display:none;">
+                            <div id="gameLockNotice" class="rank-lock-notice"></div>
+                            <div id="gameRevealAdminBtn" class="rank-admin-bar"></div>
+                        </div>
+                        <div id="gameRevealAdminRevealed" class="rank-admin-bar" style="display:none;"></div>
+                        <div id="gameRevealArea">
+                            <h4 style="margin-top:10px;">🏆 팀 순위</h4>
+                            <div id="currentTeamRankTable"></div>
+                            <h4 style="margin-top:20px;">🏅 개인 순위</h4>
+                            <div id="genderFilterBtns" style="margin-bottom:10px; display:flex; gap:5px;">
+                                <button class="filter-btn active" onclick="window.filterCurrentStats('all', this)">전체</button>
+                                <button class="filter-btn" onclick="window.filterCurrentStats('남', this)">남성</button>
+                                <button class="filter-btn" onclick="window.filterCurrentStats('여', this)">여성</button>
+                            </div>
+                            <div id="currentIndivRankTable"></div>
+                            <div class="section-title" style="margin-top:30px; border-left:4px solid var(--danger);">👑 오늘의 최종 합계 순위 (공개된 게임)</div>
+                            <div id="todayTotalRankTable"></div>
+                        </div>
+                    </div>
+                    <div class="input-box" id="progressBox">
+                        <div class="section-title" style="margin-top:0;">🎳 팀별 상세 점수판</div>
+                        <div id="teamCardArea"></div>
+                        <div id="liveRankArea" style="margin-top:20px;"></div>
+                    </div>
+                </div>
+
+                <!-- ② 본인의 전체 기록 (일반 회원은 본인 기록만 · 관리자만 회원 선택 가능) -->
+                <div id="rankSubMy" class="rank-sub-view">
+                    <div class="input-box" style="border:2px solid #1971c2;">
+                        <div class="section-title" style="margin-top:0; border-left-color:#1971c2;">🎳 본인의 전체 기록</div>
+                        <div id="myRecordWho"></div>
+                        <div id="myRecordArea"></div>
+                    </div>
+                </div>
+
+                <!-- ③ 전체 정모 기록 (전체 회원 공개: 날짜별 전체 기록 + 전체 회원 누적 통계) -->
+                <div id="rankSubAll" class="rank-sub-view">
+                    <div class="input-box" id="recentPanel" style="border: 2px solid #0ca678;">
+                        <div class="section-title" style="margin-top:0; border-left-color:#0ca678;">📅 전체 정모 기록</div>
+                        <p id="allRecordsNotice" style="font-size:0.82rem; color:#666; margin-bottom:10px; line-height:1.55;">모든 회원이 함께 보는 전체 기록입니다. 날짜를 누르면 그날의 전체 참가자·게임별 상세 기록을 볼 수 있어요.</p>
+                        <div id="allRecordFilters">
+                            <div class="allrec-filter-row">
+                                <span class="allrec-filter-label">모임</span>
+                                <button type="button" class="filter-btn active" data-af="type" data-val="regular" onclick="window.setAllRecordFilter('type', 'regular', this)">🏆 정모</button>
+                                <button type="button" class="filter-btn" data-af="type" data-val="all" onclick="window.setAllRecordFilter('type', 'all', this)">전체 (정모+번개)</button>
+                            </div>
+                            <div class="allrec-filter-row">
+                                <span class="allrec-filter-label">기간</span>
+                                <button type="button" class="filter-btn active" data-af="range" data-val="all" onclick="window.setAllRecordFilter('range', 'all', this)">전체 기간</button>
+                                <button type="button" class="filter-btn" data-af="range" data-val="6m" onclick="window.setAllRecordFilter('range', '6m', this)">최근 6개월</button>
+                            </div>
+                        </div>
+                        <div id="recentRecordsList"></div>
+                    </div>
+                    <div class="input-box" id="recentDetailBox" style="display:none;">
+                        <div id="recentDetailView"></div>
+                    </div>
+                    <div class="input-box" id="statsPanel">
+                        <div class="section-title" style="margin-top:0;">📊 회원별 누적 통계 (저장 기록 자동 집계)</div>
+                        <div id="statsAutoStats"></div>
+                        <hr style="margin: 20px 0;">
+                        <div class="section-title">📈 기간별 개인 에버 (기록)</div>
+                        <div id="periodFilterBtns" style="margin-bottom:15px; display:flex; flex-wrap:wrap;">
+                            <button class="filter-btn" onclick="window.setStatsPeriod('all', this)">전체</button>
 <button class="filter-btn" onclick="window.setStatsPeriod('1m', this)">1개월</button>
 <button class="filter-btn" onclick="window.setStatsPeriod('3m', this)">3개월</button>
 <button class="filter-btn active" onclick="window.setStatsPeriod('6m', this)">6개월</button>
 <button class="filter-btn" onclick="window.setStatsPeriod('12m', this)">12개월</button>
-                    </div>
-                    <div id="historicalStatsTable"></div>
-                    <hr style="margin: 20px 0;">
-                    <div class="section-title">⚡ 금일 게임별 순위</div>
-                    <div id="statsGameTabs" class="rank-tabs"></div>
-                    <h4 style="margin-top:10px;">🏆 팀 순위</h4>
-                    <div id="currentTeamRankTable"></div>
-                    <h4 style="margin-top:20px;">🏅 개인 순위</h4>
-
-                    <div style="margin-bottom:10px; display:flex; gap:5px;">
-                        <button class="filter-btn active" onclick="window.filterCurrentStats('all', this)">전체</button>
-                        <button class="filter-btn" onclick="window.filterCurrentStats('남', this)">남성</button>
-                        <button class="filter-btn" onclick="window.filterCurrentStats('여', this)">여성</button>
-                    </div>
-                    <div id="currentIndivRankTable"></div>
-                    <div class="section-title" style="margin-top:40px; border-left:4px solid var(--danger);">👑 오늘의 최종 합계 순위 (전체 게임 누적)</div>
-                    <div id="todayTotalRankTable"></div>      
-                    <div style="display:flex; gap:8px; margin-top:14px;">
-                        <button class="universal-btn" style="background:#f59f00; margin-bottom:0;" onclick="window.openLuckyDraw()">🎁 오늘의 행운상 추첨</button>
-                    </div>
-                </div>
-            </div>
-<div id="archivePanel" class="panel">
-                <div class="input-box" style="border: 2px solid #34495e;">
-                    <h3 style="color:#34495e; margin-top:0;">📂 과거 모임 기록 보관소</h3>
-                    <p style="font-size:0.85rem; color:#666; margin-bottom:15px;">과거에 진행된 정기모임(🏆) 및 번개모임(⚡)의 상세 점수 기록입니다.</p>
-                    
-                    <div id="archiveDateList" style="margin-bottom: 20px;"></div>
-                    
-                    <hr style="border:0; border-top:1px dashed #ddd; margin:15px 0;">
-                    
-                    <div id="archiveDetailView">
-                        <div style="text-align:center; padding:40px; color:#999; background:#f8f9fa; border-radius:12px;">
-                            👆 위에서 날짜 버튼을 누르면<br>그날의 상세 기록이 여기에 표시됩니다.
                         </div>
+                        <div id="historicalStatsTable"></div>
                     </div>
                 </div>
             </div>
@@ -978,6 +1234,7 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
     let currentRankView = 1, currentInputGame = 1, currentTargetGame = 1;
     let currentStatsGame = 1, currentStatsPeriod = '6m', currentGenderFilter = 'all';
     let currentInputTeam = null; 
+    let rankSub = 'today'; // ✨ V19.2 [순위 · 기록] 서브탭: today(오늘의 정모 결과) / my(본인의 전체 기록) / all(전체 정모 기록)
 
     // 🛡️ 3. 로그인 상태 감시 센서 (onAuthStateChanged)
     auth.onAuthStateChanged((user) => {
@@ -1119,7 +1376,7 @@ window.updateMember = function(key, name, handicap, gender) {
         <button class="universal-btn" style="background:#95a5a6;" onclick="window.closeModal()">취소</button>
     `;
     const gSel = document.getElementById('editMemGender');
-    if (gSel) gSel.value = (m.gender === '여') ? '여' : '남';
+    if (gSel) gSel.value = window.isFemaleGender(m.gender) ? '여' : '남';
     document.getElementById('modalOverlay').style.display = 'flex';
 };
 
@@ -1182,36 +1439,116 @@ window.saveMemberPw = function(key) {
         .catch(err => alert("❌ 저장 오류: " + err.message));
 };
 
+/* ============================================================
+   🛠️ [수리] 일반배정 구역·레인 배분
+   - 원인 ①: 레인 번호를 1~20까지만 읽어 5구역의 21·22레인이 빠졌습니다.
+   - 원인 ②: 지금 고른 구역(selectedBlocks)을 보지 않고, laneSettings에
+              팀 번호가 남아 있는 모든 레인을 읽었습니다. 그래서 예전에
+              만져본 1구역(3~6레인) 값이 남아 있으면 다른 구역을 골라도
+              앞번호인 1구역 레인이 먼저 잡혀 사람이 그리로 몰렸습니다.
+   - 원인 ③: 레인별 '인원'(cnt_)을 무시하고 팀 인원을 똑같이 나눈 뒤
+              두 레인에 번갈아 넣어, 설정한 인원과 달라졌습니다.
+   - 수리: 지금 선택한 구역의 레인만 읽고, 레인별 인원(cnt_)대로
+           팀 정원과 레인 정원을 계산해 정확히 그 인원만큼 배정합니다.
+   ============================================================ */
+window.getSelectedZoneLanes = function() {
+    const zones = [...new Set((selectedBlocks || []).map(Number))]
+        .filter(z => Number.isInteger(z) && z >= 1 && z <= 5)
+        .sort((a, b) => a - b);
+    const lanes = [];
+    zones.forEach(z => {
+        const start = (z - 1) * 4 + 3;   // 1구역 3~6, 2구역 7~10, ... 5구역 19~22
+        for (let i = 0; i < 4; i++) lanes.push(start + i);
+    });
+    return lanes;
+};
+
+/* ============================================================
+   성별 판별 정규화
+   - 회원 성별이 '여' / '여성' / '여자' / 'F' / 'f' / 'female' / 'woman'
+     등 어느 표기로 저장되어 있어도 여성으로 인식합니다. (앞뒤 공백 무시)
+   - 👻고스트는 실제 회원이 아니므로 남녀로 세지 않습니다.
+   ============================================================ */
+window.isFemaleGender = function(g) {
+    if (g === undefined || g === null) return false;
+    const s = String(g).trim().toLowerCase();
+    return s === '여' || s === '여성' || s === '여자' || s === 'f' || s === 'female' || s === 'w' || s === 'woman';
+};
+
 window.runAssignment = function() {
     try {
         console.log("🚀 [정기모임 일반배정] 투명 고스트 방지 및 7단계 우선순위 적용...");
-        
-        let activeLanes = [];
-        for (let l = 1; l <= 20; l++) {
-            let t = parseInt(laneSettings['team_' + l]) || 0;
-            if (t > 0) activeLanes.push({ lane: l, teamNo: t });
+
+        // 1) 지금 선택한 구역의 레인만 사용 (선택하지 않은 구역에 남은 옛 값은 무시)
+        const zoneLanes = window.getSelectedZoneLanes();
+        if (zoneLanes.length === 0) return alert("❌ [1. 구역 선택]에서 구역을 먼저 선택해주세요.");
+
+        const configuredLanes = [];
+        zoneLanes.forEach(l => {
+            const teamNo = parseInt(laneSettings['team_' + l]) || 0;
+            const cnt = parseInt(laneSettings['cnt_' + l]) || 0;
+            if (teamNo > 0) configuredLanes.push({ lane: l, teamNo: teamNo, cnt: cnt });
+        });
+        if (configuredLanes.length === 0) return alert("❌ 조편성 하단의 '팀 번호'를 입력해주세요.");
+
+        // 인원은 적었는데 팀 번호를 빠뜨린 레인이 있으면 조용히 빠지지 않게 알려줍니다
+        const noTeamLanes = zoneLanes.filter(l => (parseInt(laneSettings['cnt_' + l]) || 0) > 0 && !((parseInt(laneSettings['team_' + l]) || 0) > 0));
+        if (noTeamLanes.length > 0) {
+            return alert("❌ 팀 번호가 비어 있는 레인이 있습니다: " + noTeamLanes.map(l => l + 'L').join(', ') + "\n레인별 '팀' 칸에 팀 번호를 입력해주세요.");
         }
-        if (activeLanes.length === 0) return alert("❌ 조편성 하단의 '팀 번호'를 입력해주세요.");
 
         const realMembers = attendees.filter(n => n && !n.includes("고스트"));
-        
-        const uniqueTeamNos = [...new Set(activeLanes.map(al => al.teamNo))].sort((a,b)=>a-b);
+
+        // 2) 레인별 '인원'(cnt_)을 반영한 레인 정원·팀 정원
+        //    - 인원이 하나라도 적혀 있으면 그 인원이 기준(인원 0인 레인은 배정 안 함)
+        //    - 인원을 아무 데도 안 적었으면 예전처럼 팀 인원을 똑같이 나눠 배정
+        const useCounts = configuredLanes.some(al => al.cnt > 0);
+        const usableLanes = useCounts ? configuredLanes.filter(al => al.cnt > 0) : configuredLanes.slice();
+        if (usableLanes.length === 0) return alert("❌ 레인별 인원을 입력해주세요.");
+
+        const uniqueTeamNos = [...new Set(usableLanes.map(al => al.teamNo))].sort((a, b) => a - b);
         const numTeams = uniqueTeamNos.length;
 
-        // 🎯 [핵심 수리] 레인 수가 아닌 '팀 수'를 기준으로 정확한 필요 슬롯 계산!
-        let membersPerTeam = Math.ceil(realMembers.length / numTeams);
-        let totalSlots = numTeams * membersPerTeam;
+        const laneCaps = usableLanes.map(al => ({ lane: al.lane, teamNo: al.teamNo, cnt: al.cnt }));
+        const teamQuota = {};
+
+        let extraAdded = 0;
+        if (useCounts) {
+            // 설정 인원 합계보다 참석자가 많으면 → 인원이 가장 적은 레인부터 1명씩 더 받게 함
+            let totalCap = laneCaps.reduce((s, al) => s + al.cnt, 0);
+            let extra = realMembers.length - totalCap;
+            while (extra > 0) {
+                let target = laneCaps[0];
+                for (let i = 1; i < laneCaps.length; i++) {
+                    if (laneCaps[i].cnt < target.cnt) target = laneCaps[i];
+                }
+                target.cnt += 1;
+                extra -= 1;
+                extraAdded += 1;
+            }
+            uniqueTeamNos.forEach(tNo => {
+                teamQuota[tNo] = laneCaps.filter(al => al.teamNo === tNo).reduce((s, al) => s + al.cnt, 0);
+            });
+        } else {
+            // 인원 미입력: 예전처럼 팀 인원을 똑같이 나눔
+            const perTeam = Math.ceil(realMembers.length / numTeams);
+            uniqueTeamNos.forEach(tNo => { teamQuota[tNo] = perTeam; });
+            laneCaps.forEach(al => { al.cnt = 0; });
+        }
+
+        const totalSlots = uniqueTeamNos.reduce((s, tNo) => s + teamQuota[tNo], 0);
 
         let combinedList = realMembers.map(name => {
             const n = name.trim();
             const mInfo = members.find(m => m.name === n) || {};
             const stats = (typeof window.getWeightedStats === 'function') ? window.getWeightedStats(n) : {weightedAvg:0};
-            return { name: n, avg: stats.weightedAvg, gender: mInfo.gender || '남', isGhost: false };
+            const female = window.isFemaleGender(mInfo.gender);
+            return { name: n, avg: stats.weightedAvg, gender: female ? '여' : '남', isFemale: female, isGhost: false };
         });
 
-        // 딱 필요한 만큼만 고스트 투입
+        // 딱 필요한 만큼만 고스트 투입 (고스트는 남녀 분배 계산에서 제외)
         while(combinedList.length < totalSlots) {
-            combinedList.push({ name: "👻고스트", avg: 0, gender: '남', isGhost: true });
+            combinedList.push({ name: "👻고스트", avg: 0, gender: '남', isFemale: false, isGhost: true });
         }
         
         combinedList.sort((a, b) => b.avg - a.avg);
@@ -1238,9 +1575,42 @@ window.runAssignment = function() {
             return array;
         };
 
-        let validPool = []; 
+        // 팀별 '남녀 균등'을 1순위 점수로 두고, 그 안에서 에버/중복 페널티가 낮은 조합을 고릅니다.
+        //  - 기대 여성 수 = 전체 여성 수 × (그 팀 정원 / 전체 정원)
+        //    → 팀 정원이 달라도 정원 비율만큼 여성이 나뉘고, 정원이 같으면 여성 4명·2팀은 2:2가 보장됩니다.
+        const totalFemale = combinedList.filter(p => p.isFemale).length;
+        const expectedFemale = {};
+        uniqueTeamNos.forEach(tNo => {
+            expectedFemale[tNo] = totalSlots > 0 ? totalFemale * (teamQuota[tNo] / totalSlots) : 0;
+        });
+
         let bestFinalTeams = null;
-        let minPenalty = Infinity;
+        let fallbackTeams = null;
+        let bestGenderScore = Infinity;   // 지금까지 찾은 최소 성별 편차
+        let groupPenalty = Infinity;      // 그 성별 편차 안에서의 최소 (에버·중복) 페널티
+        let genderGroup = [];             // 최상위 성별 균형 + 페널티가 낮은 후보들 (무작위 선택용)
+
+        const offerCandidate = (teams, gScore, pScore) => {
+            if (gScore < bestGenderScore - 1e-9) {
+                bestGenderScore = gScore; groupPenalty = pScore;
+                genderGroup = [{ teams: JSON.parse(JSON.stringify(teams)), penalty: pScore }];
+                return;
+            }
+            if (gScore > bestGenderScore + 1e-9) return;
+            if (pScore + 300 < groupPenalty) {
+                groupPenalty = pScore;
+                genderGroup = [{ teams: JSON.parse(JSON.stringify(teams)), penalty: pScore }];
+                return;
+            }
+            if (pScore <= groupPenalty + 300 && genderGroup.length < 60) {
+                genderGroup.push({ teams: JSON.parse(JSON.stringify(teams)), penalty: pScore });
+            }
+        };
+
+        // 팀별 정원이 달라도 지킬 수 있게, 뱀(스네이크) 순서에서 정원이 찬 팀은 건너뜁니다.
+        const snakeOrder = [];
+        for (let i = 0; i < numTeams; i++) snakeOrder.push(i);
+        for (let i = numTeams - 1; i >= 0; i--) snakeOrder.push(i);
 
         for (let sim = 0; sim < 5000; sim++) { 
             let currentTeams = uniqueTeamNos.map(tNo => ({ teamNo: tNo, members: [], totalAvg: 0 }));
@@ -1251,18 +1621,30 @@ window.runAssignment = function() {
                 shuffledList.push(...shuffleArray(chunk)); 
             }
 
-            let teamIdx = 0, direction = 1;
+            const remainQuota = {};
+            uniqueTeamNos.forEach(tNo => { remainQuota[tNo] = teamQuota[tNo]; });
+            let snakePos = 0;
             shuffledList.forEach((player) => {
+                let guard = 0;
+                while (remainQuota[uniqueTeamNos[snakeOrder[snakePos % snakeOrder.length]]] <= 0 && guard < snakeOrder.length * 2) {
+                    snakePos++;
+                    guard++;
+                }
+                const teamIdx = snakeOrder[snakePos % snakeOrder.length];
+                snakePos++;
                 currentTeams[teamIdx].members.push({...player});
-                teamIdx += direction;
-                if (teamIdx >= numTeams) { teamIdx = numTeams - 1; direction = -1; }
-                else if (teamIdx < 0) { teamIdx = 0; direction = 1; }
+                remainQuota[currentTeams[teamIdx].teamNo] -= 1;
             });
 
             let penalty = 0;
-            
-            const fCounts = currentTeams.map(t => t.members.filter(m => m.gender === '여').length);
-            if (Math.max(...fCounts) - Math.min(...fCounts) > 1) penalty += 100000;
+
+            // 성별 편차: 팀별 '실제 여성 수'와 '정원 비례 기대 여성 수'의 절대 편차 합 (작을수록 균등)
+            let genderScore = 0;
+            currentTeams.forEach(t => {
+                const fCount = t.members.filter(m => !m.isGhost && m.isFemale).length;
+                genderScore += Math.abs(fCount - (expectedFemale[t.teamNo] || 0));
+            });
+            if (genderScore < 1e-9) genderScore = 0;
 
             currentTeams.forEach(t => {
                 const names = t.members.map(m => m.name).filter(n => !n.includes("고스트"));
@@ -1280,21 +1662,16 @@ window.runAssignment = function() {
             penalty += diff * 10;
             if (diff > 30) penalty += (diff - 30) * 1;
 
-            if (penalty < 2000) { 
-                validPool.push(JSON.parse(JSON.stringify(currentTeams)));
-                if (validPool.length >= 30) break; 
-            }
-
-            if (penalty < minPenalty) {
-                minPenalty = penalty;
-                bestFinalTeams = JSON.parse(JSON.stringify(currentTeams));
-            }
+            if (!fallbackTeams) fallbackTeams = JSON.parse(JSON.stringify(currentTeams));
+            offerCandidate(currentTeams, genderScore, penalty);
         }
 
-        if (validPool.length > 0) {
-            const randomIndex = Math.floor(Math.random() * validPool.length);
-            bestFinalTeams = validPool[randomIndex];
+        // 최종 선택: 가장 성별이 고른 조합들 안에서 에버/중복 페널티가 낮은 조합을 무작위로 고름
+        if (genderGroup.length > 0) {
+            const pick = genderGroup[Math.floor(Math.random() * genderGroup.length)];
+            bestFinalTeams = pick.teams;
         }
+        if (!bestFinalTeams) bestFinalTeams = fallbackTeams;
 
         bestFinalTeams.forEach(team => {
             team.members.sort((a, b) => {
@@ -1309,8 +1686,9 @@ window.runAssignment = function() {
                 if (m.isGhost) {
                     let otherSum = 0, otherCount = 0;
                     bestFinalTeams.forEach(otherT => {
-                        if (otherT.teamNo !== team.teamNo && !otherT.members[idx].isGhost) {
-                            otherSum += otherT.members[idx].avg;
+                        const otherM = otherT.members[idx];
+                        if (otherT.teamNo !== team.teamNo && otherM && !otherM.isGhost) {
+                            otherSum += otherM.avg;
                             otherCount++;
                         }
                     });
@@ -1320,21 +1698,83 @@ window.runAssignment = function() {
             team.totalAvg = team.members.reduce((sum, m) => sum + m.avg, 0);
         });
 
+        // 🎯 레인 배정: 팀 정원을 레인별 인원(cnt)대로 정확히 나누되,
+        //   같은 팀 안에서도 레인마다 남녀가 고르게 섞이도록 배정합니다.
+        //   ① 여성 먼저 (여성이 가장 적은 레인 → 인원 적은 레인 → 에버 합 적은 레인)
+        //   ② 남성 (인원이 가장 적은 레인 → 에버 균형)  ③ 고스트는 남은 빈자리
         bestFinalTeams.forEach(team => {
-            let myLanes = activeLanes.filter(al => al.teamNo === team.teamNo).sort((a,b) => a.lane - b.lane);
-            team.members.forEach((m, idx) => {
-                let laneIndex = idx % 2; 
-                if (!myLanes[laneIndex]) laneIndex = 0; 
-                m.lane = myLanes[laneIndex].lane;
+            const myLanes = laneCaps.filter(al => al.teamNo === team.teamNo).sort((a, b) => a.lane - b.lane);
+            if (myLanes.length === 0) return;
+
+            const nMembers = team.members.length;
+            let remain;
+            if (useCounts) {
+                remain = myLanes.map(al => al.cnt);
+            } else {
+                // 인원 미입력: 팀 인원을 레인 수로 고르게 나눔 (앞 레인부터 1명씩 더)
+                const base = Math.floor(nMembers / myLanes.length);
+                const extraN = nMembers % myLanes.length;
+                remain = myLanes.map((al, i) => base + (i < extraN ? 1 : 0));
+            }
+
+            const laneState = myLanes.map(al => ({ lane: al.lane, total: 0, female: 0, avgSum: 0 }));
+
+            // 남은 자리가 있는 레인 중에서 비교 함수상 가장 좋은 레인을 고릅니다.
+            const pickLane = (cmp) => {
+                let best = null, bestIdx = -1;
+                laneState.forEach((st, i) => {
+                    if (remain[i] <= 0) return;
+                    if (best === null || cmp(st, best) < 0) { best = st; bestIdx = i; }
+                });
+                return bestIdx;
+            };
+            const place = (m, idx) => {
+                const st = laneState[idx];
+                m.lane = st.lane;
+                remain[idx] -= 1;
+                st.total += 1;
+                st.avgSum += (m.avg || 0);
+                if (!m.isGhost && m.isFemale) st.female += 1;
+            };
+
+            const realOnes = team.members.filter(m => !m.isGhost);
+            const females = realOnes.filter(m => m.isFemale).sort((a, b) => (b.avg || 0) - (a.avg || 0));
+            const males = realOnes.filter(m => !m.isFemale).sort((a, b) => (b.avg || 0) - (a.avg || 0));
+            const ghosts = team.members.filter(m => m.isGhost);
+
+            // ① 여성: 레인별 여성 수가 최대 1명 이하로 차도록 가장 적은 레인부터
+            females.forEach(m => {
+                const idx = pickLane((a, b) =>
+                    (a.female - b.female) || (a.total - b.total) || (a.avgSum - b.avgSum) || (a.lane - b.lane));
+                if (idx >= 0) place(m, idx);
+            });
+            // ② 남성: 인원이 가장 적은 레인부터, 동률이면 에버 합이 적은 레인(균형)
+            males.forEach(m => {
+                const idx = pickLane((a, b) =>
+                    (a.total - b.total) || (a.avgSum - b.avgSum) || (a.lane - b.lane));
+                if (idx >= 0) place(m, idx);
+            });
+            // ③ 고스트: 남은 빈자리
+            ghosts.forEach(m => {
+                const idx = pickLane((a, b) => (a.total - b.total) || (a.lane - b.lane));
+                if (idx >= 0) place(m, idx);
+            });
+            // 안전장치: 정원 계산이 어긋나 자리를 못 받은 사람이 있으면 가장 한산한 레인에 넣음
+            team.members.filter(m => !m.lane).forEach(m => {
+                let idx = 0;
+                laneState.forEach((st, i) => { if (st.total < laneState[idx].total) idx = i; });
+                m.lane = laneState[idx].lane;
+                laneState[idx].total += 1;
+                if (!m.isGhost && m.isFemale) laneState[idx].female += 1;
             });
         });
 
         const maxFinalAvg = Math.max(...bestFinalTeams.map(t => t.totalAvg));
-        const femaleCounts = bestFinalTeams.map(t => t.members.filter(m => m.gender === '여').length);
+        const femaleCounts = bestFinalTeams.map(t => t.members.filter(m => !m.isGhost && m.isFemale).length);
         const minFemale = Math.min(...femaleCounts);
 
         bestFinalTeams.forEach(t => {
-            const fCount = t.members.filter(m => m.gender === '여').length;
+            const fCount = t.members.filter(m => !m.isGhost && m.isFemale).length;
             const baseHandy = Math.max(0, Math.round(maxFinalAvg - t.totalAvg));
             const femaleBonus = (fCount - minFemale) * 12; 
             t.matchHandy = baseHandy + femaleBonus;
@@ -1348,8 +1788,19 @@ window.runAssignment = function() {
             'settings/currentRankView': currentTargetGame
         }).then(() => {
             currentRankView = currentTargetGame; 
-            window.showPanel('progressPanel', document.querySelectorAll('.tab-btn')[3]);
-            alert(`✅ 배정 완료! (팀 에버리지 밸런스 완벽 적용)`);
+            window.showPanel('progressPanel');
+            const summary = bestFinalTeams.map(t => {
+                const byLane = {};
+                t.members.forEach(m => { byLane[m.lane] = (byLane[m.lane] || 0) + 1; });
+                const laneTxt = Object.keys(byLane).map(Number).sort((a, b) => a - b)
+                    .map(l => l + 'L ' + byLane[l] + '명').join(' / ');
+                return 'Team ' + t.teamNo + ': ' + laneTxt;
+            }).join('\n');
+            const ghostCount = Math.max(0, totalSlots - realMembers.length);
+            const notes = [];
+            if (extraAdded > 0) notes.push(`설정 인원보다 참석자가 ${extraAdded}명 많아 인원이 적은 레인부터 1명씩 추가했습니다.`);
+            if (ghostCount > 0) notes.push(`빈자리 ${ghostCount}개는 👻고스트로 채웠습니다.`);
+            alert(`✅ 배정 완료! (팀 에버리지 밸런스 완벽 적용)\n\n${summary}` + (notes.length ? '\n\n' + notes.join('\n') : ''));
         });
     } catch (e) {
         console.error(e);
@@ -1378,8 +1829,7 @@ window.showGlobalLogin = function() {
         if(mainCont) mainCont.style.display = 'block';
         
         window.updateUI();
-        const firstTabBtn = document.querySelectorAll('.tab-btn')[0];
-        window.showPanel('attendPanel', firstTabBtn);
+        window.showPanel('attendPanel');
     } else {
         if(landing) landing.style.display = 'none';
         if(loginScreen) loginScreen.style.display = 'flex';
@@ -1420,25 +1870,38 @@ window.doGlobalLogin = function() {
 };
 
 // 3. 통합 패널 전환 (카지노 렌더링 포함)
+// ✨ V19.0 단순화: 옛 패널 이름(statsPanel/archivePanel/progressPanel)은 통합 화면 [순위 · 기록]의 서브탭으로 연결
 window.showPanel = function(id, btn) {
+    // ✨ V19.2: 옛 패널 이름을 [순위 · 기록] 3단계 서브탭으로 연결
+    //   - statsPanel·progressPanel → today (V19.1과 동일: 점수 확정·히스토리 복원 후 오늘 결과 화면)
+    //   - archivePanel·recentPanel → all (기록 보관소·최근 기록은 '전체 정모 기록'으로 통합)
+    const legacySub = { statsPanel: 'today', progressPanel: 'today', archivePanel: 'all', recentPanel: 'all' };
+    if (legacySub[id]) {
+        window.setRankSub(legacySub[id]);
+        id = 'rankPanel';
+    }
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     const targetPanel = document.getElementById(id);
     if(targetPanel) targetPanel.classList.add('active');
-    
+
+    // ✨ V19.1: 내 방(myRoomPanel)은 회원 메뉴의 [참석 · 내 방]에 속한 화면으로 취급
+    const menuId = (id === 'myRoomPanel') ? 'attendPanel' : id;
+    if (!btn) btn = document.querySelector('#mainTabMenu .tab-btn[data-panel="' + menuId + '"]');
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     if(btn) btn.classList.add('active');
 
-    // ✨ V18.1 하단 탭바 활성 표시를 현재 화면과 맞춤
-    if(typeof window.syncBottomNav === 'function') window.syncBottomNav(id);
+    // ✨ V19.0 상단·하단 메뉴 활성 표시를 현재 화면과 맞춤
+    if(typeof window.syncBottomNav === 'function') window.syncBottomNav(menuId);
 
     if(id !== 'inputPanel') currentInputTeam = null;
 
     // 데이터 렌더링 연결
-    if(id === 'attendPanel') window.renderAttendanceList();
-    if(id === 'progressPanel') window.renderGameProgress();
-    if(id === 'statsPanel') window.renderAllStats(); 
+    if(id === 'attendPanel') {
+        window.renderAttendanceList();
+        if(typeof window.refreshAttSummary === 'function') window.refreshAttSummary();
+    }
+    if(id === 'rankPanel') window.setRankSub(rankSub);
     if(id === 'memberPanel') window.renderMembers();
-    if(id === 'archivePanel') window.renderArchiveDates(); // 기록보관소 추가
 
     if(id === 'groupPanel') {
         if(typeof window.renderAssignGameTabs === 'function') window.renderAssignGameTabs();
@@ -1462,6 +1925,165 @@ window.showPanel = function(id, btn) {
     }
 };
 
+/* ============================================================
+   ✨ V19.2 [순위 · 기록] 3단계 서브탭
+   ① today: 오늘의 정모 결과  ② my: 본인의 전체 기록  ③ all: 전체 정모 기록
+   - 옛 이름 호환: stats / recent / archive → all
+   ============================================================ */
+window.getRankSub = function() { return rankSub; };
+window.setRankSub = function(sub) {
+    if (sub === 'archive' || sub === 'recent' || sub === 'stats') sub = 'all'; // 옛 서브탭 이름 호환
+    rankSub = (sub === 'my' || sub === 'all') ? sub : 'today';
+    const viewIds = { today: 'rankSubToday', my: 'rankSubMy', all: 'rankSubAll' };
+    document.querySelectorAll('#rankSubTabs .rank-subtab').forEach(b => {
+        const on = b.getAttribute('data-sub') === rankSub;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    Object.keys(viewIds).forEach(k => {
+        const v = document.getElementById(viewIds[k]);
+        if (v) v.classList.toggle('active', k === rankSub);
+    });
+    if (rankSub === 'today') {
+        if (typeof window.renderAllStats === 'function') window.renderAllStats();
+        if (typeof window.renderGameProgress === 'function') window.renderGameProgress();
+    } else if (rankSub === 'my') {
+        if (typeof window.renderMyRecords === 'function') window.renderMyRecords();
+    } else if (rankSub === 'all') {
+        if (typeof window.renderAllStats === 'function') window.renderAllStats();
+        if (typeof window.renderAllRecords === 'function') window.renderAllRecords();
+    }
+};
+
+/* ============================================================
+   ✨ V19.0 게임별 순위 공개 판정
+   - isGameAllScored(g): 고스트 제외 실제 참가자 전원이 score > 0 인지 (참가자 0명이면 false)
+   - settings.forceRevealGames[g] === true  → 관리자가 강제 공개
+   - settings.forceRevealGames[g] === false → 관리자가 강제 숨김
+   - 값이 없으면 전원 입력 완료 여부로 자동 공개
+   ============================================================ */
+window.getGameScoreProgress = function(gameNo) {
+    const g = parseInt(gameNo, 10) || 0;
+    const teams = (gameTeams && gameTeams[g]) ? gameTeams[g] : [];
+    let total = 0, scored = 0;
+    (Array.isArray(teams) ? teams : []).forEach(t => {
+        ((t && t.members) ? t.members : []).forEach(m => {
+            if (!m) return;
+            if (m.isGhost || String(m.name || '').includes('고스트')) return; // 👻고스트는 실제 참가자가 아니므로 제외
+            total += 1;
+            if ((parseInt(m.score) || 0) > 0) scored += 1;
+        });
+    });
+    return { total: total, scored: scored, remaining: Math.max(0, total - scored), allScored: total > 0 && scored === total };
+};
+window.isGameAllScored = function(gameNo) {
+    return window.getGameScoreProgress(gameNo).allScored;
+};
+window.getForceReveal = function(gameNo) {
+    const fr = (typeof settings === 'object' && settings && settings.forceRevealGames) ? settings.forceRevealGames : null;
+    if (!fr) return null;
+    const v = (fr[gameNo] !== undefined) ? fr[gameNo] : fr[String(gameNo)];
+    if (v === true || v === 'true') return true;
+    if (v === false || v === 'false') return false;
+    return null;
+};
+window.isGameRevealed = function(gameNo) {
+    const f = window.getForceReveal(gameNo);
+    if (f === true) return true;
+    if (f === false) return false;
+    return window.isGameAllScored(gameNo);
+};
+window.toggleForceReveal = function(gameNo) {
+    if (typeof window.isManagerUser === 'function' && !window.isManagerUser()) {
+        return alert('🚫 순위 공개 설정은 관리자·모임장만 할 수 있습니다.');
+    }
+    const g = parseInt(gameNo, 10) || 1;
+    const next = !window.isGameRevealed(g); // 숨김 → 바로 공개(true) / 공개 → 다시 숨김(false)
+    if (!settings) settings = {};
+    if (!settings.forceRevealGames) settings.forceRevealGames = {};
+    settings.forceRevealGames[g] = next;
+    if (db) db.ref('bowling_v14/settings/forceRevealGames/' + g).set(next);
+    if (typeof window.renderAllStats === 'function') window.renderAllStats();
+    if (typeof window.renderGameProgress === 'function') window.renderGameProgress();
+    if (typeof window.refreshMyRoomLive === 'function') window.refreshMyRoomLive();
+};
+
+/* ── ✨ V19.0 역할별 메뉴: 일반 회원 3개 / 관리자(isAdmin·정모장·번개장) +4개 관리 메뉴 ── */
+window.MEMBER_MENUS = [
+    { id: 'attendPanel', icon: '🎳', label: '참석 · 내 방', short: '참석·내방' },
+    { id: 'rankPanel',   icon: '🏆', label: '순위 · 기록', short: '순위·기록' },
+    { id: 'casinoPanel', icon: '🎰', label: '카지노 · 행운상', short: '카지노' }
+];
+window.ADMIN_MENUS = [
+    { id: 'groupPanel',    icon: '👥', label: '조편성',   short: '조편성', admin: true },
+    { id: 'inputPanel',    icon: '📝', label: '대리입력', short: '대리입력', admin: true },
+    { id: 'memberPanel',   icon: '📋', label: '회원관리', short: '회원관리', admin: true },
+    { id: 'settingsPanel', icon: '⚙️', label: '설정',     short: '설정', admin: true }
+];
+window.isManagerUser = function() {
+    const me = String(loggedInUser || '').trim();
+    if (!me) return false;
+    return !!isAdmin
+        || String(managers.jungmo || '').trim() === me
+        || String(managers.lightning || '').trim() === me;
+};
+window.renderRoleMenus = function() {
+    const isMgr = window.isManagerUser();
+    const top = document.getElementById('mainTabMenu');
+    const bot = document.getElementById('bottomNav');
+    if (!top || !bot) return;
+    const sig = isMgr ? 'M' : 'm';
+    if (window.__roleMenuSig === sig && top.querySelectorAll('.tab-btn').length > 0) return;
+    window.__roleMenuSig = sig;
+
+    const menus = window.MEMBER_MENUS.map(m => Object.assign({}, m));
+    if (isMgr) window.ADMIN_MENUS.forEach(m => menus.push(Object.assign({}, m)));
+
+    top.classList.toggle('many', menus.length > 3);
+    top.innerHTML = menus.map(m =>
+        '<button class="tab-btn' + (m.admin ? ' admin-tab' : '') + '" type="button" data-panel="' + m.id + '"'
+        + ' onclick="window.goMenu(\'' + m.id + '\')">' + m.icon + ' ' + window.escHtml(m.label) + '</button>'
+    ).join('');
+
+    bot.classList.toggle('many', menus.length > 3);
+    bot.innerHTML = menus.map(m =>
+        '<button class="bn-btn' + (m.admin ? ' admin-bn' : '') + '" type="button" data-panel="' + m.id + '"'
+        + ' onclick="window.goMenu(\'' + m.id + '\')"><span class="bn-ico">' + m.icon + '</span><span>'
+        + window.escHtml(menus.length > 3 ? (m.short || m.label) : m.label) + '</span></button>'
+    ).join('');
+
+    // 권한이 바뀌어 지금 보던 화면이 메뉴에 없으면 참석 화면으로 돌린다
+    // ✨ V19.1: 내 방(myRoomPanel)은 [참석 · 내 방] 메뉴 소속으로 판단
+    const active = document.querySelector('.panel.active');
+    const activeMenuId = (active && active.id === 'myRoomPanel') ? 'attendPanel' : (active ? active.id : '');
+    if (active && !menus.some(m => m.id === activeMenuId)) {
+        window.showPanel('attendPanel');
+    } else if (active) {
+        document.querySelectorAll('#mainTabMenu .tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-panel') === activeMenuId));
+        if (typeof window.syncBottomNav === 'function') window.syncBottomNav(activeMenuId);
+    }
+};
+window.goMenu = function(panelId) {
+    if (!panelId) return;
+    window.showPanel(panelId);
+    const ca = document.querySelector('.content-area');
+    if (ca) ca.scrollTop = 0;
+};
+window.openMyRoom = function() {
+    const me = window.currentUserName();
+    if (!me) return alert('로그인이 필요합니다.');
+    window.openMyBowling(me);
+};
+// ✨ V19.1: 내 방에서 돌아가기 → 내 방을 열기 전에 보던 화면(없으면 참석 · 내 방)으로 이동
+window.closeMyRoom = function() {
+    const back = (window.myRoomReturnPanel && window.myRoomReturnPanel !== 'myRoomPanel')
+        ? window.myRoomReturnPanel : 'attendPanel';
+    window.myRoomReturnPanel = null;
+    window.showPanel(back);
+    const ca = document.querySelector('.content-area');
+    if (ca) ca.scrollTop = 0;
+};
+
 
 
 window.updateUI = function() {
@@ -1474,7 +2096,8 @@ window.updateUI = function() {
     const settingsTab = document.getElementById('settingsTabBtn');
     
     if(uInfo) uInfo.innerText = `${loggedInUser} ${isAdmin ? '(관리자)' : ''}`;
-    if(settingsTab) settingsTab.style.display = isAdmin ? 'block' : 'none';
+    // ✨ V19.0 역할별 메뉴(일반 3개 / 관리자 3+4개) 갱신
+    if(typeof window.renderRoleMenus === 'function') window.renderRoleMenus();
 
     // 1. 구역 버튼 색상 (z1~z5)
     for(let i=1; i<=5; i++) {
@@ -1560,14 +2183,20 @@ window.updateUI = function() {
 
     const activePanel = document.querySelector('.panel.active');
     if(activePanel) {
-        if(activePanel.id === 'progressPanel' && typeof window.renderGameProgress === 'function') {
-            window.renderGameProgress();
+        if(activePanel.id === 'rankPanel') {
+            // ✨ V19.2 통합 [순위 · 기록]: 지금 보이는 서브탭만 다시 그린다
+            if(rankSub === 'today') {
+                if(typeof window.renderGameProgress === 'function') window.renderGameProgress();
+                if(typeof window.renderAllStats === 'function') window.renderAllStats();
+            } else if(rankSub === 'my') {
+                if(typeof window.renderMyRecords === 'function') window.renderMyRecords();
+            } else if(rankSub === 'all') {
+                if(typeof window.renderAllStats === 'function') window.renderAllStats();
+                if(typeof window.renderAllRecords === 'function') window.renderAllRecords();
+            }
         }
         if(activePanel.id === 'inputPanel' && typeof window.renderInputs === 'function') {
             window.renderInputs();
-        }
-        if(activePanel.id === 'statsPanel' && typeof window.renderAllStats === 'function') {
-            window.renderAllStats();
         }
         if(typeof window.jumpToSpecificEvent === 'function') window.jumpToSpecificEvent();
     }
@@ -1722,7 +2351,7 @@ window.renderEventList = function() {
         const list = ev.attendees || [];
         const joined = list.includes(loggedInUser);
         
-        const fCount = list.filter(n => members.find(m => m.name === n)?.gender === '여').length;
+        const fCount = list.filter(n => window.isFemaleGender((members.find(m => m.name === n) || {}).gender)).length;
         const mCount = list.length - fCount;
 
         html += `
@@ -1778,7 +2407,7 @@ window.renderEventList = function() {
                 ${list.map((name, idx) => {
                     const mInfo = members.find(m => m.name === name) || { gender: '남', handicap: 0 };
                     return `
-                        <div style="background:${mInfo.gender==='여'?'#fff0f6':'#e7f5ff'}; border:1px solid ${mInfo.gender==='여'?'#ffdeeb':'#d0ebff'}; padding:6px 12px; border-radius:20px; font-size:0.85rem; display:flex; align-items:center;">
+                        <div style="background:${window.isFemaleGender(mInfo.gender)?'#fff0f6':'#e7f5ff'}; border:1px solid ${window.isFemaleGender(mInfo.gender)?'#ffdeeb':'#d0ebff'}; padding:6px 12px; border-radius:20px; font-size:0.85rem; display:flex; align-items:center;">
                             <span style="color:#adb5bd; font-size:0.7rem; margin-right:4px;">${idx + 1}</span> 
                             <b class="mb-name" data-name="${window.escHtml(name)}">${name}</b> 
                             <span style="margin-left:4px; color:#845ef7; font-weight:bold;">${mInfo.handicap}</span>
@@ -1805,7 +2434,7 @@ window.activateSelectedEventDirect = function(id) {
             'settings/currentRankView': 1,   
             'settings/currentInputGame': 1   
         }).then(() => {
-            window.showPanel('groupPanel', document.querySelectorAll('.tab-btn')[1]);
+            window.showPanel('groupPanel');
         });
     }
 };
@@ -1820,15 +2449,20 @@ window.toggleEventJoin = function(id, userName) {
     }
 
     let list = (events[id] && events[id].attendees) ? [...events[id].attendees] : [];
+    const wasJoined = list.includes(targetName);
     
-    if(list.includes(targetName)) {
+    if(wasJoined) {
         list = list.filter(n => n !== targetName);
     } else {
         list.push(targetName);
     }
     
     db.ref('bowling_v14/events/' + id + '/attendees').set(list).then(() => {
-        if(userName) alert(`✅ ${targetName} 님 처리 완료!`);
+        if(userName) { alert(`✅ ${targetName} 님 처리 완료!`); return; }
+        // 🎳 본인 참석 신청이 새로 확정(추가)될 때만 내 방 자동 오픈 · 참석 취소 시에는 열지 않음
+        if (!wasJoined && targetName === window.currentUserName()) {
+            window.openMyBowling(window.currentUserName());
+        }
     });
 };
 
@@ -1884,10 +2518,7 @@ window.activateSelectedEvent = function() {
             'settings/currentTab': 'groupPanel' 
         }).then(() => {
             alert("🎯 명단 로드 완료! 조편성 화면으로 이동합니다.");
-            const tabBtns = document.querySelectorAll('.tab-btn');
-            if (tabBtns[1]) {
-                window.showPanel('groupPanel', tabBtns[1]);
-            }
+            window.showPanel('groupPanel');
         });
     }
 };
@@ -1904,9 +2535,12 @@ window.changeAssignMethod = function(val) {
 window.goToInput = function(gameNo, teamNo) { 
     currentInputGame = gameNo;
     currentInputTeam = teamNo; 
-    const tabBtns = document.querySelectorAll('.tab-btn');
-    const inputTabBtn = tabBtns[4]; 
-    window.showPanel('inputPanel', inputTabBtn); 
+    // ✨ V19.0 일반 회원은 '대리입력' 메뉴가 없으므로 내 방(마이볼링)으로 안내
+    if (typeof window.isManagerUser === 'function' && !window.isManagerUser()) {
+        window.openMyBowling(window.currentUserName());
+        return;
+    }
+    window.showPanel('inputPanel'); 
 };
 
 window.clickInputTab = function(btn) {
@@ -1966,9 +2600,18 @@ window.renderStatsGameTabs = function() {
         const isActive = (currentStatsGame === i) ? 'active' : '';
         html += `<div class="rank-tab ${isActive}" 
                      style="flex:1; text-align:center; cursor:pointer;" 
-                     onclick="currentStatsGame=${i}; window.renderAllStats();">${i}G</div>`;
+                     onclick="window.selectRankGame(${i})">${i}G</div>`;
     }
     area.innerHTML = html;
+};
+
+// ✨ V19.0 [오늘 게임 순위] 게임 탭 선택: 통계·진행 화면의 게임 번호를 함께 맞춘다
+window.selectRankGame = function(gameNo) {
+    const g = parseInt(gameNo, 10) || 1;
+    currentStatsGame = g;
+    currentRankView = g;
+    if (typeof window.renderAllStats === 'function') window.renderAllStats();
+    if (typeof window.renderGameProgress === 'function') window.renderGameProgress();
 };
 
 window.renderCurrentGameStats = function() {
@@ -1976,18 +2619,58 @@ window.renderCurrentGameStats = function() {
     const indivArea = document.getElementById('currentIndivRankTable');
     if (!teamArea || !indivArea) return;
 
-    const gData = gameTeams[currentStatsGame] || [];
+    const g = currentStatsGame || 1;
+    const gData = gameTeams[g] || [];
+    const lockBox = document.getElementById('gameLockBox');
+    const lockNotice = document.getElementById('gameLockNotice');
+    const adminBtn = document.getElementById('gameRevealAdminBtn');
+    const adminRevealed = document.getElementById('gameRevealAdminRevealed');
+    const revealArea = document.getElementById('gameRevealArea');
+    const isMgr = (typeof window.isManagerUser === 'function') && window.isManagerUser();
+
     if (gData.length === 0) {
-        teamArea.innerHTML = '<div style="padding:30px; text-align:center; color:#999;">입력된 점수가 없습니다.</div>';
+        if (lockBox) lockBox.style.display = 'none';
+        if (adminRevealed) adminRevealed.style.display = 'none';
+        if (revealArea) revealArea.style.display = 'block';
+        teamArea.innerHTML = '<div style="padding:30px; text-align:center; color:#999;">배정된 팀이 없습니다.</div>';
         indivArea.innerHTML = '';
         return;
+    }
+
+    // ✨ V19.0 게임별 순위 공개: 고스트 제외 실제 참가자 전원이 입력을 마쳤거나 관리자가 강제 공개한 경우에만 공개
+    const revealed = (typeof window.isGameRevealed === 'function') ? window.isGameRevealed(g) : true;
+    if (!revealed) {
+        const prog = window.getGameScoreProgress(g);
+        if (revealArea) revealArea.style.display = 'none';
+        if (lockBox) lockBox.style.display = 'block';
+        if (lockNotice) {
+            lockNotice.textContent = '⏳ ' + g + 'G: ' + prog.scored + '/' + prog.total + '명 입력 완료 — 전원 입력 후 순위가 공개됩니다';
+        }
+        if (adminBtn) {
+            adminBtn.innerHTML = isMgr
+                ? '<button type="button" class="rank-admin-btn" onclick="window.toggleForceReveal(' + g + ')">🔓 ' + g + 'G 순위 바로 공개</button>'
+                : '';
+        }
+        if (adminRevealed) adminRevealed.style.display = 'none';
+        teamArea.innerHTML = '';
+        indivArea.innerHTML = '';
+        return;
+    }
+
+    if (lockBox) lockBox.style.display = 'none';
+    if (revealArea) revealArea.style.display = 'block';
+    if (adminRevealed) {
+        adminRevealed.style.display = isMgr ? 'block' : 'none';
+        adminRevealed.innerHTML = isMgr
+            ? '<button type="button" class="rank-admin-btn hide" onclick="window.toggleForceReveal(' + g + ')">🔒 순위 다시 숨기기</button>'
+            : '';
     }
 
     let teamRanks = gData.map(t => {
         let sum = (parseInt(t.matchHandy) || 0);
         t.members.forEach(m => {
-            const mInfo = members.find(x => x.name === m.name) || {};
-            sum += (parseInt(m.score) || 0) + (m.name.includes("고스트") ? 0 : (parseInt(mInfo.handicap) || 0));
+            // 👻고스트는 타팀 같은 순서 회원 평균 에버(m.avg)를 자동 배점(H)으로 팀 점수에 합산
+            sum += (parseInt(m.score) || 0) + window.getMemberHandy(m);
         });
         return { teamNo: t.teamNo, total: sum, members: t.members.map(m=>m.name).join(', ') };
     }).sort((a, b) => b.total - a.total);
@@ -2016,10 +2699,13 @@ window.renderCurrentGameStats = function() {
         gameHeaders += `<th>${i}G</th>`;
     }
 
-    for (let g = 1; g <= totalGameCount; g++) {
-        const teams = gameTeams[g] || [];
+    // ✨ V19.0 공개된 게임의 점수만 개인 누적 순위에 반영 (잠긴 게임 점수는 공개 전까지 숨김)
+    for (let gg = 1; gg <= totalGameCount; gg++) {
+        if (typeof window.isGameRevealed === 'function' && !window.isGameRevealed(gg)) continue;
+        const teams = gameTeams[gg] || [];
         teams.forEach(t => {
             t.members.forEach(m => {
+                const isG = m.name.includes("고스트") || m.isGhost;
                 if (!indivMap[m.name]) {
                     const mInfo = members.find(x => x.name === m.name) || { handicap: 0 };
                     indivMap[m.name] = { 
@@ -2027,13 +2713,13 @@ window.renderCurrentGameStats = function() {
                         scores: Array(totalGameCount).fill('-'), 
                         accumulatedTotal: 0,
                         gamesPlayed: 0,
-                        handicap: (m.name.includes("고스트") ? 0 : (parseInt(mInfo.handicap) || 0)),
-                        gender: mInfo.gender || '남'
+                        handicap: (isG ? 0 : (parseInt(mInfo.handicap) || 0)),
+                        gender: window.isFemaleGender(mInfo.gender) ? '여' : '남'
                     };
                 }
                 const s = parseInt(m.score) || 0;
                 if(s > 0) {
-                    indivMap[m.name].scores[g-1] = s;
+                    indivMap[m.name].scores[gg-1] = s;
                     indivMap[m.name].accumulatedTotal += s;
                     indivMap[m.name].gamesPlayed += 1;
                 }
@@ -2058,7 +2744,7 @@ window.renderCurrentGameStats = function() {
                     <tr>
                         <th>순위</th>
                         <th>이름</th>
-                        ${gameHeaders} <th style="background:#fff5f5; color:#e74c3c;">합계</th>
+                        ${gameHeaders} <th style="background:#f3e5f5; color:#6a1b9a;">원점</th><th style="background:#fff5f5; color:#e74c3c;">핸디반영</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -2071,10 +2757,12 @@ window.renderCurrentGameStats = function() {
                                     ${s}
                                 </td>
                             `).join('')}
+                            <td style="color:#6a1b9a; font-weight:bold; background:#f3e5f5;">${p.accumulatedTotal}</td>
                             <td style="color:#e74c3c; font-weight:bold; background:#fff5f5;">${p.finalTotal}</td>
                         </tr>`).join('')}
                 </tbody>
             </table>
+            <div style="font-size:0.72rem; color:#888; text-align:right; margin-top:4px;">핸디반영 = 원점 + (핸디 × 친 게임 수) · 공개된 게임만 반영</div>
         </div>`;
 };
 
@@ -2170,7 +2858,7 @@ window.renderHistoricalStats = function() {
 
 window.setStatsPeriod = function(period, btn) {
     currentStatsPeriod = period;
-    const filterBtns = document.querySelectorAll('#statsPanel .filter-btn');
+    const filterBtns = document.querySelectorAll('#periodFilterBtns .filter-btn');
     filterBtns.forEach(b => b.classList.remove('active')); 
     if (btn) btn.classList.add('active'); 
     console.log(`📅 통계 기간 변경: ${period}`);
@@ -2183,6 +2871,8 @@ window.renderTodayTotalRank = function() {
 
     let totalMap = {};
     for (let i = 1; i <= settings.gameCount; i++) {
+        // ✨ V19.0 공개된 게임의 점수만 오늘 최종 합계 순위에 반영
+        if (typeof window.isGameRevealed === 'function' && !window.isGameRevealed(i)) continue;
         (gameTeams[i] || []).forEach(t => {
             t.members.forEach(m => {
                 if (!m.name || m.name.includes("고스트") || m.isGhost) return;  // 고스트는 순위에서 제외
@@ -2213,7 +2903,7 @@ window.renderTodayTotalRank = function() {
             </tr>`;
     }).join('');
 
-    totalArea.innerHTML = totalList.length ? (totalHtml + `</tbody></table>`) : '<div style="padding:20px; text-align:center; color:#999;">오늘 데이터가 없습니다.</div>';
+    totalArea.innerHTML = totalList.length ? (totalHtml + `</tbody></table>`) : '<div style="padding:20px; text-align:center; color:#999;">아직 공개된 게임 순위가 없습니다.<br><small>전원 입력 완료 후 순위가 공개됩니다.</small></div>';
 };
 
 window.saveSettings = function() {
@@ -2432,19 +3122,34 @@ window.getWeightedStats = function(name) {
 
 window.renderGameProgress = function() {
     const tBox = document.getElementById('progTabs');
-    let tHtml = '';
-    for(let i=1; i<=settings.gameCount; i++) tHtml += `<div class="rank-tab ${currentRankView===i?'active':''}" onclick="currentRankView=${i};window.renderGameProgress()">${i}G</div>`;
-    tBox.innerHTML = tHtml;
-    const gData = gameTeams[currentRankView] || [];
+    if (tBox) {
+        let tHtml = '';
+        for(let i=1; i<=settings.gameCount; i++) tHtml += `<div class="rank-tab ${currentRankView===i?'active':''}" onclick="window.selectRankGame(${i})">${i}G</div>`;
+        tBox.innerHTML = tHtml;
+    }
+    const g = currentRankView || 1;
+    const gData = gameTeams[g] || [];
+    const box = document.getElementById('progressBox');
+    const cardsEl = document.getElementById('teamCardArea');
+    const liveEl = document.getElementById('liveRankArea');
+
+    // ✨ V19.0 해당 게임 순위가 공개되기 전에는 상세 점수판·실시간 순위를 숨긴다 (진행률은 renderCurrentGameStats가 표시)
+    const revealed = gData.length > 0 && ((typeof window.isGameRevealed === 'function') ? window.isGameRevealed(g) : true);
+    if (!revealed) {
+        if (box) box.style.display = 'none';
+        if (cardsEl) cardsEl.innerHTML = '';
+        if (liveEl) liveEl.innerHTML = '';
+        return;
+    }
+    if (box) box.style.display = 'block';
     
     const renderMem = (m) => {
         if(!m) return "";
         const isG = m.name.includes("고스트") || m.isGhost;
         const s = window.getWeightedStats(m.name);
-        const mInfo = members.find(x => x.name === m.name) || {};
         
-        // 🎯 [핵심 수정] 고스트의 핸디캡(H)은 무조건 타팀 에버 평균(m.avg)이 됩니다!
-        const h = isG ? parseInt(m.avg) : (parseInt(mInfo.handicap) || 0);
+        // 🎯 고스트의 핸디캡(H)은 타팀 같은 순서 회원 평균 에버(m.avg) 자동 배점
+        const h = window.getMemberHandy(m);
         const total = (parseInt(m.score) || 0) + h;
         
         let arrow = '';
@@ -2466,16 +3171,30 @@ window.renderGameProgress = function() {
     const cardsHtml = gData.map(t => {
         let teamSum = (parseInt(t.matchHandy) || 0);
         t.members.forEach(m => {
-            const isG = m.name.includes("고스트") || m.isGhost;
-            const mInfo = members.find(x=>x.name===m.name) || {};
             // 🎯 팀 총점 계산 시에도 고스트의 핸디(m.avg)를 완벽하게 합산
-            const h = isG ? parseInt(m.avg) : (parseInt(mInfo.handicap) || 0);
-            teamSum += (parseInt(m.score) || 0) + h;
+            teamSum += (parseInt(m.score) || 0) + window.getMemberHandy(m);
         });
         
-        // 🎯 [핵심 수리] 동적으로 좌우 레인을 가릅니다 (숨겨지는 인원 원천 차단)
-        const L = t.members.filter((_, idx) => idx % 2 === 0); 
-        const R = t.members.filter((_, idx) => idx % 2 !== 0); 
+        // 🎯 실제 배정된 레인(m.lane)별로 칸을 나눕니다
+        const laneOrder = [...new Set(t.members.map(m => m.lane).filter(v => v !== undefined && v !== null))].sort((a, b) => a - b);
+        if (laneOrder.length === 0) laneOrder.push(null);
+        const laneCols = laneOrder.map(ln => ({
+            lane: ln,
+            members: t.members.filter(m => (ln === null ? (m.lane === undefined || m.lane === null) : m.lane === ln))
+        }));
+        const multiRow = laneCols.length > 2;
+        const colsHtml = laneCols.map((col, ci) => {
+            const isLeft = (ci === 0);
+            const colStyle = multiRow
+                ? 'flex: 1 1 42%; padding: 10px;'
+                : `flex: ${isLeft ? '1.1' : '1'}; ${ci < laneCols.length - 1 ? 'border-right: 1px dashed #ddd;' : ''} padding: 10px;`;
+            const tag = laneCols.length <= 2 ? (isLeft ? ' (좌)' : ' (우)') : '';
+            return `
+                    <div style="${colStyle}">
+                        <div style="text-align:center; font-weight:bold; color:${isLeft ? '#3498db' : '#e67e22'}; font-size:0.8rem; background:${isLeft ? '#f0f8ff' : '#fff5eb'}; border-radius:4px; margin-bottom:5px;">${col.lane !== null ? col.lane : '?'}L${tag}</div>
+                        ${col.members.map(m => renderMem(m)).join('')}
+                    </div>`;
+        }).join('');
         
         return `
             <div class="team-card" style="margin-bottom:20px; border:2px solid #6c5ce7; border-radius:12px; overflow:hidden; background:white;">
@@ -2483,21 +3202,16 @@ window.renderGameProgress = function() {
                     <b>Team ${t.teamNo} <small>(에버합:${t.totalAvg})</small></b>
                     <span style="background:white; color:#6c5ce7; padding:2px 10px; border-radius:15px; font-weight:bold;">총점: ${teamSum}</span>
                 </div>
-                <div style="display: flex;">
-                    <div style="flex: 1.1; border-right: 1px dashed #ddd; padding: 10px;">
-                        <div style="text-align:center; font-weight:bold; color:#3498db; font-size:0.8rem; background:#f0f8ff; border-radius:4px; margin-bottom:5px;">${L[0]?.lane || '?'}L (좌)</div>
-                        ${L.map(m => renderMem(m)).join('')}
-                    </div>
-                    <div style="flex: 1; padding: 10px;">
-                        <div style="text-align:center; font-weight:bold; color:#e67e22; font-size:0.8rem; background:#fff5eb; border-radius:4px; margin-bottom:5px;">${R[0]?.lane || '?'}L (우)</div>
-                        ${R.map(m => renderMem(m)).join('')}
-                    </div>
+                <div style="display: flex; flex-wrap: wrap;">
+                    ${colsHtml}
                 </div>
                 ${t.matchHandy > 0 ? `<div style="font-size:0.75rem; color:#8e44ad; padding:4px; text-align:center; background:#f3f0ff; border-top:1px solid #eee; font-weight:bold;">🛡️ 매치 핸디 보너스 +${t.matchHandy}</div>` : ''}
             </div>`;
     }).join('') || '<div style="text-align:center; padding:50px; color:#999;">데이터 없음</div>';
     
-    document.getElementById('teamCardArea').innerHTML = cardsHtml;
+    if (cardsEl) cardsEl.innerHTML = cardsHtml;
+    // ⚡ 점수가 바뀔 때마다 당일 개인 순위·팀 합계를 실시간으로 다시 계산해 보여줍니다
+    if (typeof window.renderLiveRanks === 'function') window.renderLiveRanks();
 };
 
 window.updateScore = function(n, v) { (gameTeams[currentInputGame]||[]).forEach(t => t.members.forEach(m => { if(m.name===n) m.score = parseInt(v); })); };
@@ -2537,9 +3251,7 @@ window.saveAllScores = function() {
 
                 alert(`✅ ${finishedGame}G 저장 완료! (다음 진행: ${nextGame}G 세팅됨)`);
                 
-                if(document.querySelectorAll('.tab-btn')[5]) {
-                    window.showPanel('statsPanel', document.querySelectorAll('.tab-btn')[5]);
-                }
+                window.showPanel('statsPanel');
                 if(typeof window.renderAssignGameTabs === 'function') window.renderAssignGameTabs();
             })
             .catch(err => {
@@ -2557,7 +3269,7 @@ window.saveAllScores = function() {
 
 window.filterCurrentStats = function(gender, btn) {
     currentGenderFilter = gender;
-    document.querySelectorAll('#statsPanel .filter-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#genderFilterBtns .filter-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
     window.renderCurrentGameStats();
 };
@@ -2687,6 +3399,7 @@ window.resetAssignment = function() {
         updates['bowling_v14/settings/currentAssignGame'] = 1;
         updates['bowling_v14/settings/currentInputGame'] = 1;
         updates['bowling_v14/settings/currentRankView'] = 1;
+        updates['bowling_v14/settings/forceRevealGames'] = null;
 
         db.ref().update(updates).then(() => {
             attendees = []; 
@@ -2790,7 +3503,7 @@ window.deleteToday = function() {
     if (confirm("⚠️ [주의] 오늘 생성된 1~6G 조편성과 점수를 모두 삭제하시겠습니까?\n(회원 명단과 가중치 설정은 안전하게 유지됩니다.)")) {
         const check = prompt("정말 삭제하시려면 '삭제'라고 정확히 입력해 주세요.");
         if (check === "삭제") {
-            db.ref('bowling_v14/gameTeams').remove()
+            db.ref().update({ 'bowling_v14/gameTeams': null, 'bowling_v14/settings/forceRevealGames': null })
                 .then(() => {
                     alert("✅ 오늘의 모든 게임 기록(1~6G)이 깔끔하게 삭제되었습니다.");
                     location.reload(); 
@@ -2815,9 +3528,18 @@ window.getMyTier = function() {
     const myRank = rankingList.findIndex(player => player.name === myName);
     if(myRank === -1) return null;
     let teamList = [];
-    for(let k in laneSettings) {
-        if(k.startsWith('team_') && parseInt(laneSettings[k]) > 0) {
-            teamList.push(parseInt(laneSettings[k]));
+    // 🛠️ [수리] 지금 선택한 구역의 레인만 셉니다 (선택 안 한 구역의 옛 팀 번호 제외)
+    const myZoneLanes = (typeof window.getSelectedZoneLanes === 'function') ? window.getSelectedZoneLanes() : [];
+    if (myZoneLanes.length > 0) {
+        myZoneLanes.forEach(l => {
+            const t = parseInt(laneSettings['team_' + l]) || 0;
+            if (t > 0) teamList.push(t);
+        });
+    } else {
+        for(let k in laneSettings) {
+            if(k.startsWith('team_') && parseInt(laneSettings[k]) > 0) {
+                teamList.push(parseInt(laneSettings[k]));
+            }
         }
     }
     let T = [...new Set(teamList)].length;
@@ -2893,7 +3615,10 @@ window.renderCasinoModeButtons = function() {
 // 레인 설정(구역·인원·팀)을 읽어서 팀 묶음과 레인별 정원(cnt)을 만든다
 window.casinoTeamsFromSetup = function() {
     const laneRows = [];
-    for (let l = 1; l <= 20; l++) {
+    // 🛠️ [수리] 1~20레인만 읽어 5구역의 21·22레인이 빠지던 문제 + 선택하지 않은 구역의 옛 값까지 읽던 문제
+    const zoneLanes = (typeof window.getSelectedZoneLanes === 'function') ? window.getSelectedZoneLanes() : [];
+    const laneNos = (zoneLanes.length > 0) ? zoneLanes : Array.from({ length: 22 }, (_, i) => i + 1);
+    laneNos.forEach(l => {
         const cntEl = document.getElementById('cnt_' + l);
         const teamEl = document.getElementById('team_' + l);
         if (cntEl) laneSettings['cnt_' + l] = parseInt(cntEl.value) || 0;
@@ -2901,7 +3626,7 @@ window.casinoTeamsFromSetup = function() {
         const cnt = parseInt(laneSettings['cnt_' + l]) || 0;
         const teamNo = parseInt(laneSettings['team_' + l]) || 0;
         if (cnt > 0) laneRows.push({ lane: l, cnt: cnt, teamNo: teamNo });
-    }
+    });
     if (laneRows.length === 0) return { teams: [], laneRows: laneRows };
 
     // 개인전 : 레인 하나가 한 조
@@ -2941,11 +3666,11 @@ window.initCasinoFromSetup = function() {
     if (!window.casinoPower()) return alert("🚫 카지노 배정은 관리자(정모장·번개장)만 시작할 수 있습니다.");
 
     const players = (attendees || []).filter(n => n && !String(n).includes("고스트"));
-    if (players.length === 0) return alert("❌ 참석 신청한 명단이 없습니다.\n[1.참석] 탭에서 참석자를 먼저 받아주세요.");
+    if (players.length === 0) return alert("❌ 참석 신청한 명단이 없습니다.\n[🎳 참석 · 내 방] 탭에서 참석자를 먼저 받아주세요.");
 
     const setup = window.casinoTeamsFromSetup();
     if (setup.teams.length === 0) {
-        return alert("❌ [2.조편성]에서 구역을 고르고 레인별 인원(참석숫자)을 먼저 입력해주세요.");
+        return alert("❌ [👥 조편성]에서 구역을 고르고 레인별 인원(참석숫자)을 먼저 입력해주세요.");
     }
 
     const teams = setup.teams;
@@ -3066,7 +3791,7 @@ window.pickCasinoChip = function(tier, idx) {
     }
 
     const myTier = (c.tierMap && c.tierMap[myName]) || window.getMyTier();
-    if (!myTier) return alert("참석 명단에 " + myName + " 님이 없습니다.\n[1.참석] 탭에서 참석 신청을 먼저 해주세요.");
+    if (!myTier) return alert("참석 명단에 " + myName + " 님이 없습니다.\n[🎳 참석 · 내 방] 탭에서 참석 신청을 먼저 해주세요.");
 
     const freeInMyTier = window.casinoChipsOf(c, myTier).some(x => x && !x.pickedBy);
     if (tier !== myTier && freeInMyTier) {
@@ -3120,7 +3845,7 @@ window.renderCasino = function() {
     if (!c || all.length === 0) {
         window.casinoSignature = '';
         area.innerHTML = '<p style="text-align:center; color:rgba(255,255,255,0.55); padding-top:40px; line-height:1.8;">'
-            + '아직 카지노 판이 없습니다.<br>[2.조편성]에서 구역과 레인 인원을 정한 뒤<br>'
+            + '아직 카지노 판이 없습니다.<br>[👥 조편성]에서 구역과 레인 인원을 정한 뒤<br>'
             + '<b style="color:#f1c40f;">[카지노 판 새로 짜기]</b>를 눌러주세요.</p>';
         if (statusEl) statusEl.innerHTML = '🎰 칩을 준비하면 이 테이블 위에 나타납니다.';
         return;
@@ -3288,7 +4013,7 @@ window.finishCasino = function() {
         currentInputGame = currentTargetGame; // 🎯 이 한 줄 추가!
         window.casinoSignature = '';
         alert("✅ 배정 완료! (" + (allChips.length - ghostSlots) + "명 · 고스트 " + ghostSlots + "자리)\n점수 입력창으로 바로 이동합니다.");
-        window.showPanel('inputPanel', document.querySelectorAll('.tab-btn')[4]);
+        window.showPanel('inputPanel');
     }).catch(err => {
         alert("저장 실패: " + err.message);
     });
@@ -3375,8 +4100,7 @@ window.loadLightningHistory = function(date) {
 
     if(typeof window.renderAllStats === 'function') window.renderAllStats();
     
-    const tabBtns = document.querySelectorAll('.tab-btn');
-    if(tabBtns[5]) window.showPanel('statsPanel', tabBtns[5]); 
+    window.showPanel('statsPanel');
 };
 
 window.isScoreEditing = false;
@@ -3407,6 +4131,7 @@ if (db) {
                 currentTargetGame = dbGameNo;
                 currentInputGame = dbGameNo;
                 currentRankView = dbGameNo;
+                currentStatsGame = dbGameNo; // ✨ V19.0 통합 [오늘 게임 순위] 게임 탭도 같은 게임으로
                 serverAssignGame = dbGameNo; // 내 폰도 서버의 새 번호로 업데이트
                 isAppInitialized = true;
             }
@@ -3428,27 +4153,97 @@ if (db) {
         }
     });
 }
-// 💾 [보강] 점수칸에서 손을 떼면 그 점수를 조용히 저장합니다.
-//   (원래 부르기만 하고 함수가 없어서 오류가 나던 자리입니다)
-window.syncScoreDirect = function(gameNo, teamNo, name, value) {
-    const v = parseInt(value) || 0;
-    const teams = gameTeams[gameNo] || [];
-    let changed = false;
-    teams.forEach(t => {
-        if (String(t.teamNo) !== String(teamNo)) return;
-        (t.members || []).forEach(m => {
-            if (m.name === name) { m.score = v; changed = true; }
-        });
-    });
-    if (!changed || !db) return;
+// 💾 [보강] 점수칸에서 손을 떼면 그 점수를 바로 Firebase에 저장합니다.
+//   - 0~300 점수 검증, 현재 모임 점수 경로(gameTeams/게임/팀/멤버/score)에
+//     해당 회원 점수 하나만 골라서 씁니다(다른 사람이 동시에 입력해도 서로 덮어쓰지 않음).
+window.parseBowlScore = function(raw) {
+    if (raw === '' || raw === null || raw === undefined) return { ok: true, value: 0 };
+    const s = String(raw).trim();
+    if (!/^-?\d+$/.test(s)) return { ok: false, error: '0~300 사이의 숫자만 입력할 수 있습니다.' };
+    const n = parseInt(s, 10);
+    if (isNaN(n) || n < 0 || n > 300) return { ok: false, error: '점수는 0~300 사이여야 합니다. (입력값: ' + s + ')' };
+    return { ok: true, value: n };
+};
 
-    if (window.scoreSaveTimer) clearTimeout(window.scoreSaveTimer);
-    window.scoreSaveTimer = setTimeout(function() {
-        window.scoreSaveTimer = null;
-        db.ref('bowling_v14/gameTeams').set(JSON.parse(JSON.stringify(gameTeams)))
-            .then(() => console.log('점수 자동 저장 완료'))
-            .catch(err => console.error('점수 저장 실패', err));
-    }, 900);
+window.getScoreEntry = function(gameNo, teamNo, name) {
+    const teams = (gameTeams && gameTeams[gameNo]) ? gameTeams[gameNo] : [];
+    for (let i = 0; i < teams.length; i++) {
+        const t = teams[i];
+        if (!t || String(t.teamNo) !== String(teamNo)) continue;
+        const ms = t.members || [];
+        for (let j = 0; j < ms.length; j++) {
+            if (ms[j] && ms[j].name === name) return { teamIdx: i, memIdx: j, team: t, member: ms[j] };
+        }
+    }
+    return null;
+};
+
+window.syncScoreDirect = function(gameNo, teamNo, name, value, el) {
+    if (window.isSaving) return false;
+    const res = window.parseBowlScore(value);
+    if (!res.ok) {
+        alert('⚠️ ' + name + '님 점수: ' + res.error);
+        if (el) el.focus();
+        return false;
+    }
+    const entry = window.getScoreEntry(gameNo, teamNo, name);
+    if (!entry) return false;
+    entry.member.score = res.value;
+    window.lastScoreSavedAt = Date.now();
+    if (!db) return true;
+
+    // 현재 모임의 해당 회원 점수 경로에만 실시간 저장
+    db.ref('bowling_v14/gameTeams/' + gameNo + '/' + entry.teamIdx + '/members/' + entry.memIdx + '/score').set(res.value)
+        .then(() => console.log('점수 실시간 저장 완료:', name, res.value))
+        .catch(err => alert('❌ 점수 저장 실패: ' + err.message));
+    return true;
+};
+
+window.teamEditAllowed = (localStorage.getItem('ace_team_edit') === 'true');
+window.toggleTeamEdit = function(checked) {
+    window.teamEditAllowed = !!checked;
+    try { localStorage.setItem('ace_team_edit', checked ? 'true' : 'false'); } catch (e) {}
+    window.renderInputs();
+};
+
+// 입력한 점수칸을 모두 모아 검증 후 저장 (내 점수 / 관리자 전체 수정 공용)
+window.saveMyScores = function(gameNo) {
+    const g = gameNo || currentInputGame || 1;
+    const grid = document.getElementById('inputGridArea');
+    const inputs = grid ? Array.from(grid.querySelectorAll('.score-input')) : [];
+    const editable = inputs.filter(el => !el.readOnly && !el.disabled);
+    if (editable.length === 0) {
+        alert('저장할 수 있는 점수 입력칸이 없습니다.');
+        return false;
+    }
+    const updates = {};
+    const parsed = [];
+    for (const el of editable) {
+        const res = window.parseBowlScore(el.value);
+        if (!res.ok) {
+            alert('⚠️ ' + (el.dataset.member || '') + '님 점수: ' + res.error);
+            el.focus();
+            return false;
+        }
+        parsed.push({ el, value: res.value });
+    }
+    let count = 0;
+    parsed.forEach(p => {
+        const el = p.el;
+        const gg = parseInt(el.dataset.game) || g;
+        const entry = window.getScoreEntry(gg, el.dataset.team, el.dataset.member);
+        if (!entry) return;
+        entry.member.score = p.value;
+        el.value = p.value > 0 ? p.value : '';
+        updates['bowling_v14/gameTeams/' + gg + '/' + entry.teamIdx + '/members/' + entry.memIdx + '/score'] = p.value;
+        count++;
+    });
+    if (count === 0) return false;
+    window.lastScoreSavedAt = Date.now();
+    db.ref().update(updates).then(() => {
+        alert('✅ ' + g + 'G 점수 ' + count + '건이 저장되었습니다.');
+    }).catch(err => alert('❌ 저장 실패: ' + err.message));
+    return true;
 };
 
 window.renderInputs = function() {
@@ -3462,7 +4257,28 @@ window.renderInputs = function() {
 
     const myName = (loggedInUser || "").trim();
     const isPowerfulManager = isAdmin || (managers.jungmo === myName) || (managers.lightning === myName);
-    
+
+    const titleEl = document.getElementById('inputGameTitle');
+    if (titleEl) titleEl.innerText = (currentInputGame || 1) + 'G';
+
+    // 안내 배너 · 같은 팀원 입력 토글
+    const banner = document.getElementById('selfScoreBanner');
+    if (banner) {
+        banner.innerHTML = loggedInUser
+            ? '🧑 <b>' + window.escHtml(myName) + '</b> 님' + (isPowerfulManager ? ' (관리자·모임장 권한)' : '') + ' — 내 점수를 고르고 칸을 벗어나거나 <b>💾 내 점수 저장</b>을 누르면 바로 저장됩니다. (0~300점)'
+            : '로그인 후 점수를 입력할 수 있습니다.';
+    }
+    const toggleWrap = document.getElementById('teamEditToggleWrap');
+    const toggleEl = document.getElementById('teamEditToggle');
+    if (toggleWrap && toggleEl) {
+        toggleWrap.style.display = (!isPowerfulManager && loggedInUser) ? 'flex' : 'none';
+        toggleEl.checked = !!window.teamEditAllowed;
+    }
+    const saveBar = document.getElementById('inputSaveBar');
+    if (saveBar) saveBar.style.display = loggedInUser ? 'block' : 'none';
+    const finishBox = document.getElementById('finishMeetingBox');
+    if (finishBox) finishBox.style.display = isPowerfulManager ? 'block' : 'none';
+
     const count = settings.gameCount || 4;
     let tHtml = '';
     for(let i=1; i<=count; i++) {
@@ -3484,29 +4300,34 @@ window.renderInputs = function() {
 
         if (!isPowerfulManager && !isMyTeam) return;
 
+        const teamLanes = [...new Set(t.members.map(m => m.lane).filter(v => v !== undefined && v !== null))].sort((a, b) => a - b);
+        const teamLaneTxt = teamLanes.length ? teamLanes.map(l => l + 'L').join(' · ') : '-';
+
         h += `<div class="input-team-box" style="border: 2px solid ${isMyTeam ? 'var(--accent)' : '#eee'};">
                 <div class="input-team-header" style="display:flex; justify-content:space-between; align-items:center;">
-                    <span>Team ${t.teamNo} (레인: ${t.members[0].lane}L)</span>
+                    <span>Team ${t.teamNo} (레인: ${teamLaneTxt})</span>
                     ${isTeamLeader ? '<span style="font-size:0.7rem; background:white; color:var(--accent); padding:2px 6px; border-radius:4px; font-weight:bold;">👑 팀장(1번)</span>' : ''}
                 </div>`;
         
         t.members.forEach(m => {
             const isMe = (m.name === myName);
             const isGhost = m.name.includes("고스트") || m.isGhost;
-            const canEdit = isMe || isTeamLeader || isPowerfulManager;
+            const canEdit = isMe || isTeamLeader || isPowerfulManager || (window.teamEditAllowed && isMyTeam);
+            const scoreVal = (parseInt(m.score) > 0) ? parseInt(m.score) : '';
 
             h += `
             <div class="score-row" style="display:flex; justify-content:space-between; align-items:center; padding:10px 15px; border-bottom:1px solid #eee;">
                 <span class="score-name" style="${isMe ? 'color:var(--accent); font-weight:bold;' : ''}">
-                    ${m.name} ${isMe ? '(나)' : ''}
+                    ${window.escHtml(m.name)} ${isMe ? '(나)' : ''}
                     ${isGhost ? `<br><small style="font-size:0.8rem; color:#e74c3c; font-weight:normal;">(자동 배점 H:${m.avg})</small>` : ''}
                 </span>
 
-                <input type="number" inputmode="numeric" class="score-input"
-                       value="${m.score||0}" 
+                <input type="number" inputmode="numeric" min="0" max="300" maxlength="3" placeholder="0" class="score-input"
+                       data-game="${currentInputGame}" data-team="${t.teamNo}" data-member="${window.escHtml(m.name)}"
+                       value="${scoreVal}" 
                        ${(!canEdit || isGhost) ? 'readonly style="background:#f8f9fa; color:#ccc;"' : ''}
                        onfocus="window.isScoreEditing=true; if(this.value=='0') this.value='';" 
-                       onblur="window.isScoreEditing=false; if(${canEdit}) window.syncScoreDirect('${currentInputGame}', '${t.teamNo}', '${m.name}', this.value)"
+                       onblur="window.onScoreBlur(this)"
                        oninput="if(this.value.length > 3) this.value = this.value.slice(0, 3); if(parseInt(this.value) > 300) this.value = 300;"
                        style="width:80px; height:40px; font-size:1.3rem; text-align:center; border:2px solid #ccc; border-radius:8px;">
             </div>`;
@@ -3523,6 +4344,22 @@ window.renderInputs = function() {
         h += `</div>`;
     });
     area.innerHTML = h || '<div style="padding:40px; text-align:center; color:#999;">회원님의 팀 정보를 찾을 수 없습니다.</div>';
+};
+
+// 점수칸에서 손을 뗄 때: 0~300 검증 → 해당 회원 점수만 실시간 저장
+window.onScoreBlur = function(el) {
+    window.isScoreEditing = false;
+    if (!el || el.readOnly) return;
+    const gameNo = parseInt(el.dataset.game) || currentInputGame || 1;
+    const res = window.parseBowlScore(el.value);
+    if (!res.ok) {
+        alert('⚠️ ' + (el.dataset.member || '') + '님 점수: ' + res.error);
+        const entry = window.getScoreEntry(gameNo, el.dataset.team, el.dataset.member);
+        el.value = (entry && parseInt(entry.member.score) > 0) ? entry.member.score : '';
+        return;
+    }
+    el.value = res.value > 0 ? res.value : '';
+    window.syncScoreDirect(gameNo, el.dataset.team, el.dataset.member, res.value, el);
 };
 
 window.regularHistoryCache = null;
@@ -3613,6 +4450,7 @@ window.finalizeToRecords = function() {
 };
 
 window.renderAllStats = function() {
+    if(typeof window.renderArchiveAutoStats === 'function') window.renderArchiveAutoStats();
     if(typeof window.renderHistoricalStats === 'function') window.renderHistoricalStats();
     if(typeof window.renderStatsGameTabs === 'function') window.renderStatsGameTabs();
     if(typeof window.renderCurrentGameStats === 'function') window.renderCurrentGameStats(); 
@@ -3908,149 +4746,550 @@ document.getElementById('excelInput').addEventListener('change', function(e) {
     };
     reader.readAsArrayBuffer(file);
 });
-// 📂 [기록보관소] 전용 로직
-// 📂 [기록보관소] 전용 로직 (개인 종합 순위 + 게임별 팀 성적)
-window.showArchiveDetail = function(date, type) {
-    const history = (type === 'regular') ? window.regularHistoryCache : window.lightningHistoryCache;
-    const data = history[date];
-    if (!data) return;
+// ✨ V19.1 [최근 경기 기록] · [기록 상세 보기] 전용 로직
+// - 오늘(new Date()) 기준 최근 6개월(183일) 전 YYYY-MM-DD 이상인 기록만 보여줍니다.
+// - records + regular_history + lightning_history + history(레거시) 데이터를 날짜·구분별로 합칩니다.
+// - 날짜를 누르면 그날의 전체 참가자·게임별 상세 기록을 펼쳐 봅니다.
+window.RECENT_RECORD_DAYS = 183;
+window.legacyHistoryCache = window.legacyHistoryCache || {};
+if (db && typeof db.ref === 'function') {
+    try {
+        db.ref('bowling_v14/history').on('value', sn => {
+            window.legacyHistoryCache = sn.val() || {};
+            if (typeof window.refreshActiveRankSub === 'function') window.refreshActiveRankSub();
+        });
+    } catch (e) {}
+}
 
-    const detailArea = document.getElementById('archiveDetailView');
-    let html = `<h4 style="text-align:center; color:#2c3e50; margin-bottom: 20px;">[${date}] ${type==='regular'?'⚖️ 정기모임':'⚡ 번개모임'} 결과</h4>`;
+window.formatLocalDate = function(d) {
+    const dt = (d instanceof Date) ? d : new Date(d || Date.now());
+    const off = dt.getTimezoneOffset() * 60000;
+    return new Date(dt.getTime() - off).toISOString().split('T')[0];
+};
+window.getTodayDateStr = function() { return window.formatLocalDate(new Date()); };
+window.getRecentCutoffDate = function() {
+    const now = new Date();
+    const days = parseInt(window.RECENT_RECORD_DAYS, 10) || 183;
+    return window.formatLocalDate(new Date(now.getTime() - days * 24 * 60 * 60 * 1000));
+};
+window.formatDateDow = function(dateStr) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+    if (!m) return '';
+    const d = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    return '(' + ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] + ')';
+};
 
-    const targetTeams = data.gameTeams || {};
-
-    // 🌟 1. [새로운 기능] 개인별 전체 종합 점수 계산
-    let indivMap = {};
-    Object.keys(targetTeams).forEach(gameNo => {
-        targetTeams[gameNo].forEach(t => {
-            t.members.forEach(m => {
-                if(m.name.includes("고스트") || m.isGhost) return; // 고스트는 순위에서 제외
-                if(!indivMap[m.name]) {
-                    indivMap[m.name] = { name: m.name, totalScore: 0, gameCount: 0 };
-                }
-                const s = parseInt(m.score) || 0;
-                if(s > 0) {
-                    indivMap[m.name].totalScore += s;
-                    indivMap[m.name].gameCount += 1;
-                }
+// 한 모임(세션)에서 참가자별 게임 점수 배열 추출 (고스트 제외)
+window.extractSessionParticipants = function(session) {
+    const out = {};
+    if (!session) return out;
+    const gt = session.gameTeams || {};
+    const gameKeys = Object.keys(gt);
+    if (gameKeys.length > 0) {
+        const gameNums = gameKeys.map(k => parseInt(k, 10)).filter(n => !isNaN(n) && n > 0);
+        const maxG = gameNums.length ? Math.max(...gameNums) : 0;
+        gameKeys.forEach(key => {
+            const gNo = parseInt(key, 10) || 0;
+            const teams = Array.isArray(gt[key]) ? gt[key] : [];
+            teams.forEach(t => {
+                (t && Array.isArray(t.members) ? t.members : []).forEach(m => {
+                    if (!m || !m.name) return;
+                    if (m.isGhost || String(m.name).includes('고스트')) return;
+                    const nm = String(m.name).trim();
+                    if (!nm) return;
+                    if (!out[nm]) out[nm] = Array(maxG).fill(0);
+                    const sc = parseInt(m.score) || 0;
+                    if (gNo >= 1 && gNo <= out[nm].length) out[nm][gNo - 1] = sc;
+                });
             });
         });
+        return out;
+    }
+    if (session.members) {
+        Object.keys(session.members).forEach(nm => {
+            out[String(nm).trim()] = (session.members[nm] || []).map(v => parseInt(v) || 0);
+        });
+    }
+    return out;
+};
+
+window.buildRecentSessionItem = function(s) {
+    const parts = window.extractSessionParticipants(s);
+    const participants = [];
+    let allPins = 0, allGames = 0, high = 0, highWho = '';
+    Object.keys(parts).forEach(nm => {
+        const scores = parts[nm] || [];
+        const played = scores.filter(v => v > 0);
+        if (played.length === 0) return;
+        const total = played.reduce((a, b) => a + b, 0);
+        const max = Math.max(...played);
+        if (max > high) { high = max; highWho = nm; }
+        allPins += total; allGames += played.length;
+        participants.push({ name: nm, scores: scores, played: played.length, total: total, avg: Math.round(total / played.length) });
     });
+    if (participants.length === 0) return null;
+    participants.sort((a, b) => (b.total - a.total) || String(a.name).localeCompare(String(b.name)));
+    return {
+        date: String(s.date), type: s.type, hasDetail: !!s.hasDetail,
+        participants: participants,
+        attendeeCount: participants.length,
+        gameCount: participants.reduce((m, p) => Math.max(m, p.scores.length), 0),
+        avg: allGames ? +(allPins / allGames).toFixed(1) : 0,
+        high: high, highWho: highWho,
+        raw: s
+    };
+};
 
-    // 총점 기준 내림차순 정렬
-    let indivList = Object.values(indivMap).sort((a, b) => b.totalScore - a.totalScore);
+window.collectAllRecordSessions = function() {
+    const reg = window.regularHistoryCache || {};
+    const lig = window.lightningHistoryCache || {};
+    const legacy = window.legacyHistoryCache || {};
+    const map = {};
+    const ensure = (date, type) => {
+        const key = type + '|' + date;
+        if (!map[key]) map[key] = { date: String(date), type: type, gameTeams: {}, members: null, hasDetail: false };
+        return map[key];
+    };
+    Object.keys(reg).forEach(date => {
+        const d = reg[date] || {};
+        const s = ensure(date, 'regular');
+        s.gameTeams = d.gameTeams || {};
+        s.hasDetail = Object.keys(s.gameTeams).length > 0;
+    });
+    Object.keys(lig).forEach(date => {
+        const d = lig[date] || {};
+        const s = ensure(date, 'lightning');
+        s.gameTeams = d.gameTeams || {};
+        s.hasDetail = Object.keys(s.gameTeams).length > 0;
+    });
+    // 레거시 history: {pushKey: {date, game, teams}} → 날짜별 gameTeams로 묶음(정모)
+    const legacyByDate = {};
+    Object.keys(legacy).forEach(k => {
+        const h = legacy[k];
+        if (!h || !h.date || !Array.isArray(h.teams)) return;
+        const dk = String(h.date);
+        if (!legacyByDate[dk]) legacyByDate[dk] = {};
+        legacyByDate[dk][parseInt(h.game, 10) || 1] = h.teams;
+    });
+    Object.keys(legacyByDate).forEach(date => {
+        if (reg[date] || lig[date]) return;
+        const s = ensure(date, 'regular');
+        s.gameTeams = legacyByDate[date];
+        s.hasDetail = Object.keys(s.gameTeams).length > 0;
+    });
+    // 개인 장부 records: 정기모임 상세(regular_history)가 없는 날짜만 정모 기록으로 합산
+    (records || []).forEach(r => {
+        if (!r || !r.date || !Array.isArray(r.scs)) return;
+        const date = String(r.date);
+        if (reg[date]) return;
+        const nm = String(r.name || '').trim();
+        if (!nm) return;
+        const s = ensure(date, 'regular');
+        if (!s.members) s.members = {};
+        s.members[nm] = r.scs.map(v => parseInt(v) || 0);
+    });
+    const list = [];
+    Object.keys(map).forEach(key => {
+        const s = map[key];
+        const item = window.buildRecentSessionItem(s);
+        if (item) list.push(item);
+    });
+    return list.sort((a, b) => String(b.date).localeCompare(String(a.date)) || (a.type === 'lightning' ? -1 : 1));
+};
 
-    // 🌟 2. [새로운 기능] 개인별 순위표 먼저 그리기
+// 최근 6개월(183일) 이내만 따로 보고 싶을 때 (기존 호출 호환 유지)
+window.collectRecentRecordSessions = function() {
+    const cutoff = window.getRecentCutoffDate();
+    return window.collectAllRecordSessions().filter(it => String(it.date) >= cutoff);
+};
+
+/* ============================================================
+   ✨ V19.2 ③ 전체 정모 기록 — 날짜별 전체 기록 목록 + 필터
+   - 기본: 🏆 정모 · 전체 기간 (모든 회원이 함께 봄)
+   - 필터: 모임(정모 / 전체(정모+번개)) · 기간(전체 기간 / 최근 6개월)
+   ============================================================ */
+window.rankAllTypeFilter = 'regular';   // 'regular'(정모만) | 'all'(정모+번개)
+window.rankAllRangeFilter = 'all';      // 'all'(전체 기간) | '6m'(최근 6개월)
+
+window.resetRecentDetail = function() {
+    window.__recentSelectedKey = null;
+    const box = document.getElementById('recentDetailBox');
+    if (box) box.style.display = 'none';
+    const dv = document.getElementById('recentDetailView');
+    if (dv) dv.innerHTML = '';
+    document.querySelectorAll('#recentRecordsList .recent-rec-card').forEach(c => c.classList.remove('selected'));
+};
+
+window.setAllRecordFilter = function(kind, val, btn) {
+    if (kind === 'type') window.rankAllTypeFilter = (val === 'all') ? 'all' : 'regular';
+    else if (kind === 'range') window.rankAllRangeFilter = (val === '6m') ? '6m' : 'all';
+    window.resetRecentDetail();
+    window.renderAllRecords();
+};
+
+// 활성 서브탭만 다시 그리기 (레거시 history 등 늦게 도착한 데이터 반영)
+window.refreshActiveRankSub = function() {
+    const rp = document.getElementById('rankPanel');
+    if (!rp || !rp.classList.contains('active')) return;
+    if (rankSub === 'all') {
+        if (typeof window.renderAllStats === 'function') window.renderAllStats();
+        if (typeof window.renderAllRecords === 'function') window.renderAllRecords();
+    } else if (rankSub === 'my') {
+        if (typeof window.renderMyRecords === 'function') window.renderMyRecords();
+    }
+};
+
+window.renderAllRecords = function() {
+    const area = document.getElementById('recentRecordsList');
+    const notice = document.getElementById('allRecordsNotice');
+    if (!area) return;
+    const type = window.rankAllTypeFilter || 'regular';
+    const range = window.rankAllRangeFilter || 'all';
+    const cutoff = window.getRecentCutoffDate();
+    const today = window.getTodayDateStr();
+    const all = window.collectAllRecordSessions();
+    const list = all.filter(it => (type === 'all' || it.type === 'regular') && (range !== '6m' || String(it.date) >= cutoff));
+
+    // 필터 버튼 활성 상태 동기화
+    document.querySelectorAll('#allRecordFilters .filter-btn[data-af="type"]').forEach(b => b.classList.toggle('active', b.dataset.val === type));
+    document.querySelectorAll('#allRecordFilters .filter-btn[data-af="range"]').forEach(b => b.classList.toggle('active', b.dataset.val === range));
+
+    const typeLabelF = (type === 'all') ? '전체 모임(정모+번개)' : '정모';
+    if (notice) {
+        notice.innerHTML = '모든 회원이 함께 보는 <b>' + typeLabelF + '</b> 기록입니다. '
+            + (range === '6m' ? ('오늘 <b>' + window.escHtml(today) + '</b> 기준 <b>최근 6개월</b>(' + window.escHtml(cutoff) + ' 이후)') : '<b>전체 기간</b>')
+            + ' 기록을 최신순으로 보여 줍니다. 날짜를 누르면 그날의 전체 참가자·게임별 상세 기록을 볼 수 있어요.';
+    }
+    if (list.length === 0) {
+        const cond = (type === 'all' ? '전체 모임' : '정모') + (range === '6m' ? ' · 최근 6개월(' + cutoff + ' 이후)' : ' · 전체 기간');
+        area.innerHTML = '<div class="recent-empty" id="recentRecordsEmpty">📭 ' + window.escHtml(cond) + ' 경기 기록이 없습니다.<br>'
+            + (range === '6m' ? '기간을 <b>전체 기간</b>으로 바꿔 보거나, ' : '')
+            + '모임을 마치고 <b>🏁 모임 종료 및 기록 저장</b>을 실행하면 여기에 기록이 쌓입니다.</div>';
+        window.resetRecentDetail();
+        return;
+    }
+    const me = window.currentUserName();
+    const myCount = me ? list.filter(it => it.participants.some(p => p.name === me)).length : 0;
+    const spanTxt = (range === '6m') ? (cutoff + ' ~ ' + today) : (String(list[list.length - 1].date) + ' ~ ' + String(list[0].date));
+    let html = '<div class="recent-summary" id="recentSummary">📅 ' + window.escHtml(typeLabelF) + ' 경기 기록 <b>' + list.length + '건</b>'
+        + ' · ' + window.escHtml(spanTxt)
+        + (me ? (' · 내 참가 <b>' + myCount + '건</b>') : '') + '</div>';
+    html += '<div class="recent-list" id="recentList">';
+    list.forEach(item => {
+        const typeLabel = item.type === 'lightning' ? '⚡ 번개모임' : '🏆 정기모임';
+        const my = me ? item.participants.find(p => p.name === me) : null;
+        const key = item.type + '|' + item.date;
+        const selected = (window.__recentSelectedKey === key) ? ' selected' : '';
+        let myLine = '';
+        if (my) {
+            const gameTxt = my.scores.map((s, i) => (i + 1) + 'G ' + (s > 0 ? s : '-')).join(' · ');
+            myLine = '<div class="recent-rec-my">🎳 내 점수: ' + window.escHtml(gameTxt) + ' · 평균 <b>' + my.avg + '점</b></div>';
+        } else if (me) {
+            myLine = '<div class="recent-rec-my none">🎳 내 점수: 이 날 참가 기록 없음</div>';
+        }
+        html += '<button type="button" class="recent-rec-card ' + item.type + selected + '"'
+            + ' data-date="' + window.escHtml(item.date) + '" data-type="' + item.type + '"'
+            + ' onclick="window.showRecentRecordDetail(\'' + item.date + '\', \'' + item.type + '\')">'
+            + '<div class="recent-rec-top"><span class="recent-rec-date">📅 ' + window.escHtml(item.date) + ' ' + window.formatDateDow(item.date) + '</span>'
+            + '<span class="recent-rec-type ' + item.type + '">' + typeLabel + '</span></div>'
+            + myLine
+            + '<div class="recent-rec-sub">참석 ' + item.attendeeCount + '명 · 모임 평균 ' + item.avg + '점'
+            + (item.high ? ' · 최고 ' + item.high + '점 (' + window.escHtml(item.highWho) + ')' : '') + '</div>'
+            + '<div class="recent-rec-more">전체 참가자 기록 · 상세보기 ❯</div>'
+            + '</button>';
+    });
+    html += '</div>';
+    area.innerHTML = html;
+};
+
+// V19.1 호출 호환: renderRecentRecords → renderAllRecords
+window.renderRecentRecords = function() {
+    if (typeof window.renderAllRecords === 'function') window.renderAllRecords();
+};
+
+window.showRecentRecordDetail = function(date, type) {
+    const key = type + '|' + date;
+    const box = document.getElementById('recentDetailBox');
+    const detail = document.getElementById('recentDetailView');
+    if (window.__recentSelectedKey === key) {
+        window.__recentSelectedKey = null;
+        if (box) box.style.display = 'none';
+        if (detail) detail.innerHTML = '';
+        document.querySelectorAll('#recentRecordsList .recent-rec-card').forEach(c => c.classList.remove('selected'));
+        return;
+    }
+    window.__recentSelectedKey = key;
+    document.querySelectorAll('#recentRecordsList .recent-rec-card').forEach(c => {
+        c.classList.toggle('selected', c.getAttribute('data-date') === date && c.getAttribute('data-type') === type);
+    });
+    if (box) box.style.display = 'block';
+    window.showArchiveDetail(date, type, 'recentDetailView');
+    if (box && box.scrollIntoView) { try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }
+};
+
+// 📂 [기록 상세 보기] 개인 종합 순위 + 게임별 팀 성적 (최근 경기 기록 · 레거시 호출 호환)
+window.showArchiveDetail = function(date, type, targetId) {
+    if (type !== 'regular' && type !== 'lightning') type = 'regular';
+    let data = (type === 'regular') ? (window.regularHistoryCache || {})[date] : (window.lightningHistoryCache || {})[date];
+    if (!data) {
+        const items = (typeof window.collectAllRecordSessions === 'function') ? window.collectAllRecordSessions() : [];
+        const item = items.find(x => x.date === date && x.type === type);
+        if (item && item.raw) data = { date: date, gameTeams: item.raw.gameTeams || {}, members: item.raw.members || null };
+    }
+    if (!data) return;
+
+    const detailArea = (targetId && document.getElementById(targetId)) || document.getElementById('recentDetailView') || document.getElementById('archiveDetailView');
+    if (!detailArea) return;
+
+    const targetTeams = data.gameTeams || {};
+    const hasTeams = Object.keys(targetTeams).length > 0;
+    let html = `<h4 style="text-align:center; color:#2c3e50; margin-bottom: 20px;">[${window.escHtml(date)}] ${type === 'regular' ? '⚖️ 정기모임' : '⚡ 번개모임'} 결과</h4>`;
+
+    // 1. 개인별 전체 종합 점수 계산
+    let indivMap = {};
+    const memberScores = data.members && Object.keys(data.members).length ? data.members : null;
+    if (memberScores && !hasTeams) {
+        Object.keys(memberScores).forEach(nm => {
+            const arr = (memberScores[nm] || []).map(v => parseInt(v) || 0);
+            const played = arr.filter(v => v > 0);
+            if (!played.length) return;
+            indivMap[nm] = { name: nm, totalScore: played.reduce((a, b) => a + b, 0), gameCount: played.length, scores: arr };
+        });
+    } else {
+        const games = Object.keys(targetTeams).map(g => parseInt(g, 10)).filter(n => !isNaN(n) && n > 0);
+        const maxG = games.length ? Math.max(...games) : 0;
+        Object.keys(targetTeams).forEach(gameNo => {
+            const gNo = parseInt(gameNo, 10) || 0;
+            (targetTeams[gameNo] || []).forEach(t => {
+                (t && t.members ? t.members : []).forEach(m => {
+                    if (!m || !m.name) return;
+                    const nm = String(m.name).trim();
+                    if (nm.includes('고스트') || m.isGhost) return; // 고스트는 순위에서 제외
+                    if (!indivMap[nm]) indivMap[nm] = { name: nm, totalScore: 0, gameCount: 0, scores: Array(maxG).fill(0) };
+                    const sc = parseInt(m.score) || 0;
+                    if (gNo >= 1 && gNo <= indivMap[nm].scores.length) indivMap[nm].scores[gNo - 1] = sc;
+                    if (sc > 0) { indivMap[nm].totalScore += sc; indivMap[nm].gameCount += 1; }
+                });
+            });
+        });
+    }
+
+    const indivList = Object.values(indivMap).sort((a, b) => b.totalScore - a.totalScore);
+
+    // 2. 개인별 순위표
     html += `<h5 style="color:#e67e22; margin-top:0; margin-bottom:10px; border-left:4px solid #e67e22; padding-left:8px;">🏅 개인별 종합 순위</h5>`;
-    
     if (indivList.length > 0) {
-        html += `<table class="stats-table" style="margin-bottom: 25px; border: 2px solid #f39c12;">
+        html += `<div style="overflow-x:auto;"><table class="stats-table" id="recentDetailRankTable" style="margin-bottom: 25px; border: 2px solid #f39c12; min-width:360px;">
                     <thead style="background:#fdf2e9;">
-                        <tr><th>순위</th><th>이름</th><th>게임</th><th>총점</th><th>AVG</th></tr>
+                        <tr><th>순위</th><th>이름</th><th>게임</th><th>게임별 점수</th><th>총점</th><th>AVG</th></tr>
                     </thead>
                     <tbody>`;
         indivList.forEach((p, i) => {
-            // 평균 계산 (소수점 반올림)
             const avg = p.gameCount > 0 ? Math.round(p.totalScore / p.gameCount) : 0;
             const avgStyle = avg >= 200 ? 'color:#e74c3c; font-weight:bold;' : 'color:#555;';
-            
+            const gameTxt = (p.scores || []).map((s, gi) => (gi + 1) + 'G ' + (s > 0 ? s : '-')).join(' · ');
             html += `<tr>
                         <td>${i + 1}</td>
-                        <td style="font-weight:bold;">${i === 0 ? '👑 ' : ''}${p.name}</td>
+                        <td style="font-weight:bold; white-space:nowrap;">${i === 0 ? '👑 ' : ''}${window.escHtml(p.name)}</td>
                         <td>${p.gameCount}G</td>
+                        <td style="text-align:left; font-size:0.8rem; white-space:nowrap;">${window.escHtml(gameTxt)}</td>
                         <td style="color:#d35400; font-weight:bold;">${p.totalScore}</td>
                         <td style="${avgStyle}">${avg}</td>
                      </tr>`;
         });
         html += `   </tbody>
-                 </table>`;
+                 </table></div>`;
     } else {
         html += `<div style="padding:15px; text-align:center; color:#999; border:1px dashed #ddd; margin-bottom:20px;">입력된 개인 점수가 없습니다.</div>`;
     }
 
-    // 🌟 3. [기존 기능] 아래쪽에 게임별 팀 결과 이어서 그리기
-    html += `<h5 style="color:#1565c0; margin-bottom:10px; border-left:4px solid #1565c0; padding-left:8px;">🏆 게임별 팀 결과</h5>`;
-    
-    Object.keys(targetTeams).forEach(gameNo => {
-        html += `<div style="background:#f8f9fa; padding:10px; border-radius:8px; margin-bottom:15px; border-left:5px solid #1565c0;">
-                    <b style="font-size:1rem;">${gameNo}G 결과</b>`;
-        
-        targetTeams[gameNo].forEach(t => {
-            let teamSum = (parseInt(t.matchHandy) || 0);
-            t.members.forEach(m => {
-                const mInfo = members.find(x => x.name === m.name) || {handicap: 0};
-                teamSum += (parseInt(m.score) || 0) + (m.name.includes("고스트") ? 0 : (parseInt(mInfo.handicap) || 0));
+    // 3. 게임별 팀 결과 (상세 gameTeams가 있는 경우)
+    if (hasTeams) {
+        html += `<h5 style="color:#1565c0; margin-bottom:10px; border-left:4px solid #1565c0; padding-left:8px;">🏆 게임별 팀 결과</h5>`;
+        Object.keys(targetTeams).sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0)).forEach(gameNo => {
+            html += `<div style="background:#f8f9fa; padding:10px; border-radius:8px; margin-bottom:15px; border-left:5px solid #1565c0;">
+                        <b style="font-size:1rem;">${window.escHtml(gameNo)}G 결과</b>`;
+            (targetTeams[gameNo] || []).forEach(t => {
+                const tMembers = (t && t.members) ? t.members : [];
+                let teamSum = (parseInt(t.matchHandy) || 0);
+                tMembers.forEach(m => {
+                    const mInfo = (members || []).find(x => x.name === m.name) || { handicap: 0 };
+                    teamSum += (parseInt(m.score) || 0) + (String(m.name || '').includes('고스트') ? 0 : (parseInt(mInfo.handicap) || 0));
+                });
+                html += `<div style="margin-top:8px; background:#fff; padding:8px; border:1px solid #eee; border-radius:5px;">
+                            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:0.9rem; margin-bottom:5px;">
+                                <span>Team ${window.escHtml(t.teamNo)}</span>
+                                <span style="color:#1565c0;">팀 합계: ${teamSum}</span>
+                            </div>
+                            <div style="font-size:0.8rem; color:#666;">
+                                ${tMembers.map(m => `${window.escHtml(m.name)}(${m.score || 0})`).join(', ')}
+                            </div>
+                         </div>`;
             });
-
-            html += `<div style="margin-top:8px; background:#fff; padding:8px; border:1px solid #eee; border-radius:5px;">
-                        <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:0.9rem; margin-bottom:5px;">
-                            <span>Team ${t.teamNo}</span>
-                            <span style="color:#1565c0;">팀 합계: ${teamSum}</span>
-                        </div>
-                        <div style="font-size:0.8rem; color:#666;">
-                            ${t.members.map(m => `${m.name}(${m.score||0})`).join(', ')}
-                        </div>
-                     </div>`;
+            html += `</div>`;
         });
-        html += `</div>`;
-    });
+    } else {
+        html += `<div style="font-size:0.8rem; color:#868e96; text-align:center; margin-top:8px;">※ 이 날은 개인 점수 장부(records) 기준으로 표시합니다.</div>`;
+    }
 
     detailArea.innerHTML = html;
 };
 
-// 기록보관소 탭을 열 때 날짜 목록을 뿌려줍니다.
-// 📂 [업그레이드] 기록보관소 날짜 버튼 생성 엔진
-// 📂 [업그레이드] 기록보관소 날짜 세로형 리스트 + 1년 필터링 적용
+// ✨ V19.1: 옛 기록보관소 날짜 목록 호출은 [순위 · 기록] 렌더러로 연결
 window.renderArchiveDates = function() {
-    const area = document.getElementById('archiveDateList');
+    if (typeof window.renderRecentRecords === 'function') window.renderRecentRecords();
+};
+
+/* ============================================================
+   ✨ V19.2 ② 본인의 전체 기록 (data-sub="my")
+   - 일반 회원: 오직 로그인한 본인(window.currentUserName()) 기록만 표시.
+     다른 회원 이름·점수·선택 UI는 절대 노출하지 않는다.
+   - 관리자·모임장(isManagerUser): 기본은 본인, 필요할 때만 회원 선택 드롭다운.
+   - 데이터: records / regular_history / lightning_history / history(레거시)
+     + 70:30 가중 에버는 getWeightedStats() 결과를 그대로 사용한다.
+   ============================================================ */
+window.myRecordViewName = null;
+
+window.setMyRecordView = function(name) {
+    if (typeof window.isManagerUser === 'function' && !window.isManagerUser()) {
+        window.myRecordViewName = null; // 일반 회원은 항상 본인 기록 고정
+        window.renderMyRecords();
+        return;
+    }
+    window.myRecordViewName = String(name || '').trim() || null;
+    window.renderMyRecords();
+};
+
+window.getMyRecordSessions = function(name) {
+    name = String(name || '').trim();
+    if (!name) return [];
+    const items = (typeof window.collectAllRecordSessions === 'function') ? window.collectAllRecordSessions() : [];
+    const mine = [];
+    items.forEach(item => {
+        const p = (item.participants || []).find(x => x.name === name);
+        if (!p) return;
+        const scores = (p.scores || []).map(v => parseInt(v, 10) || 0);
+        const played = scores.filter(v => v > 0);
+        if (!played.length) return;
+        const total = played.reduce((a, b) => a + b, 0);
+        mine.push({
+            date: String(item.date), type: item.type, scores: scores, played: played.length,
+            total: total, avg: Math.round(total / played.length)
+        });
+    });
+    return mine;
+};
+
+window.buildMyRecordSummary = function(name, mine) {
+    let games = 0, pins = 0, high = 0, highDate = '', highType = '';
+    let regSessions = 0, regGames = 0, regPins = 0, ligSessions = 0, ligGames = 0, ligPins = 0;
+    const recent5 = [];
+    (mine || []).forEach(s => {
+        const played = (s.scores || []).filter(v => v > 0);
+        if (!played.length) return;
+        games += played.length; pins += s.total;
+        if (s.type === 'lightning') { ligSessions++; ligGames += played.length; ligPins += s.total; }
+        else { regSessions++; regGames += played.length; regPins += s.total; }
+        played.forEach(sc => {
+            if (recent5.length < 5) recent5.push(sc);
+            if (sc > high) { high = sc; highDate = s.date; highType = s.type; }
+        });
+    });
+    const wStats = (typeof window.getWeightedStats === 'function') ? window.getWeightedStats(name) : { weightedAvg: 0, simpleAvg12: 0 };
+    return {
+        sessions: (mine || []).length, games: games, pins: pins,
+        avg: games ? +(pins / games).toFixed(1) : 0,
+        high: high, highDate: highDate, highType: highType,
+        regSessions: regSessions, regGames: regGames, regAvg: regGames ? +(regPins / regGames).toFixed(1) : 0,
+        ligSessions: ligSessions, ligGames: ligGames, ligAvg: ligGames ? +(ligPins / ligGames).toFixed(1) : 0,
+        weightedAvg: (wStats && wStats.weightedAvg) || 0,
+        simpleAvg12: (wStats && wStats.simpleAvg12) || 0,
+        recent5Avg: recent5.length ? +(recent5.reduce((a, b) => a + b, 0) / recent5.length).toFixed(1) : 0,
+        recent5Count: recent5.length
+    };
+};
+
+window.renderMyRecords = function() {
+    const whoBox = document.getElementById('myRecordWho');
+    const area = document.getElementById('myRecordArea');
     if (!area) return;
+    const me = (typeof window.currentUserName === 'function') ? window.currentUserName() : '';
+    const isMgr = (typeof window.isManagerUser === 'function') && window.isManagerUser();
 
-    const regHistory = window.regularHistoryCache || {};
-    const lightHistory = window.lightningHistoryCache || {};
-
-    const regDates = Object.keys(regHistory).map(d => ({date: d, type: 'regular'}));
-    const lightDates = Object.keys(lightHistory).map(d => ({date: d, type: 'lightning'}));
-    
-    // 1. 최신 날짜순으로 정렬
-    let allDates = [...regDates, ...lightDates].sort((a, b) => b.date.localeCompare(a.date));
-
-    // 🌟 2. [추가] 오늘 기준으로 딱 1년 전 날짜 계산
-    const oneYearAgo = new Date();
-    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-    const cutoffDate = oneYearAgo.toISOString().split('T')[0];
-
-    // 1년이 지난 데이터는 아예 리스트에서 제외 (화면용 필터링)
-    allDates = allDates.filter(item => item.date >= cutoffDate);
-
-    if (allDates.length === 0) {
-        area.innerHTML = '<div style="color:#999; padding:20px; text-align:center; width:100%;">저장된 최근 1년 기록이 없습니다.</div>';
+    if (!me) {
+        window.myRecordViewName = null;
+        if (whoBox) whoBox.innerHTML = '';
+        area.innerHTML = '<div class="myrec-empty" id="myRecordEmpty">🔐 로그인 후 본인의 전체 기록을 볼 수 있습니다.<br>로그인하면 참석한 모임의 날짜별 점수와 에버리지를 여기서 볼 수 있어요.</div>';
         return;
     }
 
-    // 🌟 3. [UI 변경] 가로 스크롤 제거 -> 깔끔한 세로 박스로 변경
-    area.style.display = "block"; 
-    area.style.maxHeight = "300px"; // 박스 높이 제한 (스크롤 지옥 방지)
-    area.style.overflowY = "auto";  // 내부 세로 스크롤 활성화
-    area.style.padding = "10px";
-    area.style.background = "#f4f6f8";
-    area.style.borderRadius = "10px";
-    area.style.border = "1px solid #e1e4e8";
+    // 일반 회원은 무조건 본인 고정 (다른 회원 이름/선택 UI 없음)
+    let target = me;
+    if (isMgr) {
+        const names = (members || []).map(m => String(m.name || '').trim()).filter(n => n && !n.includes('고스트'));
+        if (!names.includes(me)) names.unshift(me);
+        if (window.myRecordViewName && names.includes(window.myRecordViewName)) target = window.myRecordViewName;
+        else window.myRecordViewName = me;
+        if (whoBox) {
+            whoBox.innerHTML = '<div class="myrec-who">'
+                + '<div class="myrec-me-title">🎳 <b>' + window.escHtml(target) + '</b> 님의 전체 기록' + (target === me ? ' <span class="myrec-me-badge">(나)</span>' : '') + '</div>'
+                + '<div class="myrec-admin-pick"><label for="myRecordMemberSelect">관리자 · 회원 선택</label>'
+                + '<select id="myRecordMemberSelect" class="big-select" onchange="window.setMyRecordView(this.value)">'
+                + names.map(n => '<option value="' + window.escHtml(n) + '"' + (n === target ? ' selected' : '') + '>' + window.escHtml(n) + (n === me ? ' (나)' : '') + '</option>').join('')
+                + '</select></div></div>';
+        }
+    } else {
+        window.myRecordViewName = null;
+        if (whoBox) {
+            whoBox.innerHTML = '<div class="myrec-who"><div class="myrec-me-title">🎳 <b>' + window.escHtml(target) + '</b> 님의 전체 기록 <span class="myrec-me-badge">(나)</span></div></div>';
+        }
+    }
 
-    // 4. 가로 꽉 차는 세로 버튼 디자인 적용
-    area.innerHTML = allDates.map(item => `
-        <button onclick="window.showArchiveDetail('${item.date}', '${item.type}')" 
-                style="width:100%; text-align:left; padding:15px; margin-bottom:8px; 
-                       border-radius:10px; border:1px solid #ddd;
-                       background:${item.type==='regular'?'#fff5f5':'#fffdeb'}; 
-                       color:${item.type==='regular'?'#c0392b':'#d35400'}; 
-                       font-weight:bold; cursor:pointer; font-size:1.05rem; 
-                       box-shadow:0 2px 4px rgba(0,0,0,0.05); transition:transform 0.1s;">
-            <span style="display:inline-block; width:30px;">${item.type==='regular'?'🏆':'⚡'}</span> 
-            ${item.date} ${item.type==='regular'?'정기모임':'번개모임'}
-            <span style="float:right; color:#adb5bd; font-size:0.85rem; margin-top:3px;">상세보기 ❯</span>
-        </button>
-    `).join('');
+    const mine = window.getMyRecordSessions(target);
+    if (!mine.length) {
+        area.innerHTML = '<div class="myrec-empty" id="myRecordEmpty">📭 ' + window.escHtml(target) + ' 님의 저장된 경기 기록이 아직 없습니다.<br>모임을 마치고 <b>🏁 모임 종료 및 기록 저장</b>을 실행하면 여기에 날짜별 기록이 쌓입니다.</div>';
+        return;
+    }
+    const sm = window.buildMyRecordSummary(target, mine);
+    const maxLen = Math.max(4, ...mine.map(s => (s.scores || []).length));
+    const statBox = (k, v, sub, cls) => '<div class="myrec-stat' + (cls ? ' ' + cls : '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div>';
+
+    const summaryHtml = '<div class="myrec-summary" id="myRecordSummary">'
+        + statBox('참석 횟수', sm.sessions + '회', '정모 ' + sm.regSessions + '회 · 번개 ' + sm.ligSessions + '회')
+        + statBox('총 게임 수', sm.games + 'G', '누적 ' + sm.pins + '점')
+        + statBox('누적 에버', sm.avg, '전체 게임 평균')
+        + statBox('70:30 가중 에버', sm.weightedAvg, '단순 최근 12회차 ' + sm.simpleAvg12)
+        + statBox('최근 5게임 에버', sm.recent5Avg, sm.recent5Count + '게임 기준')
+        + statBox('하이스코어', sm.high, sm.highDate ? (sm.highDate + ' ' + (sm.highType === 'lightning' ? '⚡' : '🏆')) : '-')
+        + '<div class="myrec-stat wide" id="myRecordTypeBreak"><div class="k">정모 / 번개 구분</div><div class="v">'
+        + '🏆 정모 ' + sm.regSessions + '회 · ' + sm.regGames + '게임' + (sm.regGames ? ' · 에버 ' + sm.regAvg : '') + '<br>'
+        + '⚡ 번개 ' + sm.ligSessions + '회 · ' + sm.ligGames + '게임' + (sm.ligGames ? ' · 에버 ' + sm.ligAvg : '') + ''
+        + '</div></div></div>';
+
+    let headCells = '';
+    for (let g = 1; g <= maxLen; g++) headCells += '<th>' + g + 'G</th>';
+    const rows = mine.map(s => {
+        const typeLabel = s.type === 'lightning' ? '⚡ 번개' : '🏆 정모';
+        let tds = '';
+        for (let g = 0; g < maxLen; g++) {
+            const v = (g < s.scores.length) ? (s.scores[g] || 0) : 0;
+            tds += '<td' + (v >= 200 ? ' class="over-200"' : '') + '>' + (v > 0 ? v : '-') + '</td>';
+        }
+        return '<tr data-date="' + window.escHtml(s.date) + '" data-type="' + s.type + '">'
+            + '<td class="myrec-date">' + window.escHtml(s.date) + '<br><small>' + window.formatDateDow(s.date) + '</small></td>'
+            + '<td><span class="recent-rec-type ' + s.type + '">' + typeLabel + '</span></td>'
+            + tds
+            + '<td class="myrec-total">' + s.total + '</td>'
+            + '<td class="myrec-avg">' + s.avg + '</td>'
+            + '</tr>';
+    }).join('');
+
+    area.innerHTML = summaryHtml
+        + '<div class="myrec-table-title">📅 날짜별 기록 <span>(최신순 · ' + mine.length + '회)</span></div>'
+        + '<div style="overflow-x:auto;"><table class="stats-table myrec-table" id="myRecordTable">'
+        + '<thead><tr><th>날짜</th><th>구분</th>' + headCells + '<th>합계</th><th>평균</th></tr></thead>'
+        + '<tbody>' + rows + '</tbody></table></div>'
+        + '<div class="myrec-note">※ 70:30 가중 에버는 최근 12회차 기록을 최근 6회 70% + 이전 6회 30%로 계산합니다. 누적 에버·최근 5게임 에버는 저장된 정모·번개 기록 전체 기준입니다.</div>';
 };
 
 // 🧹 [자동 청소 엔진] 1년이 지난 오래된 데이터 DB에서 자동 소각
@@ -4112,6 +5351,412 @@ window.updateUI = function() {
     // window.autoCleanUpOldData();  <-- 🚨 앞에 // 를 붙여서 청소기가 안 돌아가게 막습니다!
     // ✨ V18.1: 오늘 출석 요약 카드도 같이 새로 그립니다
     if (typeof window.refreshAttSummary === 'function') window.refreshAttSummary();
+    // 🎳 개인 방(마이볼링) 모달이 열려 있으면 점수 표시도 실시간 갱신
+    if (typeof window.refreshMyRoomLive === 'function') window.refreshMyRoomLive();
+};
+
+/* ============================================================
+   ⚡ [실시간 순위] 당일 개인 순위 · 팀별 점수 합계
+   - 점수가 Firebase에 저장될 때마다 updateUI → renderGameProgress /
+     renderAllStats 가 다시 그려지면서 이 표들도 자동으로 갱신됩니다.
+   ============================================================ */
+// ✨ V19.0 회원/고스트 개인 핸디(H) 계산: 고스트는 타팀 평균 에버(m.avg, 없으면 150)
+window.getMemberHandy = function(m) {
+    if (!m) return 0;
+    const isG = !!m.isGhost || String(m.name || '').includes('고스트');
+    if (isG) {
+        const v = parseInt(m.avg, 10);
+        return isNaN(v) ? 150 : v;
+    }
+    const mInfo = (members || []).find(x => x && x.name === m.name) || {};
+    return parseInt(mInfo.handicap) || 0;
+};
+window.computeTodayRank = function() {
+    const gCount = settings.gameCount || 4;
+    const map = {};
+    for (let g = 1; g <= gCount; g++) {
+        // ✨ V19.0 공개된 게임의 점수만 누적 순위에 반영
+        if (typeof window.isGameRevealed === 'function' && !window.isGameRevealed(g)) continue;
+        (gameTeams[g] || []).forEach(t => {
+            (t.members || []).forEach(m => {
+                if (!m || !m.name || m.name.includes('고스트') || m.isGhost) return;
+                const mInfo = (members || []).find(x => x.name === m.name) || {};
+                if (!map[m.name]) {
+                    map[m.name] = {
+                        name: m.name,
+                        scores: Array(gCount).fill(0),
+                        raw: 0, played: 0,
+                        handicap: parseInt(mInfo.handicap) || 0,
+                        gender: window.isFemaleGender(mInfo.gender) ? '여' : '남'
+                    };
+                }
+                const s = parseInt(m.score) || 0;
+                if (s > 0) {
+                    map[m.name].scores[g - 1] = s;
+                    map[m.name].raw += s;
+                    map[m.name].played += 1;
+                }
+            });
+        });
+    }
+    return Object.values(map).map(p => ({
+        ...p,
+        total: p.raw + p.handicap * p.played
+    })).sort((a, b) => (b.total - a.total) || (b.raw - a.raw));
+};
+
+window.computeGameTeamRank = function(gameNo) {
+    const gData = gameTeams[gameNo] || [];
+    return gData.map(t => {
+        let raw = 0, hSum = 0, matchHandy = parseInt(t.matchHandy) || 0;
+        (t.members || []).forEach(m => {
+            raw += parseInt(m.score) || 0;
+            hSum += window.getMemberHandy(m);
+        });
+        return {
+            teamNo: t.teamNo,
+            raw: raw, handicap: hSum, matchHandy: matchHandy,
+            total: raw + hSum + matchHandy,
+            members: (t.members || []).map(m => m.name).join(', ')
+        };
+    }).sort((a, b) => b.total - a.total);
+};
+
+window.renderLiveRanks = function() {
+    const area = document.getElementById('liveRankArea');
+    if (!area) return;
+
+    const gCount = settings.gameCount || 4;
+    const g = currentRankView || 1;
+    const teamRank = window.computeGameTeamRank(g);
+    const indivRank = window.computeTodayRank();
+    const stamp = window.lastScoreSavedAt ? new Date(window.lastScoreSavedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+
+    let html = `<div style="display:flex; justify-content:space-between; align-items:center; margin:10px 0 12px 0; padding:10px 14px; background:#1b1f3b; color:#fff; border-radius:10px;">
+            <b style="font-size:1.05rem;">⚡ 실시간 순위 · 팀 합계</b>
+            <span style="font-size:0.72rem; color:#9be7ff;">자동 갱신${stamp ? ' · ' + stamp : ''}</span>
+        </div>`;
+
+    // 1) 팀별 점수 합계 (매치 핸디 포함)
+    html += `<h4 style="margin:14px 0 8px 0; color:#2c3e50; border-left:4px solid #6c5ce7; padding-left:8px;">🏆 ${g}G 팀 순위 (매치 핸디 포함)</h4>`;
+    if (teamRank.length === 0) {
+        html += '<div style="padding:16px; text-align:center; color:#999; background:#f8f9fa; border-radius:8px;">배정된 팀이 없습니다.</div>';
+    } else {
+        html += `<div style="overflow-x:auto;"><table class="stats-table">
+            <thead><tr><th>순위</th><th>팀 (멤버)</th><th>점수 구성</th><th>총점</th></tr></thead><tbody>`;
+        teamRank.forEach((tr, i) => {
+            html += `<tr style="${i === 0 ? 'background:#fff9db; font-weight:bold;' : ''}">
+                <td>${i === 0 ? '🥇' : i + 1}</td>
+                <td style="text-align:left; padding-left:10px;"><b>Team ${tr.teamNo}</b><br><small style="color:#888;">[ ${window.escHtml(tr.members)} ]</small></td>
+                <td style="font-size:0.78rem; color:#666;">원점 ${tr.raw}<br>+핸디 ${tr.handicap}<br>+매치 ${tr.matchHandy}</td>
+                <td style="font-weight:bold; color:#3498db; font-size:1.15rem;">${tr.total}</td>
+            </tr>`;
+        });
+        html += `</tbody></table></div>`;
+    }
+
+    // 2) 당일 개인 순위 (원점 · 핸디 반영 총점 · 1~4G)
+    html += `<h4 style="margin:18px 0 8px 0; color:#2c3e50; border-left:4px solid #e67e22; padding-left:8px;">🏅 오늘 개인 순위 (${gCount}게임 누적)</h4>`;
+    if (indivRank.length === 0) {
+        html += '<div style="padding:16px; text-align:center; color:#999; background:#f8f9fa; border-radius:8px;">아직 입력된 점수가 없습니다.</div>';
+    } else {
+        let heads = '';
+        for (let i = 1; i <= gCount; i++) heads += `<th>${i}G</th>`;
+        html += `<div style="overflow-x:auto;"><table class="stats-table live-rank-table">
+            <thead><tr><th>순위</th><th>이름</th>${heads}<th style="background:#f3e5f5; color:#6a1b9a;">원점</th><th style="background:#fff5f5; color:#e74c3c;">핸디반영<br>총점</th></tr></thead><tbody>`;
+        indivRank.forEach((p, i) => {
+            html += `<tr style="${i === 0 ? 'background:#fff9db; font-weight:bold;' : ''}">
+                <td>${i === 0 ? '👑' : i + 1}</td>
+                <td style="text-align:left; padding-left:8px; white-space:nowrap;">${window.escHtml(p.name)}</td>
+                ${p.scores.map(s => `<td style="${s >= 200 ? 'color:#e74c3c; font-weight:bold;' : ''}">${s > 0 ? s : '-'}</td>`).join('')}
+                <td style="color:#6a1b9a; font-weight:bold; background:#f3e5f5;">${p.raw}</td>
+                <td style="color:#e74c3c; font-weight:bold; background:#fff5f5;">${p.total}</td>
+            </tr>`;
+        });
+        html += `</tbody></table></div>
+            <div style="font-size:0.72rem; color:#888; text-align:right; margin-top:4px;">핸디반영 총점 = 원점 + (핸디 × 친 게임 수)</div>`;
+    }
+
+    area.innerHTML = html;
+};
+
+/* ============================================================
+   📊 [자동 통계] 기록보관소(정기·번개 히스토리 + 과거 기록)에서
+   회원별 누적 통계와 전체 모임 추이를 자동 계산합니다.
+   ============================================================ */
+window.collectArchiveSessions = function() {
+    const sessions = [];
+    const reg = window.regularHistoryCache || {};
+    const lig = window.lightningHistoryCache || {};
+    const legacy = window.legacyHistoryCache || {};
+    const regDates = new Set(Object.keys(reg));
+
+    Object.keys(reg).forEach(date => {
+        const d = reg[date] || {};
+        sessions.push({ date: date, type: 'regular', gameTeams: d.gameTeams || {}, settings: d.settings || {} });
+    });
+    Object.keys(lig).forEach(date => {
+        const d = lig[date] || {};
+        sessions.push({ date: date, type: 'lightning', gameTeams: d.gameTeams || {}, settings: d.settings || {} });
+    });
+
+    // ✨ V19.2: 레거시 history({pushKey:{date, game, teams}})도 정기모임 히스토리로 합산 (정모·번개 히스토리에 없는 날짜만)
+    const legacyByDate = {};
+    Object.keys(legacy).forEach(k => {
+        const h = legacy[k];
+        if (!h || !h.date || !Array.isArray(h.teams)) return;
+        const dk = String(h.date);
+        if (!legacyByDate[dk]) legacyByDate[dk] = {};
+        legacyByDate[dk][parseInt(h.game, 10) || 1] = h.teams;
+    });
+    const legacyDates = new Set();
+    Object.keys(legacyByDate).forEach(date => {
+        if (reg[date] || lig[date]) return;
+        legacyDates.add(date);
+        sessions.push({ date: date, type: 'regular', gameTeams: legacyByDate[date], settings: {}, fromLegacy: true });
+    });
+
+    // 기록보관소 히스토리에 없는 과거 개인 기록(records, 엑셀 업로드분 등)도 정기모임으로 합산
+    const byDate = {};
+    (records || []).forEach(r => {
+        if (!r || !r.date || !Array.isArray(r.scs)) return;
+        if (regDates.has(r.date) || legacyDates.has(String(r.date))) return; // 이미 상세 히스토리로 집계됨 (중복 방지)
+        if (!byDate[r.date]) byDate[r.date] = { date: r.date, type: 'regular', fromRecords: true, members: {} };
+        const name = (r.name || '').trim();
+        if (!name) return;
+        byDate[r.date].members[name] = (r.scs || []).map(s => parseInt(s) || 0).filter(s => s > 0);
+    });
+    Object.values(byDate).forEach(s => sessions.push(s));
+
+    return sessions.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+};
+
+window.summarizeSession = function(s) {
+    const memberScores = {};
+    if (s.members) {
+        Object.keys(s.members).forEach(name => {
+            const scs = (s.members[name] || []).filter(v => v > 0);
+            if (scs.length) memberScores[name] = scs;
+        });
+    } else {
+        Object.keys(s.gameTeams || {}).forEach(g => {
+            (s.gameTeams[g] || []).forEach(t => {
+                (t.members || []).forEach(m => {
+                    if (!m || !m.name || m.name.includes('고스트') || m.isGhost) return;
+                    const sc = parseInt(m.score) || 0;
+                    if (!memberScores[m.name]) memberScores[m.name] = [];
+                    if (sc > 0) memberScores[m.name].push(sc);
+                });
+            });
+        });
+        Object.keys(memberScores).forEach(n => { if (memberScores[n].length === 0) delete memberScores[n]; });
+    }
+    let totalPins = 0, totalGames = 0, high = 0, highWho = '';
+    Object.keys(memberScores).forEach(name => {
+        memberScores[name].forEach(sc => {
+            totalPins += sc; totalGames++;
+            if (sc > high) { high = sc; highWho = name; }
+        });
+    });
+    return {
+        date: s.date, type: s.type, memberScores: memberScores,
+        attendeesCount: Object.keys(memberScores).length,
+        totalGames: totalGames,
+        avg: totalGames ? +(totalPins / totalGames).toFixed(1) : 0,
+        high: high, highWho: highWho
+    };
+};
+
+window.buildAutoStatsHtml = function() {
+    const sessions = window.collectArchiveSessions().map(window.summarizeSession).filter(s => s.attendeesCount > 0);
+    if (sessions.length === 0) {
+        return '<div style="padding:24px; text-align:center; color:#999; background:#f8f9fa; border-radius:10px; border:1px dashed #ddd;">아직 저장된 모임 기록이 없습니다.<br><b>📝 대리입력</b> 탭의 <b>🏁 모임 종료 및 기록 저장</b>을 실행하면 여기에 통계가 자동으로 쌓입니다.</div>';
+    }
+
+    const stats = {};
+    const ensure = (name) => {
+        if (!stats[name]) stats[name] = { name: name, regSessions: 0, ligSessions: 0, regGames: 0, regPins: 0, ligGames: 0, ligPins: 0, games: 0, pins: 0, high: 0, highDate: '', highType: '', recent: [] };
+        return stats[name];
+    };
+
+    // sessions 는 최신순 → 최근 게임(최근 5게임)을 먼저 모읍니다
+    sessions.forEach(s => {
+        Object.keys(s.memberScores).forEach(name => {
+            const scs = s.memberScores[name];
+            if (!scs || scs.length === 0) return;
+            const st = ensure(name);
+            const pins = scs.reduce((a, b) => a + b, 0);
+            if (s.type === 'lightning') { st.ligSessions++; st.ligGames += scs.length; st.ligPins += pins; }
+            else { st.regSessions++; st.regGames += scs.length; st.regPins += pins; }
+            st.games += scs.length; st.pins += pins;
+            scs.forEach(sc => { if (sc > st.high) { st.high = sc; st.highDate = s.date; st.highType = s.type; } });
+            if (st.recent.length < 5) {
+                scs.forEach(sc => { if (st.recent.length < 5) st.recent.push(sc); });
+            }
+        });
+    });
+
+    const list = Object.values(stats).map(st => ({
+        ...st,
+        avg: st.games ? +(st.pins / st.games).toFixed(1) : 0,
+        regAvg: st.regGames ? +(st.regPins / st.regGames).toFixed(1) : 0,
+        ligAvg: st.ligGames ? +(st.ligPins / st.ligGames).toFixed(1) : 0,
+        recentAvg: st.recent.length ? +(st.recent.reduce((a, b) => a + b, 0) / st.recent.length).toFixed(1) : 0,
+        totalSessions: st.regSessions + st.ligSessions
+    })).sort((a, b) => (b.avg - a.avg) || (b.games - a.games));
+
+    const regCount = sessions.filter(s => s.type === 'regular').length;
+    const ligCount = sessions.filter(s => s.type === 'lightning').length;
+    const allGames = sessions.reduce((s, x) => s + x.totalGames, 0);
+    const allPins = sessions.reduce((s, x) => s + Object.keys(x.memberScores).reduce((a, n) => a + x.memberScores[n].reduce((p, c) => p + c, 0), 0), 0);
+    const overallAvg = allGames ? (allPins / allGames).toFixed(1) : '0.0';
+
+    let html = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+        <span style="background:#e3f2fd; color:#1565c0; border:1px solid #90caf9; padding:6px 10px; border-radius:16px; font-size:0.8rem; font-weight:bold;">📅 총 모임 ${sessions.length}회 (정모 ${regCount} · 번개 ${ligCount})</span>
+        <span style="background:#e8f5e9; color:#1b5e20; border:1px solid #a5d6a7; padding:6px 10px; border-radius:16px; font-size:0.8rem; font-weight:bold;">👥 참여 회원 ${list.length}명</span>
+        <span style="background:#fff3e0; color:#e65100; border:1px solid #ffcc80; padding:6px 10px; border-radius:16px; font-size:0.8rem; font-weight:bold;">🎳 전체 평균 ${overallAvg}점</span>
+    </div>`;
+
+    html += `<div style="overflow-x:auto;"><table class="stats-table" style="min-width:560px;" id="autoStatsTable">
+        <thead><tr><th>순위</th><th>이름</th><th>참석<br><small>(정모/번개)</small></th><th>총 게임</th><th>누적 에버</th><th>최근 에버</th><th>하이스코어</th><th>정모</th><th>번개</th></tr></thead><tbody>`;
+    list.forEach((st, i) => {
+        const hiType = st.highType === 'lightning' ? '⚡' : '🏆';
+        html += `<tr style="${i === 0 ? 'background:#fff9db; font-weight:bold;' : ''}">
+            <td>${i === 0 ? '👑' : i + 1}</td>
+            <td style="font-weight:bold; white-space:nowrap;">${window.escHtml(st.name)}</td>
+            <td>${st.totalSessions}회 <small style="color:#888;">(${st.regSessions}/${st.ligSessions})</small></td>
+            <td>${st.games}G</td>
+            <td style="color:#1565c0; font-weight:bold;">${st.avg}</td>
+            <td style="color:#2e7d32;">${st.recentAvg}</td>
+            <td style="color:#e74c3c; font-weight:bold;">${st.high}<br><small style="color:#888; font-weight:normal;">${st.high ? hiType + ' ' + String(st.highDate).slice(5) : '-'}</small></td>
+            <td style="font-size:0.8rem;">${st.regSessions ? st.regSessions + '회 · ' + st.regAvg : '-'}</td>
+            <td style="font-size:0.8rem;">${st.ligSessions ? st.ligSessions + '회 · ' + st.ligAvg : '-'}</td>
+        </tr>`;
+    });
+    html += `</tbody></table></div>
+        <div style="font-size:0.72rem; color:#888; margin:6px 0 18px 0; line-height:1.5;">※ 누적 에버·최근 에버는 정모+번개 전체 게임 기준, 최근 에버는 최근 5게임 평균입니다. 하이스코어 옆 날짜는 달력(월-일)입니다.</div>`;
+
+    // 전체 모임 추이
+    html += `<h4 style="margin:8px 0 8px 0; color:#2c3e50; border-left:4px solid #1565c0; padding-left:8px;">📈 전체 모임 추이</h4>`;
+    const maxAvg = Math.max(...sessions.map(s => s.avg), 1);
+    html += `<div style="overflow-x:auto;"><table class="stats-table" style="min-width:480px;" id="sessionTrendTable">
+        <thead><tr><th>날짜</th><th>구분</th><th>참석</th><th>게임 합계<br><small>(인원×G)</small></th><th>모임 평균</th><th>최고점</th></tr></thead><tbody>`;
+    sessions.forEach(s => {
+        const pct = Math.round((s.avg / maxAvg) * 100);
+        html += `<tr>
+            <td style="white-space:nowrap; font-size:0.85rem;">${window.escHtml(s.date)}</td>
+            <td>${s.type === 'lightning' ? '⚡ 번개' : '🏆 정모'}</td>
+            <td>${s.attendeesCount}명</td>
+            <td>${s.totalGames}G</td>
+            <td style="min-width:120px; text-align:left;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <div style="flex:0 0 70px; height:10px; background:#e9ecef; border-radius:5px; overflow:hidden;"><div style="width:${pct}%; height:100%; background:${s.type === 'lightning' ? '#f59f00' : '#339af0'};"></div></div>
+                    <b>${s.avg}</b>
+                </div>
+            </td>
+            <td>${s.high ? s.high + ' <small style="color:#888;">(' + window.escHtml(s.highWho) + ')</small>' : '-'}</td>
+        </tr>`;
+    });
+    html += `</tbody></table></div>`;
+
+    return html;
+};
+
+window.renderArchiveAutoStats = function() {
+    const html = window.buildAutoStatsHtml();
+    ['archiveAutoStats', 'statsAutoStats'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+    });
+};
+
+/* ============================================================
+   🏁 [모임 종료 및 기록 저장] finishMeetingAndArchive
+   - 당일 모임(gameTeams 1~N G)과 회원별 점수를 archive에 저장:
+     · 정기: regular_history/{날짜} + records/{날짜}_{이름} (에버 반영)
+     · 번개: lightning_history/{날짜} (에버 미반영)
+   - 저장 후 오늘 판(gameTeams·참석·카지노 등)을 비우고 기록보관소로 이동
+   ============================================================ */
+window.finishMeetingAndArchive = function() {
+    const myName = (loggedInUser || '').trim();
+    const isL = settings.mode === 'lightning';
+    const hasPower = isAdmin || (isL ? (managers.lightning === myName) : (managers.jungmo === myName));
+    if (!hasPower) return alert('🚫 모임 종료 및 기록 저장은 관리자·모임장만 실행할 수 있습니다.');
+
+    const gCount = settings.gameCount || (isL ? 6 : 4);
+    let memberScores = {};
+    let anyScore = false;
+    let memberCount = 0;
+
+    for (let g = 1; g <= gCount; g++) {
+        (gameTeams[g] || []).forEach(t => {
+            (t.members || []).forEach(m => {
+                if (!m || !m.name || m.name.includes('고스트') || m.isGhost) return;
+                if (!memberScores[m.name]) memberScores[m.name] = Array(gCount).fill(0);
+                const s = parseInt(m.score) || 0;
+                memberScores[m.name][g - 1] = s;
+                if (s > 0) anyScore = true;
+            });
+        });
+    }
+    if (!anyScore) return alert('❌ 저장할 점수 데이터가 없습니다.');
+
+    const now = new Date();
+    const offset = now.getTimezoneOffset() * 60000;
+    const today = new Date(now.getTime() - offset).toISOString().split('T')[0];
+
+    if (!confirm('🏁 오늘 모임을 종료하고 기록에 저장할까요?\n저장 후 오늘 판은 비워지고 다음 모임을 준비합니다.')) return;
+
+    const cleanGameTeams = JSON.parse(JSON.stringify(gameTeams || {}));
+    const cleanSettings = JSON.parse(JSON.stringify(settings || {}));
+    delete cleanSettings.forceRevealGames; // ✨ V19.0 강제 공개 설정은 다음 모임으로 넘기지 않는다
+    const updates = {};
+    const historyPath = isL ? 'lightning_history' : 'regular_history';
+
+    updates['bowling_v14/' + historyPath + '/' + today] = {
+        date: today,
+        mode: isL ? 'lightning' : 'regular',
+        gameTeams: cleanGameTeams,
+        settings: cleanSettings,
+        archivedAt: Date.now(),
+        archivedBy: myName
+    };
+
+    // 정기모임은 개인 기록(records)에도 저장해 에버리지·하이스코어 통계에 반영
+    if (!isL) {
+        Object.keys(memberScores).forEach(name => {
+            const scs = memberScores[name];
+            if (!scs.some(s => s > 0)) return;
+            const safeKey = today + '_' + name.replace(/[.#$/[\]]/g, '_');
+            updates['bowling_v14/records/' + safeKey] = { date: today, name: name, scs: scs };
+            memberCount++;
+        });
+    } else {
+        memberCount = Object.keys(memberScores).filter(n => memberScores[n].some(s => s > 0)).length;
+    }
+
+    // 오늘 판 비우기 (다음 모임 준비)
+    updates['bowling_v14/gameTeams'] = null;
+    updates['bowling_v14/attendees'] = [];
+    updates['bowling_v14/casino'] = null;
+    updates['bowling_v14/managers/lightning'] = null;
+    updates['bowling_v14/settings/currentAssignGame'] = 1;
+    updates['bowling_v14/settings/currentInputGame'] = 1;
+    updates['bowling_v14/settings/currentRankView'] = 1;
+    updates['bowling_v14/settings/currentTab'] = 'recentPanel';
+    updates['bowling_v14/settings/forceRevealGames'] = null;
+
+    db.ref().update(updates).then(() => {
+        currentTargetGame = 1; currentInputGame = 1; currentRankView = 1;
+        alert('🎉 모임 기록 저장 완료!\n' + today + ' · ' + (isL ? '⚡ 번개모임' : '🏆 정기모임') + ' · 회원 ' + memberCount + '명\n최근 경기 기록과 누적 통계에 반영되었습니다.');
+        // ✨ V19.2: 모임 종료 후 [순위 · 기록 > 전체 정모 기록]으로 이동
+        window.setRankSub('all');
+        window.showPanel('rankPanel');
+        const ca = document.querySelector('.content-area');
+        if (ca) ca.scrollTop = 0;
+    }).catch(err => {
+        alert('❌ 기록 저장 실패: ' + err.message);
+    });
 };
 
 /* ============================================================
@@ -4128,8 +5773,9 @@ window.currentUserName = function() {
 
 /* ── ① 하단 탭바 ─────────────────────────────────────────── */
 window.syncBottomNav = function(panelId) {
+    const targetId = (panelId === 'myRoomPanel') ? 'attendPanel' : panelId;
     document.querySelectorAll('#bottomNav .bn-btn').forEach(b => {
-        if (b.getAttribute('data-panel') === panelId) b.classList.add('active');
+        if (b.getAttribute('data-panel') === targetId) b.classList.add('active');
         else b.classList.remove('active');
     });
 };
@@ -4170,6 +5816,8 @@ window.quickAttendToday = function() {
     db.ref('bowling_v14/events/' + ev._id + '/attendees').set(list)
         .then(() => {
             alert("✅ " + myName + " 님, " + ev.date + " " + formatTime(ev.time) + " 모임 참석 완료!\n(현재 신청 " + list.length + "명)");
+            // 🎳 참석 신청이 새로 확정(추가)된 순간에만 내 방(마이볼링)을 자동으로 연다 (이미 참석 중이라 안내만 하는 경우는 열지 않음)
+            window.openMyBowling(window.currentUserName());
         })
         .catch(err => alert("❌ 참석 신청 실패: " + err.message));
 };
@@ -4180,7 +5828,7 @@ window.refreshAttSummary = function() {
     if (!box) return;
 
     const real = (attendees || []).filter(n => n && !String(n).includes('고스트'));
-    const fCount = real.filter(n => (members.find(m => m.name === n) || {}).gender === '여').length;
+    const fCount = real.filter(n => window.isFemaleGender((members.find(m => m.name === n) || {}).gender)).length;
     const mCount = real.length - fCount;
     const ev = window.findNextEvent();
 
@@ -4195,7 +5843,7 @@ window.refreshAttSummary = function() {
     if (real.length > 0) {
         html += '<div style="display:flex; flex-wrap:wrap; gap:6px;">'
               + real.map(n => {
-                    const isF = (members.find(m => m.name === n) || {}).gender === '여';
+                    const isF = window.isFemaleGender((members.find(m => m.name === n) || {}).gender);
                     const me = (String(n).trim() === window.currentUserName()) ? ' ⭐' : '';
                     return '<span class="att-sum-chip mb-name' + (isF ? ' f' : '') + '" data-name="' + window.escHtml(n) + '">'
                         + window.escHtml(n) + me + '</span>';
@@ -4406,10 +6054,400 @@ window.getMemberCardData = function(name) {
     };
 };
 
+/* ── ⑤ 개인 방(마이볼링): 오늘 배정 팀·레인 조회 + 점수 입력·저장 ── */
+window.getMyRoomAssignments = function(name) {
+    const target = String(name || '').trim();
+    const out = [];
+    if (!target) return out;
+    const gCount = (typeof settings === 'object' && settings && settings.gameCount)
+        ? (parseInt(settings.gameCount) || 4) : 4;
+    for (let g = 1; g <= gCount; g++) {
+        const teams = (gameTeams && gameTeams[g]) ? gameTeams[g] : [];
+        for (let ti = 0; ti < teams.length; ti++) {
+            const t = teams[ti];
+            if (!t) continue;
+            const ms = t.members || [];
+            for (let mi = 0; mi < ms.length; mi++) {
+                const mem = ms[mi];
+                if (!mem || String(mem.name || '').trim() !== target) continue;
+                out.push({
+                    game: g,
+                    teamNo: t.teamNo,
+                    teamIdx: ti,
+                    memIdx: mi,
+                    lane: (mem.lane === undefined || mem.lane === null) ? null : mem.lane,
+                    score: parseInt(mem.score) || 0,
+                    isGhost: !!mem.isGhost || String(mem.name || '').includes('고스트')
+                });
+                break;
+            }
+        }
+    }
+    return out;
+};
+
+// 개인 방 점수 입력 권한: 본인 방이거나 관리자(isAdmin) · 모임장(정모장/번개장)
+window.myRoomCanEdit = function(name) {
+    const target = String(name || '').trim();
+    const myName = window.currentUserName();
+    if (!target || !myName) return false;
+    if (target === myName) return true;
+    return !!isAdmin || (managers.jungmo === myName) || (managers.lightning === myName);
+};
+
+window.myRoomLaneText = function(lane) {
+    return (lane === null || lane === undefined) ? '-' : (lane + 'L');
+};
+
+window.myRoomAssignHtml = function(name, assignments) {
+    if (!assignments || assignments.length === 0) {
+        return '<div class="mr-assign mr-none" id="myRoomAssign">'
+            + '<div class="mr-wait-main">⏳ 아직 조편성(게임 시작) 전입니다. 관리자가 게임을 시작하면 여기에 내 팀·레인과 점수 입력칸이 바로 나타납니다.</div>'
+            + '<div class="mr-wait-sub">📍 오늘 배정 · 아직 팀·레인 배정 전입니다</div>'
+            + '</div>';
+    }
+    const first = assignments[0];
+    const distinct = [];
+    assignments.forEach(a => {
+        const key = String(a.teamNo) + '|' + String(a.lane);
+        if (!distinct.some(d => d.key === key)) distinct.push({ key: key, teamNo: a.teamNo, lane: a.lane });
+    });
+    let h = '<div class="mr-assign" id="myRoomAssign">'
+        + '<div class="mr-assign-title">📍 오늘 배정</div>';
+    if (distinct.length === 1) {
+        h += '<div class="mr-assign-main">Team ' + window.escHtml(first.teamNo)
+            + ' · 레인 <span class="mr-lane">' + window.escHtml(window.myRoomLaneText(first.lane)) + '</span></div>';
+    } else {
+        h += '<div class="mr-assign-main">Team ' + window.escHtml(first.teamNo)
+            + ' · 레인 <span class="mr-lane">' + window.escHtml(window.myRoomLaneText(first.lane)) + '</span>'
+            + ' <small style="font-size:12px; color:#868e96; font-weight:bold;">(' + first.game + 'G 기준)</small></div>'
+            + '<div class="mr-assign-per">'
+            + assignments.map(a => '<span class="mr-assign-chip">' + a.game + 'G · Team '
+                + window.escHtml(a.teamNo) + ' · ' + window.escHtml(window.myRoomLaneText(a.lane)) + '</span>').join('')
+            + '</div>';
+    }
+    h += '</div>';
+    return h;
+};
+
+window.myRoomScoreHtml = function(name, assignments) {
+    if (!assignments || assignments.length === 0) return '';
+    const gCount = (typeof settings === 'object' && settings && settings.gameCount)
+        ? (parseInt(settings.gameCount) || 4) : 4;
+    const byGame = {};
+    assignments.forEach(a => { byGame[a.game] = a; });
+    const canEdit = window.myRoomCanEdit(name);
+
+    let h = '<div class="mr-score-box" id="myRoomScoreBox" data-name="' + window.escHtml(name) + '">'
+        + '<div class="mr-score-head"><span class="mr-score-title">🎳 오늘 점수 (1G~' + gCount + 'G)</span>'
+        + '<span class="mr-score-hint">0~300점</span></div>';
+
+    if (canEdit) {
+        for (let g = 1; g <= gCount; g++) {
+            const a = byGame[g];
+            if (!a) {
+                h += '<div class="mr-score-row"><span class="mr-score-label">' + g + 'G <small>아직 배정 전</small></span>'
+                    + '<span class="mr-score-ro mr-empty">-</span></div>';
+                continue;
+            }
+            const val = a.score > 0 ? a.score : '';
+            h += '<div class="mr-score-row">'
+                + '<span class="mr-score-label">' + g + 'G <small>Team ' + window.escHtml(a.teamNo)
+                + ' · ' + window.escHtml(window.myRoomLaneText(a.lane)) + '</small></span>'
+                + '<input type="number" inputmode="numeric" min="0" max="300" maxlength="3" placeholder="0" class="mr-score-input"'
+                + ' data-game="' + g + '" data-team="' + window.escHtml(a.teamNo) + '" data-member="' + window.escHtml(name) + '"'
+                + ' aria-label="' + window.escHtml(name) + ' ' + g + 'G 점수" value="' + val + '"'
+                + ' onfocus="window.isScoreEditing=true; if(this.value==\'0\') this.value=\'\';"'
+                + ' onblur="window.onMyRoomScoreBlur(this, event)"'
+                + ' oninput="if(this.value.length > 3) this.value = this.value.slice(0, 3); if(parseInt(this.value) > 300) this.value = 300;">'
+                + '</div>';
+        }
+        h += '<div class="mr-save-msg" id="myRoomSaveMsg"></div>'
+            + '<button type="button" class="universal-btn mr-save-btn" id="myRoomSaveBtn" style="background:#0ca678; margin:0;" onclick="window.saveMyRoomScores()">💾 점수 저장</button>'
+            + '<div class="mr-score-note">입력칸을 벗어나거나 저장 버튼을 누르면 <b>순위 · 기록</b>에 바로 반영됩니다.</div>';
+    } else {
+        for (let g = 1; g <= gCount; g++) {
+            const a = byGame[g];
+            if (!a) {
+                h += '<div class="mr-score-row"><span class="mr-score-label">' + g + 'G <small>아직 배정 전</small></span>'
+                    + '<span class="mr-score-ro mr-empty">-</span></div>';
+                continue;
+            }
+            h += '<div class="mr-score-row"><span class="mr-score-label">' + g + 'G <small>Team '
+                + window.escHtml(a.teamNo) + ' · ' + window.escHtml(window.myRoomLaneText(a.lane)) + '</small></span>'
+                + '<span class="mr-score-ro mr-score-val' + (a.score > 0 ? '' : ' mr-empty') + '" data-game="' + g + '">'
+                + (a.score > 0 ? a.score + '점' : '미입력') + '</span></div>';
+        }
+        h += '<div class="mr-lock-hint" id="myRoomLockHint">🔒 점수 입력·수정은 본인 또는 관리자만 할 수 있습니다.</div>';
+    }
+    h += '</div>';
+    return h;
+};
+
+// 개인 방 점수칸에서 손을 뗄 때: 0~300 검증 → 4.입력과 같은 경로에 .set() 저장
+window.myRoomBlurRejectedAt = 0;
+window.onMyRoomScoreBlur = function(el, ev) {
+    window.isScoreEditing = false;
+    if (!el || el.readOnly || el.disabled) return;
+    const gameNo = parseInt(el.dataset.game) || 1;
+    const member = el.dataset.member || '';
+    if (!window.myRoomCanEdit(member)) {
+        alert('🔒 본인 또는 관리자만 점수를 입력할 수 있습니다.');
+        return;
+    }
+    const res = window.parseBowlScore(el.value);
+    if (!res.ok) {
+        window.myRoomBlurRejectedAt = Date.now();
+        alert('⚠️ ' + member + '님 ' + gameNo + 'G 점수: ' + res.error);
+        const entry = window.getScoreEntry(gameNo, el.dataset.team, member);
+        el.value = (entry && parseInt(entry.member.score) > 0) ? entry.member.score : '';
+        return;
+    }
+    // 정상 저장이 확인되면 앞선 거부 쿨다운은 해제(바로 다음 저장 버튼 클릭이 묻히지 않게)
+    window.myRoomBlurRejectedAt = 0;
+    el.value = res.value > 0 ? res.value : '';
+    const ok = window.syncScoreDirect(gameNo, el.dataset.team, member, res.value, el);
+    if (ok) {
+        const msg = document.getElementById('myRoomSaveMsg');
+        if (msg) msg.innerText = '✅ ' + gameNo + 'G ' + (res.value > 0 ? res.value + '점 저장됨' : '점수 지움(0점)');
+    }
+    // 입력 중이라 미뤄둔 실시간 전환(팀·레인 배정)이 있으면 포커스가 빠진 뒤 반영한다
+    if (window.__myRoomPendingRefresh) {
+        window.__myRoomPendingRefresh = false;
+        setTimeout(function() {
+            if (typeof window.refreshMyRoomLive === 'function') window.refreshMyRoomLive();
+        }, 0);
+    }
+};
+
+// 개인 방 💾 점수 저장 버튼: 모든 게임 점수 검증 후 회원별 경로에 .set() 저장
+window.saveMyRoomScores = function() {
+    const box = document.getElementById('myRoomScoreBox');
+    if (!box) return false;
+    const inputs = Array.from(box.querySelectorAll('.mr-score-input'));
+    const editable = inputs.filter(el => !el.readOnly && !el.disabled);
+    if (editable.length === 0) {
+        alert('저장할 수 있는 점수 입력칸이 없습니다.');
+        return false;
+    }
+    const name = editable[0].dataset.member || '';
+    if (!window.myRoomCanEdit(name)) {
+        alert('🔒 본인 또는 관리자만 점수를 입력할 수 있습니다.');
+        return false;
+    }
+    // 방금 blur에서 0~300 검증에 걸려 값을 되돌렸다면(저장 버튼 클릭 직전) 경고를 한 번만 보여준다
+    if (window.myRoomBlurRejectedAt && (Date.now() - window.myRoomBlurRejectedAt) < 800) {
+        window.myRoomBlurRejectedAt = 0;
+        return false;
+    }
+    window.myRoomBlurRejectedAt = 0;
+    const parsed = [];
+    for (const el of editable) {
+        const gameNo = parseInt(el.dataset.game) || 1;
+        const res = window.parseBowlScore(el.value);
+        if (!res.ok) {
+            alert('⚠️ ' + name + '님 ' + gameNo + 'G 점수: ' + res.error);
+            el.focus();
+            return false;
+        }
+        parsed.push({ el: el, gameNo: gameNo, value: res.value });
+    }
+    window.isScoreEditing = false;
+    let count = 0;
+    parsed.forEach(p => {
+        const el = p.el;
+        const entry = window.getScoreEntry(p.gameNo, el.dataset.team, name);
+        if (!entry) return;
+        entry.member.score = p.value;
+        el.value = p.value > 0 ? p.value : '';
+        count++;
+        if (db) {
+            // 4.입력 탭과 완전히 같은 Firebase 경로에 .set() 저장
+            db.ref('bowling_v14/gameTeams/' + p.gameNo + '/' + entry.teamIdx + '/members/' + entry.memIdx + '/score')
+                .set(p.value)
+                .catch(err => alert('❌ 점수 저장 실패: ' + err.message));
+        }
+    });
+    if (count === 0) return false;
+    window.lastScoreSavedAt = Date.now();
+    const msg = document.getElementById('myRoomSaveMsg');
+    if (msg) msg.innerText = '✅ 저장 완료 — ' + count + '건 (순위 · 기록 반영)';
+    if (typeof window.updateUI === 'function') window.updateUI();
+    alert('✅ ' + name + '님 점수 ' + count + '건이 저장되었습니다.');
+    return true;
+};
+
+// 개인 방 배정·점수 영역의 '구조 서명' (게임 수 · 편집 권한 · 게임별 팀/레인/위치)
+//   → 값이 바뀌면(배정 전 → 게임 시작 배정 등) 방 안 내용을 다시 그려 즉시 전환한다.
+window.myRoomStructSig = function(name, assignments) {
+    const gCount = (typeof settings === 'object' && settings && settings.gameCount)
+        ? (parseInt(settings.gameCount) || 4) : 4;
+    const canEdit = window.myRoomCanEdit(name) ? '1' : '0';
+    const parts = (assignments || []).map(a => a.game + ':' + a.teamNo + ':' + a.lane + ':' + a.teamIdx + ':' + a.memIdx);
+    return canEdit + '|' + gCount + '|' + parts.join(',');
+};
+window.myRoomLiveHtml = function(name, assignments) {
+    return window.myRoomAssignHtml(name, assignments)
+        + window.myRoomScoreHtml(name, assignments)
+        + '<div id="myRoomTeamWrap">' + window.myRoomTeamStatusHtml(name, assignments) + '</div>';
+};
+
+/* ── ✨ V19.0 내 방: 👥 우리 팀 점수 현황 (Team N) — 같은 팀원 1G~4G 점수와 합계(핸디 포함) 읽기 전용 ── */
+window.myRoomTeamStatusHtml = function(name, assignments) {
+    if (!assignments || assignments.length === 0) return '';
+    const gCount = (typeof settings === 'object' && settings && settings.gameCount)
+        ? (parseInt(settings.gameCount) || 4) : 4;
+    const myTeamByGame = {};
+    assignments.forEach(a => { myTeamByGame[a.game] = a.teamNo; });
+    const primaryGame = assignments[0].game;
+    const primaryTeamNo = assignments[0].teamNo;
+
+    const isGhostMember = (m) => !!m && (!!m.isGhost || String(m.name || '').includes('고스트'));
+    const findTeam = (g, tNo) => {
+        const teams = (gameTeams && gameTeams[g]) ? gameTeams[g] : [];
+        return teams.find(t => t && String(t.teamNo) === String(tNo)) || null;
+    };
+    const primaryTeam = findTeam(primaryGame, primaryTeamNo);
+    const roster = (primaryTeam && Array.isArray(primaryTeam.members)) ? primaryTeam.members : [];
+
+    // 게임별 공개 상태: 공개 전에는 순위 배지 대신 진행률 안내, 공개 후에는 🏆 우리 팀 현재 N위 / M팀 배지
+    let statusHtml = '';
+    for (let g = 1; g <= gCount; g++) {
+        const tNo = (myTeamByGame[g] !== undefined) ? myTeamByGame[g] : null;
+        if (tNo === null) continue;
+        const revealed = (typeof window.isGameRevealed === 'function') ? window.isGameRevealed(g) : false;
+        if (revealed) {
+            const rank = (typeof window.computeGameTeamRank === 'function') ? window.computeGameTeamRank(g) : [];
+            const myIdx = rank.findIndex(r => String(r.teamNo) === String(tNo));
+            if (myIdx >= 0) {
+                statusHtml += '<div class="mr-team-rank-badge" data-game="' + g + '">'
+                    + '<span class="mr-badge-game">' + g + 'G</span>'
+                    + '🏆 우리 팀 현재 ' + (myIdx + 1) + '위 / ' + rank.length + '팀 (총점 ' + rank[myIdx].total + '점)</div>';
+            }
+        } else {
+            const prog = (typeof window.getGameScoreProgress === 'function') ? window.getGameScoreProgress(g) : { scored: 0, total: 0 };
+            statusHtml += '<div class="mr-team-lock" data-game="' + g + '">'
+                + '⏳ ' + g + 'G: ' + prog.scored + '/' + prog.total + '명 입력 완료 — 전원 입력 후 순위가 공개됩니다</div>';
+        }
+    }
+
+    // 팀원별 1G~NG 점수 + 합계(핸디 포함)
+    const cellOf = (rosterMember, ghostOrdinal, g) => {
+        const tNo = (myTeamByGame[g] !== undefined) ? myTeamByGame[g] : primaryTeamNo;
+        const team = findTeam(g, tNo);
+        if (!team || !Array.isArray(team.members)) return null;
+        if (isGhostMember(rosterMember)) {
+            const ghosts = team.members.filter(isGhostMember);
+            return ghosts[ghostOrdinal] || null;
+        }
+        return team.members.find(m => m && !isGhostMember(m) && String(m.name || '').trim() === String(rosterMember.name || '').trim()) || null;
+    };
+
+    let ghostSeen = 0;
+    const rowsHtml = roster.map(rm => {
+        const isGhost = isGhostMember(rm);
+        const ghostOrd = isGhost ? ghostSeen++ : -1;
+        const isMe = (!isGhost && String(rm.name || '').trim() === String(name || '').trim());
+        let total = 0;
+        let cells = '';
+        for (let g = 1; g <= gCount; g++) {
+            const m = cellOf(rm, ghostOrd, g);
+            if (!m) { cells += '<td class="mr-team-empty">-</td>'; continue; }
+            const sc = parseInt(m.score) || 0;
+            const h = (typeof window.getMemberHandy === 'function') ? window.getMemberHandy(m) : 0;
+            // 실제 회원: 친 게임(score>0)만 점수+핸디 합산 / 👻고스트: 자동 배점(H) 합산
+            if (isGhost) total += h;
+            else if (sc > 0) total += sc + h;
+            cells += '<td class="' + (sc > 0 ? 'mr-team-score' : 'mr-team-empty') + '">' + (sc > 0 ? sc : (isGhost ? '👻' : '-')) + '</td>';
+        }
+        const label = isGhost
+            ? '👻고스트'
+            : window.escHtml(rm.name) + (isMe ? ' <small style="color:#1971c2;">(나)</small>' : '');
+        return '<tr class="' + (isMe ? 'is-me' : '') + '"><td style="white-space:nowrap; text-align:left; padding-left:6px;' + (isGhost ? ' color:#e74c3c;' : '') + '">'
+            + label + '</td>' + cells + '<td class="mr-team-total">' + total + '</td></tr>';
+    }).join('');
+
+    let headCells = '';
+    for (let g = 1; g <= gCount; g++) headCells += '<th>' + g + 'G</th>';
+
+    return '<div class="mr-team-box" id="myRoomTeamStatus">'
+        + '<div class="mr-team-head"><span class="mr-team-title">👥 우리 팀 점수 현황 (Team ' + window.escHtml(primaryTeamNo) + ')</span>'
+        + '<span class="mr-team-ro">읽기 전용</span></div>'
+        + (statusHtml ? '<div class="mr-team-ranks" id="myRoomTeamRanks">' + statusHtml + '</div>' : '')
+        + '<div style="overflow-x:auto;"><table class="stats-table mr-team-table" id="myRoomTeamTable">'
+        + '<thead><tr><th>팀원</th>' + headCells + '<th>합계<br><small>핸디 포함</small></th></tr></thead>'
+        + '<tbody>' + rowsHtml + '</tbody></table></div>'
+        + '<div class="mr-team-note">※ 점수와 합계(핸디 포함)는 같은 팀원이 저장하면 바로 반영됩니다. (읽기 전용)</div>'
+        + '</div>';
+};
+
+// ✨ V19.1 내 방 화면 패널(#myRoomPanel)이 열려 있을 때: 배정(게임 시작) 변경과 다른 화면(4.입력 등) 점수를 방 안에 실시간 반영
+window.refreshMyRoomLive = function() {
+    const panel = document.getElementById('myRoomPanel');
+    const area = document.getElementById('myRoomLiveArea');
+    if (!panel || !area || !panel.classList.contains('active')) return;
+    const name = area.getAttribute('data-name') || '';
+    if (!name) return;
+    const assignments = window.getMyRoomAssignments(name);
+    const sig = window.myRoomStructSig(name, assignments);
+    const prevSig = area.getAttribute('data-sig') || '';
+
+    // 구조 변경: 배정 전 → 게임 시작(배정) 시 방 화면을 닫았다 열지 않아도 즉시 팀·레인 + 입력칸으로 전환
+    if (sig !== prevSig) {
+        const active = document.activeElement;
+        const typing = !!(active && active.classList && active.classList.contains('mr-score-input') && area.contains(active));
+        if (typing) {
+            // 사용자가 점수를 타이핑 중이면 포커스를 끊지 않도록 재렌더를 미루고, blur 후 반영한다
+            window.__myRoomPendingRefresh = true;
+            return;
+        }
+        area.innerHTML = window.myRoomLiveHtml(name, assignments);
+        area.setAttribute('data-sig', sig);
+        window.__myRoomPendingRefresh = false;
+        return;
+    }
+
+    // 같은 구조: 점수 표시만 실시간 갱신 (포커스 있는 입력칸은 건드리지 않아 타이핑 보호)
+    const box = document.getElementById('myRoomScoreBox');
+    if (!box) return;
+    const byGame = {};
+    assignments.forEach(a => { byGame[a.game] = a; });
+    box.querySelectorAll('.mr-score-input').forEach(inp => {
+        if (document.activeElement === inp) return;
+        const g = parseInt(inp.dataset.game) || 1;
+        const a = byGame[g];
+        const v = (a && a.score > 0) ? String(a.score) : '';
+        if (inp.value !== v) inp.value = v;
+    });
+    box.querySelectorAll('.mr-score-val[data-game]').forEach(sp => {
+        const g = parseInt(sp.dataset.game) || 1;
+        const a = byGame[g];
+        if (!a) return;
+        sp.textContent = a.score > 0 ? (a.score + '점') : '미입력';
+        if (a.score > 0) sp.classList.remove('mr-empty'); else sp.classList.add('mr-empty');
+    });
+
+    // ✨ V19.0 우리 팀 점수 현황도 실시간 갱신 (읽기 전용 영역이라 입력 중에도 안전)
+    const teamWrap = document.getElementById('myRoomTeamWrap');
+    if (teamWrap) {
+        const teamHtml = window.myRoomTeamStatusHtml(name, assignments);
+        if (teamHtml) teamWrap.innerHTML = teamHtml;
+    }
+};
+
 window.openMyBowling = function(name) {
     name = String(name || '').trim();
     if (!name) return;
     if (name.includes('고스트')) return;
+    window.__myRoomPendingRefresh = false;
+
+    // ✨ V19.1: 현재 보고 있던 화면을 기억해 두었다가 '← 돌아가기' 때 그 화면으로 돌아간다
+    const curActive = document.querySelector('.panel.active');
+    if (curActive && curActive.id && curActive.id !== 'myRoomPanel') {
+        window.myRoomReturnPanel = curActive.id;
+    } else if (!window.myRoomReturnPanel) {
+        window.myRoomReturnPanel = 'attendPanel';
+    }
 
     const m = (members || []).find(x => x.name === name) || {};
     const d = window.getMemberCardData(name);
@@ -4418,61 +6456,37 @@ window.openMyBowling = function(name) {
     const gender = m.gender || '-';
     const isMe = (name === window.currentUserName());
 
-    const avgCell = d.games > 0 ? d.weightedAvg : '-';
-
-    const statCell = (k, v, color, unit) =>
-        '<div class="mb-cell"><div class="mb-k">' + k + '</div>'
-        + '<div class="mb-v" style="color:' + (color || '#212529') + ';">' + v
-        + (unit ? '<small>' + unit + '</small>' : '') + '</div></div>';
-
-    let html = '<div class="mb-hero">'
+    // ✨ V19.1 내 방 ① 회원 헤더 (이름·성별·핸디·등급) — 개인 통계/최근 기록 표는 두지 않는다
+    const headerHtml = '<div class="mb-hero myroom-hero">'
         + '<div class="mb-avatar">' + window.escHtml(name.slice(0, 1)) + '</div>'
         + '<div style="flex:1; min-width:0;">'
-        + '<div style="font-size:19px; font-weight:900; color:#212529; line-height:1.2;">' + window.escHtml(name)
+        + '<div class="myroom-name" style="font-size:19px; font-weight:900; color:#212529; line-height:1.2;">' + window.escHtml(name)
         + (isMe ? ' <span style="font-size:12px; color:#1971c2;">(나)</span>' : '') + '</div>'
-        + '<div style="font-size:13px; color:#495057; margin-top:3px;">'
-        + gender + ' · 핸디 <b>' + handicap + '</b>' + (d.rankText ? ' · 오늘 <b>' + d.rankText + '</b>' : '')
+        + '<div class="myroom-meta" style="font-size:13px; color:#495057; margin-top:3px;">'
+        + window.escHtml(gender) + ' · 핸디 <b>' + handicap + '</b>' + (d.rankText ? ' · 오늘 <b>' + d.rankText + '</b>' : '')
         + '</div>'
         + '<div style="margin-top:7px;">'
         + '<span class="mb-tier" style="color:' + tier.color + '; background:' + tier.bg + ';">'
         + tier.icon + ' ' + (d.games > 0 ? tier.label : '기록 없음') + '</span>'
         + '</div></div></div>';
 
-    html += '<div class="mb-grid">'
-        + statCell('가중 에버', avgCell, '#1971c2')
-        + statCell('최고 게임', d.best || '-', '#e8590c')
-        + statCell('3게임 합계', d.bestSeries || '-', '#7048e8')
-        + statCell('출석', d.sessions, '#212529', '회')
-        + statCell('게임 수', d.games, '#212529', 'G')
-        + statCell('단순 평균', d.games > 0 ? d.simpleAvg : '-', '#868e96')
-        + '</div>';
+    const headerBox = document.getElementById('myRoomHeader');
+    if (headerBox) headerBox.innerHTML = headerHtml;
 
-    html += '<h4 style="margin:4px 0 8px 0; font-size:16px; color:#2c3e50; border-left:4px solid #4dabf7; padding-left:8px;">📈 최근 경기 기록</h4>';
-
-    if (d.recent.length > 0) {
-        html += '<div style="overflow-x:auto;"><table class="stats-table" style="min-width:300px;">'
-            + '<thead><tr><th>날짜</th><th>게임별 점수</th><th>AVG</th></tr></thead><tbody>'
-            + d.recent.map(r => {
-                const avg = Math.round(r.scs.reduce((a, b) => a + b, 0) / r.scs.length);
-                return '<tr>'
-                    + '<td style="white-space:nowrap; font-size:12.5px;">' + window.escHtml(r.date) + '</td>'
-                    + '<td style="text-align:left; padding-left:10px; font-weight:bold; color:#343a40;">' + r.scs.join(' · ') + '</td>'
-                    + '<td style="font-weight:900; color:' + (avg >= 200 ? '#e03131' : '#1971c2') + ';">' + avg + '</td>'
-                    + '</tr>';
-            }).join('')
-            + '</tbody></table></div>';
-        if (d.bestSeries > 0) {
-            html += '<div style="font-size:12px; color:#868e96; margin-top:6px; text-align:right;">'
-                + '최고 3게임 합계 ' + d.bestSeries + '점 (' + d.bestSeriesDate + ')</div>';
-        }
-    } else {
-        html += '<div class="mb-hint">📭 아직 저장된 경기 기록이 없습니다.<br>'
-            + '점수를 입력하고 <b>최종 저장</b>을 하면<br>이 카드에 자동으로 쌓입니다.</div>';
+    // ✨ V19.1 내 방 ② 오늘 배정 ③ 오늘 점수 입력 ④ 우리 팀 점수 현황만 #myRoomLiveArea 에 그린다
+    //   → 게임 시작(배정) 시 refreshMyRoomLive 가 방을 연 채로 바로 전환
+    const area = document.getElementById('myRoomLiveArea');
+    if (area) {
+        const roomAssign = window.getMyRoomAssignments(name);
+        area.setAttribute('data-name', name);
+        area.setAttribute('data-sig', window.myRoomStructSig(name, roomAssign));
+        area.innerHTML = window.myRoomLiveHtml(name, roomAssign);
     }
 
-    document.getElementById('modalTitle').innerHTML = '🎳 마이볼링 · ' + window.escHtml(name);
-    document.getElementById('modalContent').innerHTML = html;
-    document.getElementById('modalOverlay').style.display = 'flex';
+    // 모달 팝업 대신 전용 화면 패널로 이동
+    window.showPanel('myRoomPanel');
+    const ca = document.querySelector('.content-area');
+    if (ca) ca.scrollTop = 0;
 };
 
 /* 이름을 누르면 개인 카드가 열리도록 (모든 화면 공통) */
