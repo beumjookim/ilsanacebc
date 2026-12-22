@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V19.10 (DB 비밀번호 로그인)</title>
+<title>Ace Bowling V19.13 (DB 비밀번호 로그인)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -216,6 +216,9 @@
         
         .login-card { background: white; padding: 30px; border-radius: 15px; width: 80%; max-width: 350px; text-align: center; color: #333; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
         .login-input { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        /* ✨ V19.13: 로그인 이름 입력칸 — 한글 입력 우선(레거시 IE/구형 브라우저 ime-mode 지원, 최신 브라우저는 OS 키보드가 우선) */
+        #globalId { ime-mode: active; }
+        .login-help { margin: -8px 0 14px 0; font-size: 0.82rem; color: #666; line-height: 1.4; word-break: keep-all; }
         
         /* 컨트롤 메뉴 */
         /* 카지노 배정 버튼 (특정 위치의 버튼만 조절) */
@@ -694,6 +697,8 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
 }
 .mr-team-card.is-myteam {
     border: 2px solid #1971c2; background: #f4faff;
+    /* ✨ V19.13: 테두리 1px 굵어진 만큼 안쪽 여백을 1px 줄여(8→7) 모든 카드의 표 너비를 똑같이 맞춘다 */
+    padding: 7px;
     box-shadow: 0 2px 8px rgba(25,113,194,0.16);
 }
 .mr-team-card-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
@@ -707,8 +712,17 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
     overflow-x: auto; -webkit-overflow-scrolling: touch;
     max-width: 100%; min-width: 0;
 }
-table.mr-team-table { width: 100%; font-size: 0.78rem; margin-bottom: 2px; }
-table.mr-team-table th, table.mr-team-table td { padding: 4px 4px; white-space: nowrap; }
+/* ✨ V19.13: 칸 너비·세로 경계선을 모든 팀 카드에서 1px도 흔들리지 않게 고정 (table-layout: fixed + <colgroup>) */
+table.mr-team-table {
+    width: 100%; font-size: 0.78rem; margin-bottom: 2px;
+    table-layout: fixed; border-collapse: collapse; box-sizing: border-box;
+    font-variant-numeric: tabular-nums; -webkit-font-variant-numeric: tabular-nums;
+}
+table.mr-team-table th, table.mr-team-table td {
+    padding: 4px 4px; white-space: nowrap; box-sizing: border-box;
+    line-height: 1.25; vertical-align: middle; text-align: center;
+    overflow: hidden; text-overflow: ellipsis;
+}
 table.mr-team-table th { font-size: 0.72rem; font-weight: 900; color: #1864ab; background: #eef6fd; }
 table.mr-team-table td.mr-team-name { text-align: left; padding-left: 6px; font-weight: 800; color: #212529; }
 table.mr-team-table th:first-child, table.mr-team-table td.mr-team-name { position: sticky; left: 0; z-index: 2; }
@@ -946,7 +960,8 @@ table.mr-game-table th, table.mr-game-table td { padding: 5px 4px; text-align: c
 table.mr-game-table th:first-child, table.mr-game-table td.mr-team-name { position: static; box-shadow: none; }
 table.mr-game-table td.mr-team-name { text-align: left; padding-left: 6px; }
 table.mr-game-table td.mr-team-wait { color: #adb5bd; font-weight: 800; }
-table.mr-game-table td.mr-team-sum-label small { white-space: normal; }
+/* ✨ V19.13: 합계 행 설명(small)은 줄바꿈하지 않아 카드마다 행 높이가 달라지지 않게 한다 */
+table.mr-game-table td.mr-team-sum-label small { white-space: nowrap; }
 
 .mr-total-box {
     border: 1px solid #dee2e6; border-radius: 12px; background: #fff;
@@ -968,13 +983,47 @@ table.mr-game-table td.mr-team-sum-label small { white-space: normal; }
     table.mr-game-table th { font-size: 0.68rem; }
 }
 
+/* ── ✨ V19.13 내 방 표 칸 너비 고정·정렬: 전체 합계 표(colgroup % 너비) 모바일 실측 보정 ── */
+table.mr-total-table { width: 100%; }
+table.mr-total-table th, table.mr-total-table td { padding: 4px 3px; }
+table.mr-total-table td.mr-team-name { padding-left: 5px; }
+table.mr-total-table tr.mr-team-sum-row td.mr-team-sum-label small { white-space: nowrap; }
+@media screen and (max-width: 480px) {
+    /* 4G(8칸): 글자 3자리 점수·'매치핸디' 헤더가 360/390px에서도 안 잘리게 실측 조정 */
+    table.mr-total-table { font-size: 0.70rem; }
+    table.mr-total-table th { font-size: 0.62rem; }
+    table.mr-total-table th, table.mr-total-table td { padding: 4px 2px; }
+    table.mr-total-table td.mr-team-name { padding-left: 4px; }
+    table.mr-total-table tr.mr-team-sum-row td.mr-team-sum-label { padding-left: 4px; }
+    table.mr-total-table tr.mr-team-sum-row td.mr-team-sum-label small { font-size: 9.5px; margin-left: 2px; }
+    table.mr-total-table tr.mr-team-sum-row td.mr-team-total { font-size: 0.80rem; }
+    /* 번개 6G 이상(10칸): 칸이 많아 한 단계 더 촘촘하게 */
+    table.mr-total-table.mr-total-many { font-size: 0.62rem; }
+    table.mr-total-table.mr-total-many th { font-size: 0.55rem; }   /* = 8.8px (기존 합계행 small 9.5px과 같은 수준) */
+    table.mr-total-table.mr-total-many th, table.mr-total-table.mr-total-many td { padding: 3px 1px; }
+    table.mr-total-table.mr-total-many td.mr-team-name { padding-left: 3px; }
+    table.mr-total-table.mr-total-many tr.mr-team-sum-row td.mr-team-sum-label { padding-left: 3px; }
+    table.mr-total-table.mr-total-many tr.mr-team-sum-row td.mr-team-sum-label small { font-size: 9px; margin-left: 2px; }
+    table.mr-total-table.mr-total-many tr.mr-team-sum-row td.mr-team-total { font-size: 0.72rem; }
+}
+@media screen and (max-width: 380px) {
+    table.mr-total-table { font-size: 0.68rem; }
+    table.mr-total-table th { font-size: 0.60rem; }
+    table.mr-total-table tr.mr-team-sum-row td.mr-team-total { font-size: 0.78rem; }
+    table.mr-total-table.mr-total-many { font-size: 0.60rem; }
+    table.mr-total-table.mr-total-many th { font-size: 0.54rem; }
+    table.mr-total-table.mr-total-many td.mr-team-name { padding-left: 2px; }
+    table.mr-total-table.mr-total-many tr.mr-team-sum-row td.mr-team-sum-label { padding-left: 2px; }
+    table.mr-total-table.mr-total-many tr.mr-team-sum-row td.mr-team-total { font-size: 0.70rem; }
+}
+
    </style>
 </head>
 <body>
 
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V19.10</p>
+        <p style="color:#eee; font-weight:bold;">V19.13</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -989,9 +1038,10 @@ table.mr-game-table td.mr-team-sum-label small { white-space: normal; }
     <div id="globalLoginScreen" style="display:none;">
         <div class="login-card">
             <h2 style="color:var(--primary); margin-bottom:20px;">🔐 회원 로그인</h2>
-            <input type="text" id="globalId" class="login-input" placeholder="이름">
-            <input type="password" id="globalPw" class="login-input" placeholder="비밀번호">
-            <button class="universal-btn" onclick="window.doGlobalLogin()" style="background:var(--accent);">로그인</button>
+            <p class="login-help">이름(한글)과 비밀번호를 입력해 주세요.</p>
+            <input type="text" id="globalId" class="login-input" placeholder="이름" lang="ko" style="ime-mode:active;" autocomplete="name" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="next" aria-label="이름" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('globalPw').focus();}">
+            <input type="password" id="globalPw" class="login-input" placeholder="비밀번호" lang="ko" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="비밀번호" onkeydown="if(event.key==='Enter'){event.preventDefault();window.doGlobalLogin();}">
+            <button type="button" class="universal-btn" onclick="window.doGlobalLogin()" style="background:var(--accent);">로그인</button>
         </div>
     </div>
 
@@ -1003,7 +1053,7 @@ table.mr-game-table td.mr-team-sum-label small { white-space: normal; }
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.10</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.13</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -1058,7 +1108,8 @@ table.mr-game-table td.mr-team-sum-label small { white-space: normal; }
                         <option value="regular">⚖️ 정기모임 (4G)</option>
                         <option value="lightning">⚡ 번개모임 (6G)</option>
                     </select>
-                    <button class="universal-btn" style="background:var(--accent); margin-bottom:0;" onclick="window.createEvent()">모임 일정 등록</button>
+                    <!-- ✨ V19.11: id 추가(등록 중... 피드백용) · type=button(폼 전송 방지) -->
+                    <button type="button" id="eventCreateBtn" class="universal-btn" style="background:var(--accent); margin-bottom:0;" onclick="window.createEvent()">모임 일정 등록</button>
                 </div>
 
                 <!-- ✨ V19.3(#5462): 제목·모임 목록은 관리자(정모장·번개장 포함)에게만 표시 (일반 회원은 퀵버튼 '오늘 정모 참석'으로 참석) -->
@@ -1930,14 +1981,11 @@ window.runAssignment = function() {
         });
 
         const maxFinalAvg = Math.max(...bestFinalTeams.map(t => t.totalAvg));
-        const femaleCounts = bestFinalTeams.map(t => t.members.filter(m => !m.isGhost && m.isFemale).length);
-        const minFemale = Math.min(...femaleCounts);
-
+        // ✨ V19.12: 여성 보너스((여성 수 - 최소 여성 수) × 12) 이중 가산 제거
+        //   - 여성 회원은 이미 개인 핸디(mInfo.handicap)로 보정되므로, 매치핸디는 '카지노 배정'과 동일하게
+        //     순수 팀 에버 합 차이만 적용합니다. (남녀 균등 배정 로직 genderScore/isFemale 은 그대로 유지)
         bestFinalTeams.forEach(t => {
-            const fCount = t.members.filter(m => !m.isGhost && m.isFemale).length;
-            const baseHandy = Math.max(0, Math.round(maxFinalAvg - t.totalAvg));
-            const femaleBonus = (fCount - minFemale) * 12; 
-            t.matchHandy = baseHandy + femaleBonus;
+            t.matchHandy = Math.max(0, Math.round(maxFinalAvg - t.totalAvg));
         });
 
         // ✨ V19.10: 1G 일반 배정 1회로 전 게임(1G~NG) 같은 팀 자동 생성
@@ -2340,7 +2388,12 @@ window.renderRoleMenus = function() {
     const evSecEl = document.getElementById('adminEventSection');
     if (evSecEl) evSecEl.style.display = isMgr ? 'block' : 'none';
     const evCreateEl = document.getElementById('adminEventCreate');
-    if (evCreateEl) evCreateEl.style.display = isMgr ? 'block' : 'none';
+    if (evCreateEl) {
+        // ✨ V19.11: 일정 등록 칸이 숨김→표시로 바뀌는 순간, 날짜가 비어 있으면 오늘(KST) 날짜를 기본으로 채운다
+        const evWasHidden = evCreateEl.style.display === 'none';
+        evCreateEl.style.display = isMgr ? 'block' : 'none';
+        if (isMgr && evWasHidden && typeof window.fillDefaultEventDate === 'function') window.fillDefaultEventDate();
+    }
     const top = document.getElementById('mainTabMenu');
     const bot = document.getElementById('bottomNav');
     if (!top || !bot) return;
@@ -2483,7 +2536,12 @@ window.updateUI = function() {
     // ✨ V19.3(#5462): 참석 화면의 [새 모임 일정 등록]과 [예정된 모임 및 참석 신청] 목록은
     //   관리자(isAdmin·정모장·번개장 = isManagerUser())에게만 보입니다.
     const isMgrForEvents = (typeof window.isManagerUser === 'function') ? window.isManagerUser() : hasPower;
-    if(eventCreateBox) eventCreateBox.style.display = isMgrForEvents ? 'block' : 'none';
+    if(eventCreateBox) {
+        // ✨ V19.11: 일정 등록 칸이 보이게 될 때 날짜가 비어 있으면 오늘(KST) 날짜를 기본값으로 채운다 (사용자가 직접 바꿀 수 있음)
+        const evBoxWasHidden = eventCreateBox.style.display === 'none';
+        eventCreateBox.style.display = isMgrForEvents ? 'block' : 'none';
+        if (isMgrForEvents && evBoxWasHidden && typeof window.fillDefaultEventDate === 'function') window.fillDefaultEventDate();
+    }
     if(eventSection) eventSection.style.display = isMgrForEvents ? 'block' : 'none';
     if(eventSelectBox) eventSelectBox.style.display = hasPower ? 'block' : 'none';
     if(memAdminBox) memAdminBox.style.display = hasPower ? 'block' : 'none';
@@ -2533,25 +2591,85 @@ window.updateUI = function() {
     }
 };
 
-window.createEvent = function() {
-    const date = document.getElementById('eventDate').value;
-    const exactTime = document.getElementById('eventExactTime').value; 
-    const mode = document.getElementById('eventMode').value;
-    
-    if(!date || !exactTime) return alert("날짜와 시간을 모두 확인해 주세요!");
+/* ── ✨ V19.11: 한국 시간(KST = UTC+9) 기준 오늘 날짜 YYYY-MM-DD ───────────────
+   - UTC(toISOString) 기준으로 계산하면 한국 새벽 0~9시에 날짜가 하루 밀려서,
+     오늘 등록한 모임 일정이 목록에서 사라지거나 지난 일정이 남는 문제가 있었습니다. */
+window.kstTodayStr = function() {
+    const now = new Date();
+    const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000); // UTC+9 고정 (한국은 서머타임 없음)
+    return kst.getUTCFullYear() + '-' + String(kst.getUTCMonth() + 1).padStart(2, '0') + '-' + String(kst.getUTCDate()).padStart(2, '0');
+};
 
-    const combinedTime = exactTime; 
-    const id = `${date}_${exactTime.replace(':', '')}`; 
-    
-    db.ref('bowling_v14/events/' + id).set({ 
-        id, 
-        date, 
-        time: combinedTime, 
-        mode, 
-        attendees: [] 
-    }).then(() => {
-        alert("✅ 모임 공지 완료!");
-    });
+// ✨ V19.11: 일정 등록 칸의 날짜가 비어 있으면 오늘(KST) 날짜를 기본값으로 채워 둔다.
+//   - 이미 날짜가 들어 있으면 건드리지 않고, 사용자가 언제든 직접 바꿀 수 있습니다.
+window.fillDefaultEventDate = function() {
+    const el = document.getElementById('eventDate');
+    if (!el) return;
+    if (!el.value) el.value = window.kstTodayStr();
+};
+
+/* ── ✨ V19.11: 모임 일정 등록 — 원인 안내·오류 처리 보강 ─────────────────────
+   - 예전(V19.10)에는 저장 실패(.set() 거부, 예: PERMISSION_DENIED)에 .catch 가 없어
+     아무 안내 없이 조용히 멈췄습니다. (버튼을 눌러도 '반응 없음')
+   - 그 밖에 화면 요소 누락·예외가 나도 alert 로 원인을 알려 주고,
+     저장 중에는 버튼을 '⏳ 등록 중...'으로 바꿔 잠가 두 번 눌림을 막습니다. */
+window.createEvent = function() {
+    try {
+        const dateEl = document.getElementById('eventDate');
+        const timeEl = document.getElementById('eventExactTime');
+        const modeEl = document.getElementById('eventMode');
+        if (!dateEl || !timeEl || !modeEl) {
+            return alert("❌ 등록 오류: 일정 등록 화면을 찾을 수 없습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.");
+        }
+
+        const date = String(dateEl.value || '').trim();
+        const exactTime = String(timeEl.value || '').trim();
+        const mode = String(modeEl.value || 'regular').trim() || 'regular';
+
+        if (!date) return alert("📅 모임 날짜를 선택해 주세요!");
+        if (!exactTime) return alert("🕑 모임 시작 시간을 선택해 주세요!");
+        if (typeof db === 'undefined' || !db) {
+            return alert("❌ 등록 오류: 데이터베이스 연결이 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.");
+        }
+
+        const combinedTime = exactTime;
+        const id = `${date}_${exactTime.replace(':', '')}`;
+
+        const btn = document.getElementById('eventCreateBtn');
+        const btnLabel = btn ? (btn.innerText || '모임 일정 등록') : '모임 일정 등록';
+        const setBtnBusy = (busy) => {
+            if (!btn) return;
+            btn.disabled = !!busy;
+            btn.innerText = busy ? '⏳ 등록 중...' : btnLabel;
+        };
+        setBtnBusy(true);
+
+        db.ref('bowling_v14/events/' + id).set({
+            id,
+            date,
+            time: combinedTime,
+            mode,
+            attendees: []
+        }).then(() => {
+            setBtnBusy(false);
+            // ✨ 즉시 목록 갱신 (서버의 실시간 반영을 기다리지 않고 바로 표시)
+            if (!events) events = {};
+            events[id] = { id, date, time: combinedTime, mode, attendees: [] };
+            if (typeof window.renderEventList === 'function') window.renderEventList();
+            alert("✅ 모임 공지 완료!");
+        }).catch((err) => {
+            setBtnBusy(false);
+            const code = (err && err.code) ? String(err.code) : '';
+            const msg = (err && err.message) ? String(err.message) : String(err || '');
+            if (code === 'PERMISSION_DENIED' || /permission._?denied/i.test(msg)) {
+                alert("❌ 모임 공지 등록 실패: 로그인이 풀렸거나 Firebase 인증(6자리 비밀번호)이 필요합니다. 로그아웃 후 다시 로그인해 주세요.");
+            } else {
+                alert("❌ 모임 공지 등록 실패: " + (msg || code || '알 수 없는 오류'));
+            }
+        });
+    } catch (e) {
+        alert("❌ 등록 오류: " + (e && e.message ? e.message : e));
+    }
 };
 
 const formatTime = (t) => {
@@ -2613,6 +2731,7 @@ window.initEventTimePicker = function(initial) {
 };
 
 window.initEventTimePicker('20:00');
+window.fillDefaultEventDate(); // ✨ V19.11: 날짜칸이 비어 있으면 오늘(KST) 날짜를 기본으로 채워 둔다
 
 // [번개장 선택] 참석자 명단이 쭉 뜨고, 클릭하면 바로 번개장으로 지정됩니다.
 window.renderBungaeJangSelect = function() {
@@ -2665,7 +2784,8 @@ window.renderEventList = function() {
     const area = document.getElementById('eventListArea');
     if(!area) return;
 
-    const now = new Date().toISOString().split('T')[0];
+    // ✨ V19.11: UTC(toISOString) 대신 한국 시간(KST) 기준 오늘 날짜로 비교 — 새벽 시간대에도 오늘 일정이 그대로 보인다
+    const now = (typeof window.kstTodayStr === 'function') ? window.kstTodayStr() : new Date().toISOString().split('T')[0];
     let html = '';
 
     const myName = (loggedInUser || "").trim();
@@ -6581,7 +6701,7 @@ window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
             if (isGhostMember(m)) {
                 const gv = handyOf(m);
                 return '<tr class="mr-team-ghost-row" data-member="👻고스트">'
-                    + '<td class="mr-team-name">👻고스트</td>'
+                    + '<td class="mr-team-name" title="👻고스트">👻고스트</td>'
                     + '<td class="mr-team-ghost-cell">👻</td>'
                     + '<td class="mr-team-empty">-</td><td class="mr-team-empty">-</td>'
                     + '<td class="mr-team-total">' + gv + '</td></tr>';
@@ -6593,17 +6713,18 @@ window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
             const label = window.escHtml(nm)
                 + (hv > 0 ? '<span class="mr-handy">(' + hv + ')</span>' : '')
                 + (isMe ? ' <small style="color:#1971c2; font-weight:900;">(나)</small>' : '');
+            const plainLabel = nm + (hv > 0 ? '(' + hv + ')' : '') + (isMe ? ' (나)' : '');
             const scoreCell = sc > 0
                 ? '<td class="mr-team-score">' + sc + '</td>'
                 : '<td class="mr-team-wait mr-team-empty">대기</td>';
             return '<tr class="' + (isMe ? 'is-me' : '') + '" data-member="' + window.escHtml(nm) + '">'
-                + '<td class="mr-team-name">' + label + '</td>'
+                + '<td class="mr-team-name" title="' + window.escHtml(plainLabel) + '">' + label + '</td>'
                 + scoreCell
                 + '<td class="mr-team-empty">-</td><td class="mr-team-empty">-</td>'
                 + '<td class="mr-team-total">' + (sc + hv) + '</td></tr>';
         }).join('');
 
-        // 팀 합계 행: 매치핸디(여성 보너스 포함) · 고스트(자동 배점 m.avg, 없으면 -) · 총합계(computeGameTeamRank(g).total) 1회씩만
+        // 팀 합계 행: 매치핸디(팀 에버 합 차이) · 고스트(자동 배점 m.avg, 없으면 -) · 총합계(computeGameTeamRank(g).total) 1회씩만
         const sumRow = '<tr class="mr-team-sum-row" data-row="sum">'
             + '<td class="mr-team-sum-label" colspan="2">팀 합계 <small>원점 ' + raw + ' · 핸디 ' + hReal + '</small></td>'
             + '<td class="mr-team-match">' + mh + '</td>'
@@ -6624,6 +6745,8 @@ window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
             + ((revealed && rk) ? ' data-rank="' + rk.rank + '" data-total="' + total + '"' : '') + '>'
             + cardHead
             + '<div class="mr-team-scroll"><table class="stats-table mr-team-table mr-game-table" id="' + tid + '" data-team="' + window.escHtml(tNo) + '">'
+            // ✨ V19.13: 고정 칸 너비 <colgroup> (팀원 36 · 점수 15 · 매치핸디 18 · 고스트 15 · 총점 16 = 100%)
+            + '<colgroup><col style="width:36%"><col style="width:15%"><col style="width:18%"><col style="width:15%"><col style="width:16%"></colgroup>'
             + '<thead><tr><th>팀원</th><th>점수</th><th>매치핸디</th><th>고스트</th><th>총점</th></tr></thead>'
             + '<tbody>' + rowsHtml + sumRow + '</tbody></table></div></div>';
     }).join('');
@@ -6643,6 +6766,17 @@ window.myRoomTotalToggleText = function(open) {
     const n = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
     const isOpen = (typeof open === 'boolean') ? open : !!window.myRoomTotalOpen;
     return isOpen ? ('▲ 1~' + n + 'G 전체 합계 접기') : ('📊 1~' + n + 'G 전체 합계 보기');
+};
+
+// ✨ V19.13: 내 방 [전체 합계] 표 <colgroup> 고정 % 너비 (합 100%) — 4G(8칸)·번개 6G(10칸)을 360/390px에서 실측 조정
+//   4G: 팀원 28 · 1G~4G 각 8.25 · 매치핸디 15 · 고스트 11.5 · 총합계 12.5
+//   6G: 팀원 23.5 · 1G~6G 각 7.2 · 매치핸디 12.5 · 고스트 10.4 · 총합계 10.4
+window.mrTotalColPercents = function(gCount) {
+    const n = Math.max(1, parseInt(gCount, 10) || 4);
+    if (n <= 4) return { name: 28, g: +(33 / n).toFixed(3), mh: 15, ghost: 11.5, total: 12.5 };
+    if (n === 5) return { name: 25, g: 8, mh: 13.5, ghost: 10.5, total: 11 };
+    if (n === 6) return { name: 23.5, g: 7.2, mh: 12.5, ghost: 10.4, total: 10.4 };
+    return { name: 22, g: +(45 / n).toFixed(3), mh: 12.5, ghost: 10, total: 10.5 };
 };
 
 window.myRoomTotalBodyHtml = function(name, assignments) {
@@ -6692,6 +6826,19 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
 
     const gHead = [];
     for (let g = 1; g <= gCount; g++) gHead.push('<th>' + g + 'G</th>');
+
+    // ✨ V19.13: 전체 합계 표 고정 칸 너비(%) — 합이 정확히 100이 되도록 마지막 G 칸은 나머지로 계산
+    const colPct = window.mrTotalColPercents(gCount);
+    const gCols = [];
+    for (let g = 1; g <= gCount; g++) {
+        const w = (g === gCount)
+            ? +(100 - colPct.name - colPct.mh - colPct.ghost - colPct.total - colPct.g * (gCount - 1)).toFixed(3)
+            : colPct.g;
+        gCols.push('<col style="width:' + w + '%">');
+    }
+    const totalColgroupHtml = '<colgroup><col style="width:' + colPct.name + '%">' + gCols.join('')
+        + '<col style="width:' + colPct.mh + '%"><col style="width:' + colPct.ghost + '%"><col style="width:' + colPct.total + '%"></colgroup>';
+    const totalTableClass = 'stats-table mr-team-table mr-total-table' + (gCount > 4 ? ' mr-total-many' : '');
 
     // 2) 팀별 카드(내 팀 먼저) — 팀원 | 1G..NG | 매치핸디 | 고스트 | 총합계
     const cardsHtml = teamNos.map(tNo => {
@@ -6770,7 +6917,7 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
                 if (!m) return;
                 rowTotal += isGhost ? handyOf(m) : (scoreOf(m) + handyOf(m));
             });
-            let labelHtml, rowClass = '';
+            let labelHtml, rowClass = '', titleHandy = 0;
             if (isGhost) {
                 labelHtml = '👻고스트';
                 rowClass = 'mr-team-ghost-row';
@@ -6778,14 +6925,17 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
                 let rep = null;
                 for (let i = 0; i < teamGames.length && !rep; i++) rep = findMember(teamGames[i].team, entry);
                 const hVal = rep ? handyOf(rep) : 0;
+                titleHandy = hVal;
                 const isMe = entry.name === String(name || '').trim();
                 if (isMe) rowClass = 'is-me';
                 labelHtml = window.escHtml(entry.name)
                     + (hVal > 0 ? '<span class="mr-handy">(' + hVal + ')</span>' : '')
                     + (isMe ? ' <small style="color:#1971c2; font-weight:900;">(나)</small>' : '');
             }
+            const plainLabel = isGhost ? ('👻고스트' + (entry.ordinal ? ' ' + (entry.ordinal + 1) : ''))
+                : (entry.name + (titleHandy > 0 ? '(' + titleHandy + ')' : '') + (entry.name === String(name || '').trim() ? ' (나)' : ''));
             return '<tr class="' + rowClass + '" data-member="' + window.escHtml(isGhost ? '👻고스트' + (entry.ordinal ? ' ' + (entry.ordinal + 1) : '') : entry.name) + '">'
-                + '<td class="mr-team-name">' + labelHtml + '</td>'
+                + '<td class="mr-team-name" title="' + window.escHtml(plainLabel) + '">' + labelHtml + '</td>'
                 + cells.join('')
                 + '<td class="mr-team-empty">-</td>'
                 + '<td class="mr-team-empty">-</td>'
@@ -6816,7 +6966,8 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
             + '<div class="mr-team-card-head"><span class="mr-team-card-title">Team ' + window.escHtml(tNo) + '</span>'
             + (isMyTeam ? '<span class="mr-team-mine-badge">내 팀</span>' : '')
             + '</div>'
-            + '<div class="mr-team-scroll"><table class="stats-table mr-team-table mr-total-table" id="' + tid + '" data-team="' + window.escHtml(tNo) + '">'
+            + '<div class="mr-team-scroll"><table class="' + totalTableClass + '" id="' + tid + '" data-team="' + window.escHtml(tNo) + '" data-gcount="' + gCount + '">'
+            + totalColgroupHtml
             + '<thead><tr><th>팀원</th>' + gHead.join('') + '<th>매치핸디</th><th>고스트</th><th>총합계</th></tr></thead>'
             + '<tbody>' + rowsHtml + sumRow + '</tbody></table></div>'
             + '</div>';
