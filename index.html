@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V19.2 (순위·기록 3단계 · 내 방 화면 이동형)</title>
+<title>Ace Bowling V19.5 (DB 비밀번호 로그인)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -179,6 +179,11 @@
         /* 실시간 순위표: 휴대폰에서도 원점·핸디반영까지 한눈에 보이게 좌우 여백을 줄입니다 */
         table.stats-table.live-rank-table { font-size: 0.78rem; }
         table.stats-table.live-rank-table th, table.stats-table.live-rank-table td { padding: 5px 3px; }
+        /* ✨ V19.4: 오늘의 정모 결과 팀 순위·개인 순위 표 — 휴대폰(360px·390px)에서도 가로 스크롤 없이 한눈에 */
+        #currentTeamRankStatsTable th { white-space: nowrap; }
+        table.stats-table.indiv-rank-table { font-size: 0.78rem; }
+        table.stats-table.indiv-rank-table th, table.stats-table.indiv-rank-table td { padding: 5px 3px; }
+        table.stats-table.indiv-rank-table th { white-space: nowrap; }
 
         #modalOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; display: none; justify-content: center; align-items: center; }
         .modal-box { background: white; width: 90%; max-width: 400px; border-radius: 12px; padding: 20px; max-height: 80vh; overflow-y: auto; }
@@ -622,6 +627,17 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
 @media screen and (max-width: 800px) {
     #mainTabMenu.many .tab-btn { font-size: 13.5px !important; }
 }
+/* ✨ V19.4: 관리자 상단 5탭(참석 + 관리 4개)은 390px·360px에서도 가로 스크롤 없이 한 줄로 꽉 차게 */
+#mainTabMenu.five { gap: 4px; padding: 10px 8px; }
+#mainTabMenu.five .tab-btn { flex: 1 1 0; min-width: 0; padding: 10px 2px; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.5px; }
+@media screen and (max-width: 800px) {
+    #mainTabMenu.five .tab-btn { font-size: 13px !important; }
+}
+@media screen and (max-width: 400px) {
+    #mainTabMenu.five .tab-btn { font-size: 12px !important; padding: 10px 0; }
+}
+/* ✨ V19.4: [정모 최종 저장] 버튼은 글자가 길어 두 줄이 될 수 있으므로 모바일 40px 높이 제한을 해제 */
+#todayFinalizeArea .universal-btn { max-height: none !important; height: auto !important; padding: 12px 10px !important; line-height: 1.4; white-space: normal; word-break: keep-all; }
 #bottomNav.many .bn-btn { font-size: 11px !important; padding: 6px 0; }
 #bottomNav.many .bn-btn .bn-ico { font-size: 20px !important; }
 #bottomNav .bn-btn span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -693,6 +709,8 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
 .mr-team-note { font-size: 11px; color: #868e96; text-align: center; line-height: 1.45; margin-top: 4px; }
 
 /* ── ✨ V19.1 내 방: 모달 대신 전용 화면 패널 ── */
+#myRoomResultBar { margin: 0 0 10px 0; }
+#myRoomTodayResultBtn { background: #1971c2; color: #fff; font-weight: 900; margin-bottom: 0; }
 .myroom-topbar {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     margin: 10px 0 10px 0; position: sticky; top: 0; z-index: 5;
@@ -758,6 +776,19 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
 .allrec-filter-label { font-size: 12.5px; font-weight: 900; color: #495057; min-width: 34px; }
 .allrec-filter-row .filter-btn { margin-bottom: 0; }
 
+/* ── ✨ V19.3 회원별 누적 통계: 모바일에서도 7컴럼(6개월 포함)이 가로 스크롤 없이 한눈에 ── */
+@media screen and (max-width: 520px) {
+    #autoStatsTable { min-width: 0 !important; width: 100%; font-size: 0.74rem !important; }
+    #autoStatsTable th, #autoStatsTable td { padding: 5px 2px !important; }
+    #autoStatsTable th { white-space: normal; word-break: keep-all; line-height: 1.2; }
+    #autoStatsTable td:nth-child(2) { white-space: nowrap; }
+    #autoStatsTable td small { font-size: 0.64rem; }
+}
+@media screen and (max-width: 370px) {
+    #autoStatsTable { font-size: 0.69rem !important; }
+    #autoStatsTable th, #autoStatsTable td { padding: 4px 1px !important; }
+}
+
 /* 본인의 전체 기록 */
 .myrec-who { margin-bottom: 10px; }
 .myrec-me-title { font-size: 15px; font-weight: 900; color: #1971c2; line-height: 1.4; }
@@ -791,7 +822,7 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
 
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V19.2</p>
+        <p style="color:#eee; font-weight:bold;">V19.5</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -820,7 +851,7 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.2</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.5</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -850,13 +881,9 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
             <div id="attendPanel" class="panel active">
                 <!-- ✨ V18.1 [710 참고] 큰 글씨 퀵버튼 + 오늘 출석 요약 -->
                 <div class="input-box" style="border:2px solid #a5d8ff; background:linear-gradient(180deg,#f7fbff,#ffffff);">
-                    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
-                        <b style="font-size:16px; color:#1971c2;">⚡ 자주 쓰는 기능</b>
-                        <span style="font-size:12px; color:#868e96;">한 번만 누르면 바로 실행</span>
-                    </div>
                     <div class="quick-grid">
                         <button type="button" class="quick-btn q1" onclick="window.quickAttendToday()"><span class="q-ico">✅</span><span>오늘 정모 참석</span></button>
-                        <button type="button" class="quick-btn q2" onclick="window.openMyRoom()"><span class="q-ico">🚪</span><span>내 방 열기</span></button>
+                        <button type="button" class="quick-btn q2" onclick="window.openMyRoom()"><span class="q-ico">🚪</span><span>내 방</span></button>
                         <button type="button" class="quick-btn q3" onclick="window.goMenu('casinoPanel')"><span class="q-ico">🎰</span><span>카지노 · 행운상</span></button>
                         <button type="button" class="quick-btn q4" onclick="window.goMenu('rankPanel')"><span class="q-ico">🏆</span><span>순위 · 기록</span></button>
                     </div>
@@ -882,8 +909,11 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
                     <button class="universal-btn" style="background:var(--accent); margin-bottom:0;" onclick="window.createEvent()">모임 일정 등록</button>
                 </div>
 
-                <div class="section-title">🗓️ 예정된 모임 및 참석 신청</div>
-                <div id="eventListArea"></div>
+                <!-- ✨ V19.3(#5462): 제목·모임 목록은 관리자(정모장·번개장 포함)에게만 표시 (일반 회원은 퀵버튼 '오늘 정모 참석'으로 참석) -->
+                <div id="adminEventSection" style="display:none;">
+                    <div class="section-title">🗓️ 예정된 모임 및 참석 신청</div>
+                    <div id="eventListArea"></div>
+                </div>
 
                 <input type="file" id="excelInput" accept=".xlsx, .xls" style="display:none;">
             </div>
@@ -895,6 +925,10 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
                     <span class="myroom-topbar-title">🎳 내 방</span>
                 </div>
                 <div id="myRoomHeader"></div>
+                <!-- ✨ V19.4: 내 방에서 오늘의 정모 결과(게임별 순위)로 바로 이동 -->
+                <div id="myRoomResultBar">
+                    <button type="button" id="myRoomTodayResultBtn" class="universal-btn" onclick="window.openTodayMeetingResult()">🏆 오늘의 정모 결과 보기</button>
+                </div>
                 <div id="myRoomLiveArea" class="myroom-panel-body" data-name="" data-sig=""></div>
             </div>
 
@@ -1047,18 +1081,17 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
                     <button type="button" class="rank-subtab" role="tab" aria-selected="false" data-sub="all" onclick="window.setRankSub('all')"><span class="rs-ico">📚</span><span class="rs-label">전체 정모 기록</span></button>
                 </div>
 
-                <!-- ① 오늘의 정모 결과 (기존 오늘 게임별 순위 · 공개/잠금 규칙 그대로) -->
+                <!-- ① 오늘의 정모 결과 (✨ V19.4 정리: 게임별 순위 → 팀 순위(매치핸디 포함) → 개인 순위 → 정모 최종 저장) -->
                 <div id="rankSubToday" class="rank-sub-view active">
                     <div class="input-box">
-                        <div class="section-title" style="margin-top:0;">⚡ 오늘 게임별 순위</div>
+                        <div class="section-title" style="margin-top:0;">⚡ 게임별 순위</div>
                         <div id="statsGameTabs" class="rank-tabs"></div>
                         <div id="gameLockBox" style="display:none;">
                             <div id="gameLockNotice" class="rank-lock-notice"></div>
                             <div id="gameRevealAdminBtn" class="rank-admin-bar"></div>
                         </div>
-                        <div id="gameRevealAdminRevealed" class="rank-admin-bar" style="display:none;"></div>
                         <div id="gameRevealArea">
-                            <h4 style="margin-top:10px;">🏆 팀 순위</h4>
+                            <h4 id="teamRankTitle" style="margin-top:10px;">🏆 팀 순위 (매치핸디 포함)</h4>
                             <div id="currentTeamRankTable"></div>
                             <h4 style="margin-top:20px;">🏅 개인 순위</h4>
                             <div id="genderFilterBtns" style="margin-bottom:10px; display:flex; gap:5px;">
@@ -1067,14 +1100,9 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
                                 <button class="filter-btn" onclick="window.filterCurrentStats('여', this)">여성</button>
                             </div>
                             <div id="currentIndivRankTable"></div>
-                            <div class="section-title" style="margin-top:30px; border-left:4px solid var(--danger);">👑 오늘의 최종 합계 순위 (공개된 게임)</div>
-                            <div id="todayTotalRankTable"></div>
                         </div>
-                    </div>
-                    <div class="input-box" id="progressBox">
-                        <div class="section-title" style="margin-top:0;">🎳 팀별 상세 점수판</div>
-                        <div id="teamCardArea"></div>
-                        <div id="liveRankArea" style="margin-top:20px;"></div>
+                        <!-- ✨ V19.4: 관리자 전용 [정모 최종 저장] 버튼 자리 (바로 밑 중복 순위표 없음) -->
+                        <div id="todayFinalizeArea"></div>
                     </div>
                 </div>
 
@@ -1091,19 +1119,7 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
                 <div id="rankSubAll" class="rank-sub-view">
                     <div class="input-box" id="recentPanel" style="border: 2px solid #0ca678;">
                         <div class="section-title" style="margin-top:0; border-left-color:#0ca678;">📅 전체 정모 기록</div>
-                        <p id="allRecordsNotice" style="font-size:0.82rem; color:#666; margin-bottom:10px; line-height:1.55;">모든 회원이 함께 보는 전체 기록입니다. 날짜를 누르면 그날의 전체 참가자·게임별 상세 기록을 볼 수 있어요.</p>
-                        <div id="allRecordFilters">
-                            <div class="allrec-filter-row">
-                                <span class="allrec-filter-label">모임</span>
-                                <button type="button" class="filter-btn active" data-af="type" data-val="regular" onclick="window.setAllRecordFilter('type', 'regular', this)">🏆 정모</button>
-                                <button type="button" class="filter-btn" data-af="type" data-val="all" onclick="window.setAllRecordFilter('type', 'all', this)">전체 (정모+번개)</button>
-                            </div>
-                            <div class="allrec-filter-row">
-                                <span class="allrec-filter-label">기간</span>
-                                <button type="button" class="filter-btn active" data-af="range" data-val="all" onclick="window.setAllRecordFilter('range', 'all', this)">전체 기간</button>
-                                <button type="button" class="filter-btn" data-af="range" data-val="6m" onclick="window.setAllRecordFilter('range', '6m', this)">최근 6개월</button>
-                            </div>
-                        </div>
+                        <p id="allRecordsNotice" style="font-size:0.82rem; color:#666; margin-bottom:10px; line-height:1.55;">모든 회원이 함께 보는 <b>정모</b> 기록입니다. <b>전체 기간</b> 기록을 최신순으로 보여 줍니다. 날짜를 누르면 그날의 전체 참가자·게임별 상세 기록을 볼 수 있어요.</p>
                         <div id="recentRecordsList"></div>
                     </div>
                     <div class="input-box" id="recentDetailBox" style="display:none;">
@@ -1237,6 +1253,8 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
     let rankSub = 'today'; // ✨ V19.2 [순위 · 기록] 서브탭: today(오늘의 정모 결과) / my(본인의 전체 기록) / all(전체 정모 기록)
 
     // 🛡️ 3. 로그인 상태 감시 센서 (onAuthStateChanged)
+    // ✨ V19.5: 회원관리 DB 비밀번호로 로그인한 세션(localStorage.loggedInUser)은
+    //          Firebase Auth 세션이 없어도 로그인 화면으로 쫓아내지 않습니다.
     auth.onAuthStateChanged((user) => {
         const loginScreen = document.getElementById('globalLoginScreen');
         const mainCont = document.getElementById('mainContainer');
@@ -1252,6 +1270,14 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
                 isAdmin = true;
             }
             window.updateUI(); // 로그인 성공 후 화면 갱신 함수 호출
+        } else if (localStorage.getItem('loggedInUser')) {
+            // [유지] ✨ V19.5: DB 비밀번호 로그인 세션 유지 — Auth 세션이 없어도 쫓아내지 않음
+            loggedInUser = localStorage.getItem('loggedInUser');
+            isAdmin = localStorage.getItem('ace_admin') === 'true';
+            if (mainCont && mainCont.style.display === 'block') {
+                if (loginScreen) loginScreen.style.display = 'none';
+                window.updateUI();
+            }
         } else {
             // [실패/로그아웃] 인증되지 않은 상태
             if (loginScreen) loginScreen.style.display = 'flex';
@@ -1259,27 +1285,8 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
         }
     });
 
-    // 🔑 4. 이름 기반 로그인 처리 함수
-    window.doGlobalLogin = function() {
-        const nameInput = document.getElementById('globalId').value.trim();
-        const pwInput = document.getElementById('globalPw').value.trim();
-
-        if(!nameInput || !pwInput) return alert("이름과 비밀번호를 입력해주세요.");
-
-        // 이름 뒤에 @ace.com을 자동으로 붙여 이메일 형식으로 변환
-        const finalEmail = nameInput + "@ace.com"; 
-
-        auth.signInWithEmailAndPassword(finalEmail, pwInput)
-            .then((userCredential) => {
-                const user = userCredential.user;
-                localStorage.setItem('loggedInUser', nameInput);
-                alert(nameInput + "님, 인증되었습니다!");
-            })
-            .catch((error) => {
-                console.error("인증 실패:", error.code);
-                alert("❌ 로그인 실패: 회원 정보를 확인하거나 관리자에게 문의하세요.");
-            });
-    };
+    // 🔑 4. ✨ V19.5: 중복 정의된 doGlobalLogin은 [통합 엔진]의 단일 window.doGlobalLogin 하나로 합쳤습니다.
+    //            (기존에는 이 자리와 아래 통합 엔진 두 곳에 정의되어 아래 것이 위 것을 덮어썼습니다.)
 
     // ⌨️ 5. 엔터키로 다음 입력칸 이동 (범주님의 기존 로직 유지)
     document.addEventListener('keydown', function(e) {
@@ -1415,8 +1422,8 @@ window.updatePw = function(key, name, pw) {
         <button class="universal-btn" style="background:var(--warning); color:#333;" onclick="window.saveMemberPw('${key}')">비밀번호 저장</button>
         <button class="universal-btn" style="background:#95a5a6;" onclick="window.closeModal()">닫기</button>
 
-        <p style="font-size:0.72rem; color:#999; line-height:1.5; margin:6px 0 0 0;">
-            ※ 앱 로그인은 Firebase 계정 비밀번호를 씁니다. 여기서 바꾼 값은 관리용 기록입니다.
+        <p id="editMemPwGuide" style="font-size:0.72rem; color:#999; line-height:1.5; margin:6px 0 0 0;">
+            ※ 여기서 저장한 비밀번호(4자리 이상)로 바로 로그인할 수 있습니다.
         </p>
     `;
     document.getElementById('modalOverlay').style.display = 'flex';
@@ -1824,6 +1831,9 @@ window.showGlobalLogin = function() {
     const mainCont = document.getElementById('mainContainer');
 
     if (localStorage.getItem('loggedInUser')) {
+        // ✨ V19.5: 저장된 로그인 세션(DB 비밀번호 로그인 포함)을 변수에도 반영
+        loggedInUser = localStorage.getItem('loggedInUser');
+        isAdmin = localStorage.getItem('ace_admin') === 'true';
         if(landing) landing.style.display = 'none';
         if(loginScreen) loginScreen.style.display = 'none';
         if(mainCont) mainCont.style.display = 'block';
@@ -1832,41 +1842,147 @@ window.showGlobalLogin = function() {
         window.showPanel('attendPanel');
     } else {
         if(landing) landing.style.display = 'none';
+        if(mainCont) mainCont.style.display = 'none';
         if(loginScreen) loginScreen.style.display = 'flex';
     }
 };
 
 // 2. 로그인 실행
-// 🔐 일산 에이스 전용: 이름 기반 로그인 시스템
+// 🔐 ✨ V19.5 일산 에이스 전용: 회원관리 DB 비밀번호 로그인 → (DB에 없거나 비밀번호가 다르면) 기존 Firebase Auth 폴백
+// ─────────────────────────────────────────────────────────────
+// ⚠️ 보안/규칙 한계 안내 (앱 코드에서는 Firebase Realtime Database 규칙을 바꿀 수 없습니다)
+//   - 아래 DB 비밀번호 로그인은 Firebase Auth 세션을 만들지 않고, 앱 안에서만
+//     localStorage(loggedInUser·ace_admin)로 로그인 상태를 기억합니다.
+//   - 실제 RTDB 규칙이 "auth != null"을 요구하면, DB 비밀번호로만 로그인한 상태에서는
+//     읽기/쓰기가 PERMISSION_DENIED 로 막힐 수 있습니다. (규칙은 Firebase 콘솔에서 관리)
+//     → 그럴 때는 이 함수의 ② Firebase Auth 폴백 경로(이름@ace.com / 비밀번호)가
+//       Auth 세션을 만들어 주므로, 여전히 Auth 계정 비밀번호로 로그인할 수 있습니다.
+//     이 앱에는 관리자 백도어 비밀번호나 우회 로직을 두지 않습니다.
+//   - DB 로그인 성공 시 백그라운드 signInWithEmailAndPassword 시도는 하지 않고,
+//     이미 있던 Firebase Auth 세션도 건드리지 않습니다.
+// ─────────────────────────────────────────────────────────────
 window.doGlobalLogin = function() {
-    const nameInput = document.getElementById('globalId').value.trim(); // 예: 김범주
-    const pwInput = document.getElementById('globalPw').value.trim();    // 예: 6884
+    const idEl = document.getElementById('globalId');
+    const pwEl = document.getElementById('globalPw');
+    const nameInput = (idEl ? idEl.value : '').trim(); // 예: 김범주
+    const pwInput = (pwEl ? pwEl.value : '').trim();   // 회원관리 DB 비밀번호 (기본 1234)
 
-    if(!nameInput || !pwInput) return alert("이름과 비밀번호를 입력해주세요.");
+    if (!nameInput || !pwInput) return alert("이름과 비밀번호를 입력해주세요.");
 
-    // 🛠️ 내부적으로 이메일 형식으로 자동 변환 (회원들 편의용)
-    const finalEmail = nameInput + "@ace.com"; 
+    const loginScreen = document.getElementById('globalLoginScreen');
+    const mainCont = document.getElementById('mainContainer');
+    const landing = document.getElementById('landingPage');
+    const FAIL_MSG = "❌ 로그인 실패: 이름 또는 비밀번호가 맞지 않습니다.";
 
-    firebase.auth().signInWithEmailAndPassword(finalEmail, pwInput)
-        .then((userCredential) => {
-            const user = userCredential.user;
-            
-            // 👑 김범주님 계정일 경우 관리자 권한 부여
-            if (user.email === '김범주@ace.com') {
-                localStorage.setItem('ace_admin', 'true');
-                localStorage.setItem('loggedInUser', '김범주');
-            } else {
-                localStorage.setItem('ace_admin', 'false');
-                localStorage.setItem('loggedInUser', nameInput);
-            }
-            
-            alert(nameInput + "님, 환영합니다! (안전 인증 완료)");
-            location.reload(); 
-        })
-        .catch((error) => {
-            console.error("인증 에러:", error.code);
-            alert("❌ 로그인 실패: 등록되지 않은 회원이거나 비밀번호가 틀렸습니다.");
-        });
+    const enterMain = () => {
+        if (landing) landing.style.display = 'none';
+        if (loginScreen) loginScreen.style.display = 'none';
+        if (mainCont) mainCont.style.display = 'block';
+        if (typeof window.updateUI === 'function') window.updateUI();
+        if (typeof window.showPanel === 'function') window.showPanel('attendPanel');
+    };
+
+    // ① 회원관리 DB 비밀번호 로그인 성공
+    const finishDbLogin = () => {
+        localStorage.setItem('loggedInUser', nameInput);
+        localStorage.setItem('ace_admin', nameInput === '김범주' ? 'true' : 'false');
+        isAdmin = (nameInput === '김범주');
+        loggedInUser = nameInput;
+        if (pwEl) pwEl.value = '';
+        enterMain();
+    };
+
+    const memberNameOf = (m) => (m && m.name !== undefined && m.name !== null) ? String(m.name).trim() : '';
+    const matchesName = (m) => memberNameOf(m) === nameInput;      // 이름 정확히 일치
+    const isWithdrawn = (m) => !!m && m.status === '탈퇴';          // 탈퇴 회원은 로그인 차단
+    const pwMatches = (m) => !!m && String(m.pw || '').trim() === pwInput;
+    const findByName = (list) => (list || []).find(m => m && matchesName(m)) || null;
+
+    // ② 기존 Firebase Auth 폴백 (이름@ace.com / 비밀번호)
+    const fallbackToFirebaseAuth = () => {
+        const finalEmail = nameInput + "@ace.com";
+        try {
+            auth.signInWithEmailAndPassword(finalEmail, pwInput)
+                .then((userCredential) => {
+                    const user = userCredential && userCredential.user;
+                    const email = (user && user.email) ? String(user.email) : finalEmail;
+                    if (email === '김범주@ace.com') {
+                        localStorage.setItem('ace_admin', 'true');
+                        localStorage.setItem('loggedInUser', '김범주');
+                        isAdmin = true;
+                        loggedInUser = '김범주';
+                    } else {
+                        localStorage.setItem('ace_admin', 'false');
+                        localStorage.setItem('loggedInUser', nameInput);
+                        isAdmin = false;
+                        loggedInUser = nameInput;
+                    }
+                    if (pwEl) pwEl.value = '';
+                    enterMain();
+                })
+                .catch((error) => {
+                    console.warn("인증 실패:", error && (error.code || error.message || error));
+                    alert(FAIL_MSG);
+                });
+        } catch (e) {
+            console.warn("인증 실패:", e && (e.message || e));
+            alert(FAIL_MSG);
+        }
+    };
+
+    // 이미 불러온 members 배열 우선 확인 — 탈퇴 회원은 DB 읽기 결과와 상관없이 즉시 차단
+    const loadedMatch = findByName(Array.isArray(members) ? members : []);
+    if (loadedMatch && isWithdrawn(loadedMatch)) {
+        console.warn("탈퇴 회원 로그인 차단:", nameInput);
+        return alert(FAIL_MSG);
+    }
+
+    // ③ DB 회원 목록으로 최종 판정
+    //    - 탈퇴 회원: 로그인 차단
+    //    - DB 비밀번호 일치: DB 로그인 성공
+    //    - 그 외(DB에 없음·비밀번호 불일치·DB 읽기 실패): Firebase Auth 폴백
+    let decided = false;
+    const decide = (freshList, readOk) => {
+        if (decided) return;
+        decided = true;
+
+        // DB 읽기가 PERMISSION_DENIED 등으로 실패 → 기존 Firebase Auth 폴백
+        if (!readOk) return fallbackToFirebaseAuth();
+
+        const loadedList = Array.isArray(members) ? members : [];
+        let m = findByName(freshList);                   // 최신 DB 값 우선
+        if (!m) m = findByName(loadedList);               // 이미 불러온 members 배열도 참조
+
+        if (m && isWithdrawn(m)) {
+            console.warn("탈퇴 회원 로그인 차단:", nameInput);
+            return alert(FAIL_MSG);
+        }
+        if (m && pwMatches(m)) {
+            return finishDbLogin();
+        }
+        fallbackToFirebaseAuth();
+    };
+
+    // ④ 최신 값 확인: bowling_v14/members 를 한 번 읽어 봅니다.
+    //    읽기가 PERMISSION_DENIED 등으로 실패하면 기존 Firebase Auth 폴백으로 넘어갑니다.
+    try {
+        const onceRet = db.ref('bowling_v14/members').once('value');
+        if (onceRet && typeof onceRet.then === 'function') {
+            onceRet.then((snap) => {
+                const val = snap && typeof snap.val === 'function' ? snap.val() : null;
+                const freshList = val ? Object.keys(val).map(k => ({ ...val[k], key: k })) : [];
+                decide(freshList, true);
+            }, (err) => {
+                console.warn("회원 DB 읽기 실패 — Firebase Auth 폴백:", (err && (err.code || err.message)) || err);
+                decide(null, false);
+            });
+        } else {
+            decide(null, false);
+        }
+    } catch (e) {
+        console.warn("회원 DB 읽기 실패 — Firebase Auth 폴백:", e && (e.message || e));
+        decide(null, false);
+    }
 };
 
 // 3. 통합 패널 전환 (카지노 렌더링 포함)
@@ -1884,7 +2000,7 @@ window.showPanel = function(id, btn) {
     const targetPanel = document.getElementById(id);
     if(targetPanel) targetPanel.classList.add('active');
 
-    // ✨ V19.1: 내 방(myRoomPanel)은 회원 메뉴의 [참석 · 내 방]에 속한 화면으로 취급
+    // ✨ V19.1: 내 방(myRoomPanel)은 회원 메뉴의 [참석]에 속한 화면으로 취급
     const menuId = (id === 'myRoomPanel') ? 'attendPanel' : id;
     if (!btn) btn = document.querySelector('#mainTabMenu .tab-btn[data-panel="' + menuId + '"]');
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -2010,7 +2126,7 @@ window.toggleForceReveal = function(gameNo) {
 
 /* ── ✨ V19.0 역할별 메뉴: 일반 회원 3개 / 관리자(isAdmin·정모장·번개장) +4개 관리 메뉴 ── */
 window.MEMBER_MENUS = [
-    { id: 'attendPanel', icon: '🎳', label: '참석 · 내 방', short: '참석·내방' },
+    { id: 'attendPanel', icon: '🎳', label: '참석', short: '참석' },
     { id: 'rankPanel',   icon: '🏆', label: '순위 · 기록', short: '순위·기록' },
     { id: 'casinoPanel', icon: '🎰', label: '카지노 · 행운상', short: '카지노' }
 ];
@@ -2029,6 +2145,11 @@ window.isManagerUser = function() {
 };
 window.renderRoleMenus = function() {
     const isMgr = window.isManagerUser();
+    // ✨ V19.3(#5462): 권한이 바뀔 때 참석 화면의 일정 등록·모임 목록 영역도 함께 갱신
+    const evSecEl = document.getElementById('adminEventSection');
+    if (evSecEl) evSecEl.style.display = isMgr ? 'block' : 'none';
+    const evCreateEl = document.getElementById('adminEventCreate');
+    if (evCreateEl) evCreateEl.style.display = isMgr ? 'block' : 'none';
     const top = document.getElementById('mainTabMenu');
     const bot = document.getElementById('bottomNav');
     if (!top || !bot) return;
@@ -2039,8 +2160,17 @@ window.renderRoleMenus = function() {
     const menus = window.MEMBER_MENUS.map(m => Object.assign({}, m));
     if (isMgr) window.ADMIN_MENUS.forEach(m => menus.push(Object.assign({}, m)));
 
-    top.classList.toggle('many', menus.length > 3);
-    top.innerHTML = menus.map(m =>
+    // ✨ V19.4: 상단 탭바는 [참석] + (관리자만) 보라색 관리 메뉴 4개만 노출합니다.
+    //   - 일반 회원: 🎳 참석 1개 (참석 화면 안 4가지 퀵버튼으로 순위·기록 / 카지노·행운상 이동)
+    //   - 관리자(정모장·번개장 포함): 참석 | 조편성 | 대리입력 | 회원관리 | 설정 5개
+    //     (순위·기록 / 카지노·행운상은 참석 화면 안 4개 큰 버튼에 이미 있어 상단에서 삭제)
+    //   - 하단 네비게이션바(#bottomNav)는 순위·기록 / 카지노·행운상 화면에서 참석으로 쉽게 돌아올 수 있도록 그대로 유지합니다.
+    const topMenus = isMgr ? menus.filter(m => m.id === 'attendPanel' || m.admin) : menus.filter(m => m.id === 'attendPanel');
+
+    top.classList.toggle('many', topMenus.length > 3);
+    top.classList.toggle('five', topMenus.length === 5);
+    top.classList.toggle('single', topMenus.length === 1);
+    top.innerHTML = topMenus.map(m =>
         '<button class="tab-btn' + (m.admin ? ' admin-tab' : '') + '" type="button" data-panel="' + m.id + '"'
         + ' onclick="window.goMenu(\'' + m.id + '\')">' + m.icon + ' ' + window.escHtml(m.label) + '</button>'
     ).join('');
@@ -2053,7 +2183,7 @@ window.renderRoleMenus = function() {
     ).join('');
 
     // 권한이 바뀌어 지금 보던 화면이 메뉴에 없으면 참석 화면으로 돌린다
-    // ✨ V19.1: 내 방(myRoomPanel)은 [참석 · 내 방] 메뉴 소속으로 판단
+    // ✨ V19.1: 내 방(myRoomPanel)은 [참석] 메뉴 소속으로 판단
     const active = document.querySelector('.panel.active');
     const activeMenuId = (active && active.id === 'myRoomPanel') ? 'attendPanel' : (active ? active.id : '');
     if (active && !menus.some(m => m.id === activeMenuId)) {
@@ -2074,7 +2204,12 @@ window.openMyRoom = function() {
     if (!me) return alert('로그인이 필요합니다.');
     window.openMyBowling(me);
 };
-// ✨ V19.1: 내 방에서 돌아가기 → 내 방을 열기 전에 보던 화면(없으면 참석 · 내 방)으로 이동
+// ✨ V19.4: 내 방 [🏆 오늘의 정모 결과 보기] → [순위 · 기록]의 '오늘의 정모 결과' 서브탭으로 즉시 이동
+window.openTodayMeetingResult = function() {
+    window.goMenu('rankPanel');
+    window.setRankSub('today');
+};
+// ✨ V19.1: 내 방에서 돌아가기 → 내 방을 열기 전에 보던 화면(없으면 참석)으로 이동
 window.closeMyRoom = function() {
     const back = (window.myRoomReturnPanel && window.myRoomReturnPanel !== 'myRoomPanel')
         ? window.myRoomReturnPanel : 'attendPanel';
@@ -2148,12 +2283,17 @@ window.updateUI = function() {
 
     // 4. 관리자 전용 박스 표시 여부
     const eventCreateBox = document.getElementById('adminEventCreate');
+    const eventSection = document.getElementById('adminEventSection');
     const eventSelectBox = document.getElementById('activeMeetingSelector');
     const memAdminBox = document.getElementById('adminMemberControls');
     const jungmoSettingBox = document.getElementById('adminJungmoSetting');
     const bBox = document.getElementById('lightningManagerSelect');
 
-    if(eventCreateBox) eventCreateBox.style.display = hasPower ? 'block' : 'none';
+    // ✨ V19.3(#5462): 참석 화면의 [새 모임 일정 등록]과 [예정된 모임 및 참석 신청] 목록은
+    //   관리자(isAdmin·정모장·번개장 = isManagerUser())에게만 보입니다.
+    const isMgrForEvents = (typeof window.isManagerUser === 'function') ? window.isManagerUser() : hasPower;
+    if(eventCreateBox) eventCreateBox.style.display = isMgrForEvents ? 'block' : 'none';
+    if(eventSection) eventSection.style.display = isMgrForEvents ? 'block' : 'none';
     if(eventSelectBox) eventSelectBox.style.display = hasPower ? 'block' : 'none';
     if(memAdminBox) memAdminBox.style.display = hasPower ? 'block' : 'none';
     if(jungmoSettingBox) jungmoSettingBox.style.display = isAdmin ? 'block' : 'none';
@@ -2624,13 +2764,14 @@ window.renderCurrentGameStats = function() {
     const lockBox = document.getElementById('gameLockBox');
     const lockNotice = document.getElementById('gameLockNotice');
     const adminBtn = document.getElementById('gameRevealAdminBtn');
-    const adminRevealed = document.getElementById('gameRevealAdminRevealed');
     const revealArea = document.getElementById('gameRevealArea');
+    const teamTitle = document.getElementById('teamRankTitle');
     const isMgr = (typeof window.isManagerUser === 'function') && window.isManagerUser();
+    // ✨ V19.4: 팀 순위 제목은 지금 선택한 게임 탭(g)을 따라갑니다 (매치핸디 포함 표기 유지)
+    if (teamTitle) teamTitle.textContent = '🏆 ' + g + 'G 팀 순위 (매치핸디 포함)';
 
     if (gData.length === 0) {
         if (lockBox) lockBox.style.display = 'none';
-        if (adminRevealed) adminRevealed.style.display = 'none';
         if (revealArea) revealArea.style.display = 'block';
         teamArea.innerHTML = '<div style="padding:30px; text-align:center; color:#999;">배정된 팀이 없습니다.</div>';
         indivArea.innerHTML = '';
@@ -2651,7 +2792,6 @@ window.renderCurrentGameStats = function() {
                 ? '<button type="button" class="rank-admin-btn" onclick="window.toggleForceReveal(' + g + ')">🔓 ' + g + 'G 순위 바로 공개</button>'
                 : '';
         }
-        if (adminRevealed) adminRevealed.style.display = 'none';
         teamArea.innerHTML = '';
         indivArea.innerHTML = '';
         return;
@@ -2659,37 +2799,30 @@ window.renderCurrentGameStats = function() {
 
     if (lockBox) lockBox.style.display = 'none';
     if (revealArea) revealArea.style.display = 'block';
-    if (adminRevealed) {
-        adminRevealed.style.display = isMgr ? 'block' : 'none';
-        adminRevealed.innerHTML = isMgr
-            ? '<button type="button" class="rank-admin-btn hide" onclick="window.toggleForceReveal(' + g + ')">🔒 순위 다시 숨기기</button>'
-            : '';
-    }
+    // ✨ V19.4: '🔒 순위 다시 숨기기' 버튼(이미 공개된 화면의 토글 UI)은 삭제 — 전원 입력 완료 시 자동 공개 규칙 유지
 
-    let teamRanks = gData.map(t => {
-        let sum = (parseInt(t.matchHandy) || 0);
-        t.members.forEach(m => {
-            // 👻고스트는 타팀 같은 순서 회원 평균 에버(m.avg)를 자동 배점(H)으로 팀 점수에 합산
-            sum += (parseInt(m.score) || 0) + window.getMemberHandy(m);
-        });
-        return { teamNo: t.teamNo, total: sum, members: t.members.map(m=>m.name).join(', ') };
-    }).sort((a, b) => b.total - a.total);
+    // ✨ V19.4: (매치핸디 포함) 팀 순위 — 기존 #liveRankArea(실시간 순위)에 있던 팀 순위 표를
+    //   '🏆 팀 순위'가 있던 이 자리로 옮겨 팀 순위가 화면에 딱 1번만 나오도록 정리
+    const teamRanks = (typeof window.computeGameTeamRank === 'function') ? window.computeGameTeamRank(g) : [];
 
-    teamArea.innerHTML = `
-        <table class="stats-table">
-            <thead><tr><th>순위</th><th>팀 (멤버)</th><th>총점</th></tr></thead>
+    teamArea.innerHTML = teamRanks.length === 0
+        ? '<div style="padding:16px; text-align:center; color:#999; background:#f8f9fa; border-radius:8px;">배정된 팀이 없습니다.</div>'
+        : `<div style="overflow-x:auto;"><table class="stats-table" id="currentTeamRankStatsTable" style="margin-top:10px;">
+            <thead><tr><th>순위</th><th>팀 (멤버)</th><th>점수 구성</th><th>총점</th></tr></thead>
             <tbody>
                 ${teamRanks.map((tr, i) => `
-                    <tr>
+                    <tr style="${i === 0 ? 'background:#fff9db; font-weight:bold;' : ''}">
                         <td>${i === 0 ? '🥇' : i + 1}</td>
-                        <td style="text-align:left; padding-left:15px;">
+                        <td style="text-align:left; padding-left:10px;">
                             <b style="color:#2c3e50;">Team ${tr.teamNo}</b><br>
-                            <small style="color:#adb5bd;">[ ${tr.members} ]</small>
+                            <small style="color:#888;">[ ${window.escHtml(tr.members)} ]</small>
                         </td>
-                        <td style="font-weight:bold; color:#3498db;">${tr.total}</td>
+                        <td style="font-size:0.78rem; color:#666;">원점 ${tr.raw}<br>+핸디 ${tr.handicap}<br>+매치 ${tr.matchHandy}</td>
+                        <td style="font-weight:bold; color:#3498db; font-size:1.15rem;">${tr.total}</td>
                     </tr>`).join('')}
             </tbody>
-        </table>`;
+        </table>
+        <div style="font-size:0.72rem; color:#888; text-align:right; margin-top:4px;">총점 = 원점 + 개인 핸디(H) + 매치핸디</div></div>`;
 
     let indivMap = {};
     const totalGameCount = settings.gameCount || 4; 
@@ -2739,7 +2872,7 @@ window.renderCurrentGameStats = function() {
 
     indivArea.innerHTML = `
         <div style="overflow-x:auto;">
-            <table class="stats-table" style="margin-top:10px; min-width:350px;">
+            <table class="stats-table indiv-rank-table" style="margin-top:10px;">
                 <thead>
                     <tr>
                         <th>순위</th>
@@ -2863,47 +2996,6 @@ window.setStatsPeriod = function(period, btn) {
     if (btn) btn.classList.add('active'); 
     console.log(`📅 통계 기간 변경: ${period}`);
     window.renderAllStats(); 
-};
-
-window.renderTodayTotalRank = function() {
-    const totalArea = document.getElementById('todayTotalRankTable');
-    if (!totalArea) return;
-
-    let totalMap = {};
-    for (let i = 1; i <= settings.gameCount; i++) {
-        // ✨ V19.0 공개된 게임의 점수만 오늘 최종 합계 순위에 반영
-        if (typeof window.isGameRevealed === 'function' && !window.isGameRevealed(i)) continue;
-        (gameTeams[i] || []).forEach(t => {
-            t.members.forEach(m => {
-                if (!m.name || m.name.includes("고스트") || m.isGhost) return;  // 고스트는 순위에서 제외
-                if (!totalMap[m.name]) totalMap[m.name] = { name: m.name, totalScore: 0, gameCount: 0 };
-                const s = parseInt(m.score) || 0;
-                if (s > 0) { totalMap[m.name].totalScore += s; totalMap[m.name].gameCount++; }
-            });
-        });
-    }
-
-    let totalList = Object.values(totalMap).sort((a, b) => b.totalScore - a.totalScore);
-
-    let totalHtml = `
-        <table class="stats-table" style="border: 2px solid var(--danger); margin-top: 10px;">
-            <thead style="background: #fff5f5;">
-                <tr><th>순위</th><th>이름</th><th>게임수</th><th>총점(합계)</th></tr>
-            </thead>
-            <tbody>`;
-
-    totalHtml += totalList.map((s, i) => {
-        const totalClass = (s.totalScore >= 200) ? 'class="over-200"' : '';
-        return `
-            <tr style="${i === 0 ? 'background: #fff9db; font-weight: bold;' : ''}">
-                <td>${i + 1}</td>
-                <td>${i === 0 ? '👑 ' : ''}<span class="mb-name" data-name="${window.escHtml(s.name)}">${s.name}</span></td>
-                <td>${s.gameCount}G</td>
-                <td ${totalClass}>${s.totalScore}</td>
-            </tr>`;
-    }).join('');
-
-    totalArea.innerHTML = totalList.length ? (totalHtml + `</tbody></table>`) : '<div style="padding:20px; text-align:center; color:#999;">아직 공개된 게임 순위가 없습니다.<br><small>전원 입력 완료 후 순위가 공개됩니다.</small></div>';
 };
 
 window.saveSettings = function() {
@@ -3121,97 +3213,9 @@ window.getWeightedStats = function(name) {
 
 
 window.renderGameProgress = function() {
-    const tBox = document.getElementById('progTabs');
-    if (tBox) {
-        let tHtml = '';
-        for(let i=1; i<=settings.gameCount; i++) tHtml += `<div class="rank-tab ${currentRankView===i?'active':''}" onclick="window.selectRankGame(${i})">${i}G</div>`;
-        tBox.innerHTML = tHtml;
-    }
-    const g = currentRankView || 1;
-    const gData = gameTeams[g] || [];
-    const box = document.getElementById('progressBox');
-    const cardsEl = document.getElementById('teamCardArea');
-    const liveEl = document.getElementById('liveRankArea');
-
-    // ✨ V19.0 해당 게임 순위가 공개되기 전에는 상세 점수판·실시간 순위를 숨긴다 (진행률은 renderCurrentGameStats가 표시)
-    const revealed = gData.length > 0 && ((typeof window.isGameRevealed === 'function') ? window.isGameRevealed(g) : true);
-    if (!revealed) {
-        if (box) box.style.display = 'none';
-        if (cardsEl) cardsEl.innerHTML = '';
-        if (liveEl) liveEl.innerHTML = '';
-        return;
-    }
-    if (box) box.style.display = 'block';
-    
-    const renderMem = (m) => {
-        if(!m) return "";
-        const isG = m.name.includes("고스트") || m.isGhost;
-        const s = window.getWeightedStats(m.name);
-        
-        // 🎯 고스트의 핸디캡(H)은 타팀 같은 순서 회원 평균 에버(m.avg) 자동 배점
-        const h = window.getMemberHandy(m);
-        const total = (parseInt(m.score) || 0) + h;
-        
-        let arrow = '';
-        if(!isG) {
-            if(s.weightedAvg > s.simpleAvg12) arrow = '<span style="color:red;">▲</span>';
-            else if(s.weightedAvg < s.simpleAvg12) arrow = '<span style="color:blue;">▼</span>';
-            else arrow = '<span style="color:#999;">-</span>';
-        }
-        return `
-            <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f1f1f1; align-items:center;">
-                <div style="line-height:1.2;">
-                    <b class="mb-name" data-name="${window.escHtml(m.name)}" style="font-size:1.05rem; ${isG ? 'color:#e74c3c;' : ''}">${m.name}</b><br>
-                    <small style="color:#666;">${!isG ? `(${s.simpleAvg12 || 0}) <b>${s.weightedAvg || 0}</b> ${arrow}` : `<span style="color:#e74c3c;">(타팀평균)</span>`} <b style="color:#8e44ad; margin-left:4px;">H:${h}</b></small>
-                </div>
-                <div style="font-size:1.15rem; font-weight:bold; ${isG ? 'color:#e74c3c;' : ''}">${total}</div>
-            </div>`;
-    };
-    
-    const cardsHtml = gData.map(t => {
-        let teamSum = (parseInt(t.matchHandy) || 0);
-        t.members.forEach(m => {
-            // 🎯 팀 총점 계산 시에도 고스트의 핸디(m.avg)를 완벽하게 합산
-            teamSum += (parseInt(m.score) || 0) + window.getMemberHandy(m);
-        });
-        
-        // 🎯 실제 배정된 레인(m.lane)별로 칸을 나눕니다
-        const laneOrder = [...new Set(t.members.map(m => m.lane).filter(v => v !== undefined && v !== null))].sort((a, b) => a - b);
-        if (laneOrder.length === 0) laneOrder.push(null);
-        const laneCols = laneOrder.map(ln => ({
-            lane: ln,
-            members: t.members.filter(m => (ln === null ? (m.lane === undefined || m.lane === null) : m.lane === ln))
-        }));
-        const multiRow = laneCols.length > 2;
-        const colsHtml = laneCols.map((col, ci) => {
-            const isLeft = (ci === 0);
-            const colStyle = multiRow
-                ? 'flex: 1 1 42%; padding: 10px;'
-                : `flex: ${isLeft ? '1.1' : '1'}; ${ci < laneCols.length - 1 ? 'border-right: 1px dashed #ddd;' : ''} padding: 10px;`;
-            const tag = laneCols.length <= 2 ? (isLeft ? ' (좌)' : ' (우)') : '';
-            return `
-                    <div style="${colStyle}">
-                        <div style="text-align:center; font-weight:bold; color:${isLeft ? '#3498db' : '#e67e22'}; font-size:0.8rem; background:${isLeft ? '#f0f8ff' : '#fff5eb'}; border-radius:4px; margin-bottom:5px;">${col.lane !== null ? col.lane : '?'}L${tag}</div>
-                        ${col.members.map(m => renderMem(m)).join('')}
-                    </div>`;
-        }).join('');
-        
-        return `
-            <div class="team-card" style="margin-bottom:20px; border:2px solid #6c5ce7; border-radius:12px; overflow:hidden; background:white;">
-                <div class="team-header" onclick="window.goToInput(${currentRankView}, ${t.teamNo})" style="background:#6c5ce7; color:white; padding:10px 15px; display:flex; justify-content:space-between; align-items:center;">
-                    <b>Team ${t.teamNo} <small>(에버합:${t.totalAvg})</small></b>
-                    <span style="background:white; color:#6c5ce7; padding:2px 10px; border-radius:15px; font-weight:bold;">총점: ${teamSum}</span>
-                </div>
-                <div style="display: flex; flex-wrap: wrap;">
-                    ${colsHtml}
-                </div>
-                ${t.matchHandy > 0 ? `<div style="font-size:0.75rem; color:#8e44ad; padding:4px; text-align:center; background:#f3f0ff; border-top:1px solid #eee; font-weight:bold;">🛡️ 매치 핸디 보너스 +${t.matchHandy}</div>` : ''}
-            </div>`;
-    }).join('') || '<div style="text-align:center; padding:50px; color:#999;">데이터 없음</div>';
-    
-    if (cardsEl) cardsEl.innerHTML = cardsHtml;
-    // ⚡ 점수가 바뀔 때마다 당일 개인 순위·팀 합계를 실시간으로 다시 계산해 보여줍니다
-    if (typeof window.renderLiveRanks === 'function') window.renderLiveRanks();
+    // ✨ V19.4: 팀별 상세 점수판(#progressBox·#teamCardArea)과 실시간 순위(#liveRankArea) 영역이 삭제되어
+    //   '오늘의 정모 결과'의 게임별 순위(팀 순위(매치핸디 포함) + 개인 순위)만 다시 그립니다.
+    if (typeof window.renderCurrentGameStats === 'function') window.renderCurrentGameStats();
 };
 
 window.updateScore = function(n, v) { (gameTeams[currentInputGame]||[]).forEach(t => t.members.forEach(m => { if(m.name===n) m.score = parseInt(v); })); };
@@ -3301,7 +3305,28 @@ window.kickMember = function(eventId, userName) {
       .then(() => alert(`${userName} 님이 제외되었습니다.`));
 };  
 
-window.logout = function() { localStorage.clear(); location.reload(); };
+// ✨ V19.5: 로그아웃 — DB 비밀번호 로그인 세션(localStorage)과 Firebase Auth 세션을 함께 정리하고 로그인 화면으로 복귀
+window.logout = function() {
+    localStorage.removeItem('loggedInUser');
+    localStorage.removeItem('ace_admin');
+    loggedInUser = null;
+    isAdmin = false;
+    try {
+        if (typeof auth !== 'undefined' && auth && typeof auth.signOut === 'function') {
+            const p = auth.signOut();
+            if (p && typeof p.catch === 'function') p.catch(function() {});
+        }
+    } catch (e) { console.warn('로그아웃(auth.signOut) 처리 중:', e && (e.message || e)); }
+
+    const loginScreen = document.getElementById('globalLoginScreen');
+    const mainCont = document.getElementById('mainContainer');
+    const landing = document.getElementById('landingPage');
+    if (mainCont) mainCont.style.display = 'none';
+    if (landing) landing.style.display = 'none';
+    if (loginScreen) loginScreen.style.display = 'flex';
+    const pwEl = document.getElementById('globalPw');
+    if (pwEl) pwEl.value = '';
+};
 
 window.checkGender = function(sel) {
     document.getElementById('newMemHandicap').value = (sel.value === '여' ? 12 : 0);
@@ -3666,7 +3691,7 @@ window.initCasinoFromSetup = function() {
     if (!window.casinoPower()) return alert("🚫 카지노 배정은 관리자(정모장·번개장)만 시작할 수 있습니다.");
 
     const players = (attendees || []).filter(n => n && !String(n).includes("고스트"));
-    if (players.length === 0) return alert("❌ 참석 신청한 명단이 없습니다.\n[🎳 참석 · 내 방] 탭에서 참석자를 먼저 받아주세요.");
+    if (players.length === 0) return alert("❌ 참석 신청한 명단이 없습니다.\n[🎳 참석] 탭에서 참석자를 먼저 받아주세요.");
 
     const setup = window.casinoTeamsFromSetup();
     if (setup.teams.length === 0) {
@@ -3791,7 +3816,7 @@ window.pickCasinoChip = function(tier, idx) {
     }
 
     const myTier = (c.tierMap && c.tierMap[myName]) || window.getMyTier();
-    if (!myTier) return alert("참석 명단에 " + myName + " 님이 없습니다.\n[🎳 참석 · 내 방] 탭에서 참석 신청을 먼저 해주세요.");
+    if (!myTier) return alert("참석 명단에 " + myName + " 님이 없습니다.\n[🎳 참석] 탭에서 참석 신청을 먼저 해주세요.");
 
     const freeInMyTier = window.casinoChipsOf(c, myTier).some(x => x && !x.pickedBy);
     if (tier !== myTier && freeInMyTier) {
@@ -4454,38 +4479,33 @@ window.renderAllStats = function() {
     if(typeof window.renderHistoricalStats === 'function') window.renderHistoricalStats();
     if(typeof window.renderStatsGameTabs === 'function') window.renderStatsGameTabs();
     if(typeof window.renderCurrentGameStats === 'function') window.renderCurrentGameStats(); 
-    if(typeof window.renderTodayTotalRank === 'function') window.renderTodayTotalRank();
 
-    const panel = document.getElementById('statsPanel');
-    if(!panel) return;
+    // ✨ V19.4: '오늘의 정모 결과' 맨 아래 관리자 전용 [정모 최종 저장] 버튼 자리(#todayFinalizeArea)
+    //   - 기존에는 중복 순위표(#todayTotalRankTable) 바로 위에 버튼을 끼워 넣었지만, V19.4에서 그 순위표를 삭제하고
+    //     버튼만 이 자리에 표시합니다 (버튼 바로 밑에 다른 순위표 없음).
+    const finalizeArea = document.getElementById('todayFinalizeArea');
+    if(!finalizeArea) return;
+    finalizeArea.innerHTML = '';
+    if(!isAdmin) return;
 
-    const totalRankArea = document.getElementById('todayTotalRankTable');
-    if(totalRankArea && isAdmin) {
-        const oldFinalize = document.getElementById('finalizeBtnArea');
-        if(oldFinalize) oldFinalize.remove();
-        const oldLightning = document.getElementById('lightningSaveArea');
-        if(oldLightning) oldLightning.remove();
-
-        const btnDiv = document.createElement('div');
-        btnDiv.style.margin = "30px 0 10px 0";
-        
-        if (settings.mode === 'regular') {
-            btnDiv.id = 'finalizeBtnArea';
-            btnDiv.innerHTML = `
-                <div style="background:#fff5f5; border:2px solid #ff8787; padding:15px; border-radius:12px; text-align:center;">
-                    <p style="margin:0 0 12px 0; font-weight:bold; color:#e03131;">📅 오늘 정모 성적을 최종 저장할까요?</p>
-                    <button class="universal-btn" style="background:#e03131; margin-bottom:0;" onclick="window.finalizeToRecords()">📥 정모 최종 저장 (에버 반영 + 히스토리 보관)</button>
-                </div>`;
-        } else {
-            btnDiv.id = 'lightningSaveArea';
-            btnDiv.innerHTML = `
-                <div style="background:#fff9db; border:2px solid #fab005; padding:15px; border-radius:12px; text-align:center;">
-                    <p style="margin:0 0 12px 0; font-weight:bold; color:#856404;">⚡ 오늘 번개 기록을 히스토리에 보관할까요?</p>
-                    <button class="universal-btn" style="background:#fab005; color:#000; margin-bottom:0;" onclick="window.saveLightningHistory()">📥 번개 기록 보관 (에버 미반영)</button>
-                </div>`;
-        }
-        totalRankArea.parentNode.insertBefore(btnDiv, totalRankArea);
+    const btnDiv = document.createElement('div');
+    btnDiv.style.margin = "24px 0 4px 0";
+    if (settings.mode === 'regular') {
+        btnDiv.id = 'finalizeBtnArea';
+        btnDiv.innerHTML = `
+            <div style="background:#fff5f5; border:2px solid #ff8787; padding:15px; border-radius:12px; text-align:center;">
+                <p style="margin:0 0 12px 0; font-weight:bold; color:#e03131;">📅 오늘 정모 성적을 최종 저장할까요?</p>
+                <button class="universal-btn" style="background:#e03131; margin-bottom:0;" onclick="window.finalizeToRecords()">📥 정모 최종 저장 (에버 반영 + 히스토리 보관)</button>
+            </div>`;
+    } else {
+        btnDiv.id = 'lightningSaveArea';
+        btnDiv.innerHTML = `
+            <div style="background:#fff9db; border:2px solid #fab005; padding:15px; border-radius:12px; text-align:center;">
+                <p style="margin:0 0 12px 0; font-weight:bold; color:#856404;">⚡ 오늘 번개 기록을 히스토리에 보관할까요?</p>
+                <button class="universal-btn" style="background:#fab005; color:#000; margin-bottom:0;" onclick="window.saveLightningHistory()">📥 번개 기록 보관 (에버 미반영)</button>
+            </div>`;
     }
+    finalizeArea.appendChild(btnDiv);
 };
 
 window.silentSave = function() {
@@ -4904,13 +4924,9 @@ window.collectRecentRecordSessions = function() {
 };
 
 /* ============================================================
-   ✨ V19.2 ③ 전체 정모 기록 — 날짜별 전체 기록 목록 + 필터
-   - 기본: 🏆 정모 · 전체 기간 (모든 회원이 함께 봄)
-   - 필터: 모임(정모 / 전체(정모+번개)) · 기간(전체 기간 / 최근 6개월)
+   ✨ V19.3 ③ 전체 정모 기록 — 날짜별 전체 기록 목록
+   - 모임/기간 필터 없이 항상 🏆 정모 · 전체 기간 기록만 최신순으로 보여 줍니다 (모든 회원 공개)
    ============================================================ */
-window.rankAllTypeFilter = 'regular';   // 'regular'(정모만) | 'all'(정모+번개)
-window.rankAllRangeFilter = 'all';      // 'all'(전체 기간) | '6m'(최근 6개월)
-
 window.resetRecentDetail = function() {
     window.__recentSelectedKey = null;
     const box = document.getElementById('recentDetailBox');
@@ -4918,13 +4934,6 @@ window.resetRecentDetail = function() {
     const dv = document.getElementById('recentDetailView');
     if (dv) dv.innerHTML = '';
     document.querySelectorAll('#recentRecordsList .recent-rec-card').forEach(c => c.classList.remove('selected'));
-};
-
-window.setAllRecordFilter = function(kind, val, btn) {
-    if (kind === 'type') window.rankAllTypeFilter = (val === 'all') ? 'all' : 'regular';
-    else if (kind === 'range') window.rankAllRangeFilter = (val === '6m') ? '6m' : 'all';
-    window.resetRecentDetail();
-    window.renderAllRecords();
 };
 
 // 활성 서브탭만 다시 그리기 (레거시 history 등 늦게 도착한 데이터 반영)
@@ -4943,36 +4952,24 @@ window.renderAllRecords = function() {
     const area = document.getElementById('recentRecordsList');
     const notice = document.getElementById('allRecordsNotice');
     if (!area) return;
-    const type = window.rankAllTypeFilter || 'regular';
-    const range = window.rankAllRangeFilter || 'all';
-    const cutoff = window.getRecentCutoffDate();
-    const today = window.getTodayDateStr();
-    const all = window.collectAllRecordSessions();
-    const list = all.filter(it => (type === 'all' || it.type === 'regular') && (range !== '6m' || String(it.date) >= cutoff));
+    // ✨ V19.3: 필터 없이 항상 정모 · 전체 기간 기록만 바로 표시
+    const list = window.collectAllRecordSessions().filter(it => it.type === 'regular');
 
-    // 필터 버튼 활성 상태 동기화
-    document.querySelectorAll('#allRecordFilters .filter-btn[data-af="type"]').forEach(b => b.classList.toggle('active', b.dataset.val === type));
-    document.querySelectorAll('#allRecordFilters .filter-btn[data-af="range"]').forEach(b => b.classList.toggle('active', b.dataset.val === range));
-
-    const typeLabelF = (type === 'all') ? '전체 모임(정모+번개)' : '정모';
     if (notice) {
-        notice.innerHTML = '모든 회원이 함께 보는 <b>' + typeLabelF + '</b> 기록입니다. '
-            + (range === '6m' ? ('오늘 <b>' + window.escHtml(today) + '</b> 기준 <b>최근 6개월</b>(' + window.escHtml(cutoff) + ' 이후)') : '<b>전체 기간</b>')
-            + ' 기록을 최신순으로 보여 줍니다. 날짜를 누르면 그날의 전체 참가자·게임별 상세 기록을 볼 수 있어요.';
+        notice.innerHTML = '모든 회원이 함께 보는 <b>정모</b> 기록입니다. <b>전체 기간</b> 기록을 최신순으로 보여 줍니다. 날짜를 누르면 그날의 전체 참가자·게임별 상세 기록을 볼 수 있어요.';
     }
     if (list.length === 0) {
-        const cond = (type === 'all' ? '전체 모임' : '정모') + (range === '6m' ? ' · 최근 6개월(' + cutoff + ' 이후)' : ' · 전체 기간');
-        area.innerHTML = '<div class="recent-empty" id="recentRecordsEmpty">📭 ' + window.escHtml(cond) + ' 경기 기록이 없습니다.<br>'
-            + (range === '6m' ? '기간을 <b>전체 기간</b>으로 바꿔 보거나, ' : '')
+        area.innerHTML = '<div class="recent-empty" id="recentRecordsEmpty">📭 정모 · 전체 기간 경기 기록이 없습니다.<br>'
             + '모임을 마치고 <b>🏁 모임 종료 및 기록 저장</b>을 실행하면 여기에 기록이 쌓입니다.</div>';
         window.resetRecentDetail();
         return;
     }
     const me = window.currentUserName();
     const myCount = me ? list.filter(it => it.participants.some(p => p.name === me)).length : 0;
-    const spanTxt = (range === '6m') ? (cutoff + ' ~ ' + today) : (String(list[list.length - 1].date) + ' ~ ' + String(list[0].date));
-    let html = '<div class="recent-summary" id="recentSummary">📅 ' + window.escHtml(typeLabelF) + ' 경기 기록 <b>' + list.length + '건</b>'
+    const spanTxt = String(list[list.length - 1].date) + ' ~ ' + String(list[0].date);
+    let html = '<div class="recent-summary" id="recentSummary">🏆 정모 경기 기록 <b>' + list.length + '건</b>'
         + ' · ' + window.escHtml(spanTxt)
+        + ' · 전체 기간'
         + (me ? (' · 내 참가 <b>' + myCount + '건</b>') : '') + '</div>';
     html += '<div class="recent-list" id="recentList">';
     list.forEach(item => {
@@ -5247,11 +5244,10 @@ window.renderMyRecords = function() {
 
     const mine = window.getMyRecordSessions(target);
     if (!mine.length) {
-        area.innerHTML = '<div class="myrec-empty" id="myRecordEmpty">📭 ' + window.escHtml(target) + ' 님의 저장된 경기 기록이 아직 없습니다.<br>모임을 마치고 <b>🏁 모임 종료 및 기록 저장</b>을 실행하면 여기에 날짜별 기록이 쌓입니다.</div>';
+        area.innerHTML = '<div class="myrec-empty" id="myRecordEmpty">📭 ' + window.escHtml(target) + ' 님의 저장된 경기 기록이 아직 없습니다.<br>모임을 마치고 <b>🏁 모임 종료 및 기록 저장</b>을 실행하면 여기에 기록이 쌓입니다.</div>';
         return;
     }
     const sm = window.buildMyRecordSummary(target, mine);
-    const maxLen = Math.max(4, ...mine.map(s => (s.scores || []).length));
     const statBox = (k, v, sub, cls) => '<div class="myrec-stat' + (cls ? ' ' + cls : '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div>';
 
     const summaryHtml = '<div class="myrec-summary" id="myRecordSummary">'
@@ -5266,29 +5262,8 @@ window.renderMyRecords = function() {
         + '⚡ 번개 ' + sm.ligSessions + '회 · ' + sm.ligGames + '게임' + (sm.ligGames ? ' · 에버 ' + sm.ligAvg : '') + ''
         + '</div></div></div>';
 
-    let headCells = '';
-    for (let g = 1; g <= maxLen; g++) headCells += '<th>' + g + 'G</th>';
-    const rows = mine.map(s => {
-        const typeLabel = s.type === 'lightning' ? '⚡ 번개' : '🏆 정모';
-        let tds = '';
-        for (let g = 0; g < maxLen; g++) {
-            const v = (g < s.scores.length) ? (s.scores[g] || 0) : 0;
-            tds += '<td' + (v >= 200 ? ' class="over-200"' : '') + '>' + (v > 0 ? v : '-') + '</td>';
-        }
-        return '<tr data-date="' + window.escHtml(s.date) + '" data-type="' + s.type + '">'
-            + '<td class="myrec-date">' + window.escHtml(s.date) + '<br><small>' + window.formatDateDow(s.date) + '</small></td>'
-            + '<td><span class="recent-rec-type ' + s.type + '">' + typeLabel + '</span></td>'
-            + tds
-            + '<td class="myrec-total">' + s.total + '</td>'
-            + '<td class="myrec-avg">' + s.avg + '</td>'
-            + '</tr>';
-    }).join('');
-
+    // ✨ V19.3: 전체 정모 기록과 중복되는 날짜별 기록 표(#myRecordTable)는 삭제하고 요약 카드만 남깁니다.
     area.innerHTML = summaryHtml
-        + '<div class="myrec-table-title">📅 날짜별 기록 <span>(최신순 · ' + mine.length + '회)</span></div>'
-        + '<div style="overflow-x:auto;"><table class="stats-table myrec-table" id="myRecordTable">'
-        + '<thead><tr><th>날짜</th><th>구분</th>' + headCells + '<th>합계</th><th>평균</th></tr></thead>'
-        + '<tbody>' + rows + '</tbody></table></div>'
         + '<div class="myrec-note">※ 70:30 가중 에버는 최근 12회차 기록을 최근 6회 70% + 이전 6회 30%로 계산합니다. 누적 에버·최근 5게임 에버는 저장된 정모·번개 기록 전체 기준입니다.</div>';
 };
 
@@ -5356,9 +5331,11 @@ window.updateUI = function() {
 };
 
 /* ============================================================
-   ⚡ [실시간 순위] 당일 개인 순위 · 팀별 점수 합계
-   - 점수가 Firebase에 저장될 때마다 updateUI → renderGameProgress /
-     renderAllStats 가 다시 그려지면서 이 표들도 자동으로 갱신됩니다.
+   ⚡ [순위 계산] 팀 순위(매치핸디 포함) · 개인 누적 순위 유틸
+   - ✨ V19.4: 실시간 순위 영역(#liveRankArea)은 삭제됐지만,
+     - computeGameTeamRank → [오늘의 정모 결과] 팀 순위(매치핸디 포함) 표 + 내 방 팀 등수 배지,
+     - computeTodayRank → 이전 버전 호환용 유틸로 그대로 둡니다.
+   - 점수가 Firebase에 저장될 때마다 updateUI → renderAllStats 가 다시 그리면서 자동 갱신됩니다.
    ============================================================ */
 // ✨ V19.0 회원/고스트 개인 핸디(H) 계산: 고스트는 타팀 평균 에버(m.avg, 없으면 150)
 window.getMemberHandy = function(m) {
@@ -5422,67 +5399,10 @@ window.computeGameTeamRank = function(gameNo) {
     }).sort((a, b) => b.total - a.total);
 };
 
-window.renderLiveRanks = function() {
-    const area = document.getElementById('liveRankArea');
-    if (!area) return;
-
-    const gCount = settings.gameCount || 4;
-    const g = currentRankView || 1;
-    const teamRank = window.computeGameTeamRank(g);
-    const indivRank = window.computeTodayRank();
-    const stamp = window.lastScoreSavedAt ? new Date(window.lastScoreSavedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
-
-    let html = `<div style="display:flex; justify-content:space-between; align-items:center; margin:10px 0 12px 0; padding:10px 14px; background:#1b1f3b; color:#fff; border-radius:10px;">
-            <b style="font-size:1.05rem;">⚡ 실시간 순위 · 팀 합계</b>
-            <span style="font-size:0.72rem; color:#9be7ff;">자동 갱신${stamp ? ' · ' + stamp : ''}</span>
-        </div>`;
-
-    // 1) 팀별 점수 합계 (매치 핸디 포함)
-    html += `<h4 style="margin:14px 0 8px 0; color:#2c3e50; border-left:4px solid #6c5ce7; padding-left:8px;">🏆 ${g}G 팀 순위 (매치 핸디 포함)</h4>`;
-    if (teamRank.length === 0) {
-        html += '<div style="padding:16px; text-align:center; color:#999; background:#f8f9fa; border-radius:8px;">배정된 팀이 없습니다.</div>';
-    } else {
-        html += `<div style="overflow-x:auto;"><table class="stats-table">
-            <thead><tr><th>순위</th><th>팀 (멤버)</th><th>점수 구성</th><th>총점</th></tr></thead><tbody>`;
-        teamRank.forEach((tr, i) => {
-            html += `<tr style="${i === 0 ? 'background:#fff9db; font-weight:bold;' : ''}">
-                <td>${i === 0 ? '🥇' : i + 1}</td>
-                <td style="text-align:left; padding-left:10px;"><b>Team ${tr.teamNo}</b><br><small style="color:#888;">[ ${window.escHtml(tr.members)} ]</small></td>
-                <td style="font-size:0.78rem; color:#666;">원점 ${tr.raw}<br>+핸디 ${tr.handicap}<br>+매치 ${tr.matchHandy}</td>
-                <td style="font-weight:bold; color:#3498db; font-size:1.15rem;">${tr.total}</td>
-            </tr>`;
-        });
-        html += `</tbody></table></div>`;
-    }
-
-    // 2) 당일 개인 순위 (원점 · 핸디 반영 총점 · 1~4G)
-    html += `<h4 style="margin:18px 0 8px 0; color:#2c3e50; border-left:4px solid #e67e22; padding-left:8px;">🏅 오늘 개인 순위 (${gCount}게임 누적)</h4>`;
-    if (indivRank.length === 0) {
-        html += '<div style="padding:16px; text-align:center; color:#999; background:#f8f9fa; border-radius:8px;">아직 입력된 점수가 없습니다.</div>';
-    } else {
-        let heads = '';
-        for (let i = 1; i <= gCount; i++) heads += `<th>${i}G</th>`;
-        html += `<div style="overflow-x:auto;"><table class="stats-table live-rank-table">
-            <thead><tr><th>순위</th><th>이름</th>${heads}<th style="background:#f3e5f5; color:#6a1b9a;">원점</th><th style="background:#fff5f5; color:#e74c3c;">핸디반영<br>총점</th></tr></thead><tbody>`;
-        indivRank.forEach((p, i) => {
-            html += `<tr style="${i === 0 ? 'background:#fff9db; font-weight:bold;' : ''}">
-                <td>${i === 0 ? '👑' : i + 1}</td>
-                <td style="text-align:left; padding-left:8px; white-space:nowrap;">${window.escHtml(p.name)}</td>
-                ${p.scores.map(s => `<td style="${s >= 200 ? 'color:#e74c3c; font-weight:bold;' : ''}">${s > 0 ? s : '-'}</td>`).join('')}
-                <td style="color:#6a1b9a; font-weight:bold; background:#f3e5f5;">${p.raw}</td>
-                <td style="color:#e74c3c; font-weight:bold; background:#fff5f5;">${p.total}</td>
-            </tr>`;
-        });
-        html += `</tbody></table></div>
-            <div style="font-size:0.72rem; color:#888; text-align:right; margin-top:4px;">핸디반영 총점 = 원점 + (핸디 × 친 게임 수)</div>`;
-    }
-
-    area.innerHTML = html;
-};
-
 /* ============================================================
    📊 [자동 통계] 기록보관소(정기·번개 히스토리 + 과거 기록)에서
-   회원별 누적 통계와 전체 모임 추이를 자동 계산합니다.
+   회원별 누적 통계(누적 에버 · 6개월 에버 · 하이스코어)를 자동 계산합니다.
+   ✨ V19.3: 정모/번개 구분 컬럼과 '전체 모임 추이' 표는 삭제했습니다.
    ============================================================ */
 window.collectArchiveSessions = function() {
     const sessions = [];
@@ -5573,91 +5493,70 @@ window.buildAutoStatsHtml = function() {
         return '<div style="padding:24px; text-align:center; color:#999; background:#f8f9fa; border-radius:10px; border:1px dashed #ddd;">아직 저장된 모임 기록이 없습니다.<br><b>📝 대리입력</b> 탭의 <b>🏁 모임 종료 및 기록 저장</b>을 실행하면 여기에 통계가 자동으로 쌓입니다.</div>';
     }
 
+    // ✨ V19.3: '6개월' 컬럼 = 오늘 기준 최근 6개월(183일) 안에 친 게임들의 평균
+    //   (기존 '최근 에버'는 날짜와 무관하게 최신 5게임 평균이었으므로 실제 최근 6개월 기준으로 계산)
+    const normDate = (d) => {
+        const s = String(d || '');
+        return /^\d{8}$/.test(s) ? (s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8)) : s;
+    };
+    const cutoff6m = (typeof window.getRecentCutoffDate === 'function') ? window.getRecentCutoffDate() : '';
+
     const stats = {};
     const ensure = (name) => {
-        if (!stats[name]) stats[name] = { name: name, regSessions: 0, ligSessions: 0, regGames: 0, regPins: 0, ligGames: 0, ligPins: 0, games: 0, pins: 0, high: 0, highDate: '', highType: '', recent: [] };
+        if (!stats[name]) stats[name] = { name: name, sessions: 0, games: 0, pins: 0, high: 0, highDate: '', highType: '', recent6: [] };
         return stats[name];
     };
 
-    // sessions 는 최신순 → 최근 게임(최근 5게임)을 먼저 모읍니다
     sessions.forEach(s => {
+        const inWindow = !!cutoff6m && normDate(s.date) >= cutoff6m;
         Object.keys(s.memberScores).forEach(name => {
             const scs = s.memberScores[name];
             if (!scs || scs.length === 0) return;
             const st = ensure(name);
             const pins = scs.reduce((a, b) => a + b, 0);
-            if (s.type === 'lightning') { st.ligSessions++; st.ligGames += scs.length; st.ligPins += pins; }
-            else { st.regSessions++; st.regGames += scs.length; st.regPins += pins; }
+            st.sessions += 1;
             st.games += scs.length; st.pins += pins;
             scs.forEach(sc => { if (sc > st.high) { st.high = sc; st.highDate = s.date; st.highType = s.type; } });
-            if (st.recent.length < 5) {
-                scs.forEach(sc => { if (st.recent.length < 5) st.recent.push(sc); });
-            }
+            if (inWindow) scs.forEach(sc => st.recent6.push(sc));
         });
     });
 
     const list = Object.values(stats).map(st => ({
         ...st,
         avg: st.games ? +(st.pins / st.games).toFixed(1) : 0,
-        regAvg: st.regGames ? +(st.regPins / st.regGames).toFixed(1) : 0,
-        ligAvg: st.ligGames ? +(st.ligPins / st.ligGames).toFixed(1) : 0,
-        recentAvg: st.recent.length ? +(st.recent.reduce((a, b) => a + b, 0) / st.recent.length).toFixed(1) : 0,
-        totalSessions: st.regSessions + st.ligSessions
+        recent6Avg: st.recent6.length ? +(st.recent6.reduce((a, b) => a + b, 0) / st.recent6.length).toFixed(1) : 0,
+        recent6Count: st.recent6.length
     })).sort((a, b) => (b.avg - a.avg) || (b.games - a.games));
 
-    const regCount = sessions.filter(s => s.type === 'regular').length;
-    const ligCount = sessions.filter(s => s.type === 'lightning').length;
     const allGames = sessions.reduce((s, x) => s + x.totalGames, 0);
     const allPins = sessions.reduce((s, x) => s + Object.keys(x.memberScores).reduce((a, n) => a + x.memberScores[n].reduce((p, c) => p + c, 0), 0), 0);
     const overallAvg = allGames ? (allPins / allGames).toFixed(1) : '0.0';
 
     let html = `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-        <span style="background:#e3f2fd; color:#1565c0; border:1px solid #90caf9; padding:6px 10px; border-radius:16px; font-size:0.8rem; font-weight:bold;">📅 총 모임 ${sessions.length}회 (정모 ${regCount} · 번개 ${ligCount})</span>
+        <span style="background:#e3f2fd; color:#1565c0; border:1px solid #90caf9; padding:6px 10px; border-radius:16px; font-size:0.8rem; font-weight:bold;">📅 총 모임 ${sessions.length}회</span>
         <span style="background:#e8f5e9; color:#1b5e20; border:1px solid #a5d6a7; padding:6px 10px; border-radius:16px; font-size:0.8rem; font-weight:bold;">👥 참여 회원 ${list.length}명</span>
         <span style="background:#fff3e0; color:#e65100; border:1px solid #ffcc80; padding:6px 10px; border-radius:16px; font-size:0.8rem; font-weight:bold;">🎳 전체 평균 ${overallAvg}점</span>
     </div>`;
 
-    html += `<div style="overflow-x:auto;"><table class="stats-table" style="min-width:560px;" id="autoStatsTable">
-        <thead><tr><th>순위</th><th>이름</th><th>참석<br><small>(정모/번개)</small></th><th>총 게임</th><th>누적 에버</th><th>최근 에버</th><th>하이스코어</th><th>정모</th><th>번개</th></tr></thead><tbody>`;
+    html += `<div style="overflow-x:auto;"><table class="stats-table" style="min-width:500px;" id="autoStatsTable">
+        <thead><tr><th>순위</th><th>이름</th><th>참석</th><th>총 게임</th><th>누적 에버</th><th>6개월</th><th>하이스코어</th></tr></thead><tbody>`;
     list.forEach((st, i) => {
         const hiType = st.highType === 'lightning' ? '⚡' : '🏆';
+        const recent6Txt = st.recent6Count ? st.recent6Avg : '-';
         html += `<tr style="${i === 0 ? 'background:#fff9db; font-weight:bold;' : ''}">
             <td>${i === 0 ? '👑' : i + 1}</td>
             <td style="font-weight:bold; white-space:nowrap;">${window.escHtml(st.name)}</td>
-            <td>${st.totalSessions}회 <small style="color:#888;">(${st.regSessions}/${st.ligSessions})</small></td>
+            <td>${st.sessions}회</td>
             <td>${st.games}G</td>
             <td style="color:#1565c0; font-weight:bold;">${st.avg}</td>
-            <td style="color:#2e7d32;">${st.recentAvg}</td>
+            <td style="color:#2e7d32;" title="최근 6개월 ${st.recent6Count}게임 평균">${recent6Txt}</td>
             <td style="color:#e74c3c; font-weight:bold;">${st.high}<br><small style="color:#888; font-weight:normal;">${st.high ? hiType + ' ' + String(st.highDate).slice(5) : '-'}</small></td>
-            <td style="font-size:0.8rem;">${st.regSessions ? st.regSessions + '회 · ' + st.regAvg : '-'}</td>
-            <td style="font-size:0.8rem;">${st.ligSessions ? st.ligSessions + '회 · ' + st.ligAvg : '-'}</td>
         </tr>`;
     });
     html += `</tbody></table></div>
-        <div style="font-size:0.72rem; color:#888; margin:6px 0 18px 0; line-height:1.5;">※ 누적 에버·최근 에버는 정모+번개 전체 게임 기준, 최근 에버는 최근 5게임 평균입니다. 하이스코어 옆 날짜는 달력(월-일)입니다.</div>`;
+        <div style="font-size:0.72rem; color:#888; margin:6px 0 18px 0; line-height:1.5;">※ 누적 에버는 저장된 전체 게임 기준, 6개월 에버는 최근 6개월(183일) 동안의 게임 평균입니다. 하이스코어 옆 날짜는 달력(월-일)입니다.</div>`;
 
-    // 전체 모임 추이
-    html += `<h4 style="margin:8px 0 8px 0; color:#2c3e50; border-left:4px solid #1565c0; padding-left:8px;">📈 전체 모임 추이</h4>`;
-    const maxAvg = Math.max(...sessions.map(s => s.avg), 1);
-    html += `<div style="overflow-x:auto;"><table class="stats-table" style="min-width:480px;" id="sessionTrendTable">
-        <thead><tr><th>날짜</th><th>구분</th><th>참석</th><th>게임 합계<br><small>(인원×G)</small></th><th>모임 평균</th><th>최고점</th></tr></thead><tbody>`;
-    sessions.forEach(s => {
-        const pct = Math.round((s.avg / maxAvg) * 100);
-        html += `<tr>
-            <td style="white-space:nowrap; font-size:0.85rem;">${window.escHtml(s.date)}</td>
-            <td>${s.type === 'lightning' ? '⚡ 번개' : '🏆 정모'}</td>
-            <td>${s.attendeesCount}명</td>
-            <td>${s.totalGames}G</td>
-            <td style="min-width:120px; text-align:left;">
-                <div style="display:flex; align-items:center; gap:6px;">
-                    <div style="flex:0 0 70px; height:10px; background:#e9ecef; border-radius:5px; overflow:hidden;"><div style="width:${pct}%; height:100%; background:${s.type === 'lightning' ? '#f59f00' : '#339af0'};"></div></div>
-                    <b>${s.avg}</b>
-                </div>
-            </td>
-            <td>${s.high ? s.high + ' <small style="color:#888;">(' + window.escHtml(s.highWho) + ')</small>' : '-'}</td>
-        </tr>`;
-    });
-    html += `</tbody></table></div>`;
+    // ✨ V19.3: '전체 모임 추이' 섹션은 삭제했습니다.
 
     return html;
 };
