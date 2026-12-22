@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V19.5 (DB 비밀번호 로그인)</title>
+<title>Ace Bowling V19.10 (DB 비밀번호 로그인)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -616,7 +616,10 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
    ✨ V19.0 단순화 통합본
    - 역할별 메뉴(일반 3개 / 관리자 3+4개)
    - [순위 · 기록] 서브탭 · 게임별 순위 공개 잠금
-   - 내 방 [우리 팀 점수 현황] (읽기 전용)
+   - ✨ V19.9: 내 방 = [게임별 탭 1G~NG] + [선택 게임 점수 1칸] + [선택 게임 대기/결과 + 전체 팀 현황] + [1~NG 전체 합계 접이식]
+               (V19.9 노란 '우리 팀 현재 N위' 배지·보라색 게임별/팀/개인 순위 접이식 박스 제거 → 중복 0)
+   - 오늘의 정모 결과: 게임별 순위 → 개인 순위 → 정모 최종 저장 (팀 순위 섹션 없음)
+   - 전체 정모 기록 상세 '게임별 점수' 는 1G·2G 라벨 없이 점수만 표시
    ============================================================ */
 .tab-btn.admin-tab { background: #f3f0ff; border-color: #d0bfff; color: #5f3dc4; }
 .tab-btn.admin-tab.active { background: #6741d9; border-color: #6741d9; color: #fff; }
@@ -674,39 +677,65 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
 }
 .rank-admin-btn.hide { background: #495057; }
 
-/* 내 방: 우리 팀 점수 현황 (읽기 전용) */
+/* ✨ V19.9 내 방: 오늘 전체 팀 점수 현황 (모든 팀 · 읽기 전용) */
 .mr-team-box {
-    border: 1px solid #a5d8ff; border-radius: 12px; padding: 10px 12px;
-    margin-bottom: 12px; background: #f8fbff;
+    border: 1px solid #a5d8ff; border-radius: 12px; padding: 10px;
+    margin-bottom: 12px; background: #f8fbff; min-width: 0; max-width: 100%; box-sizing: border-box;
 }
-.mr-team-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.mr-team-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
 .mr-team-title { font-size: 14px; font-weight: 900; color: #1864ab; }
 .mr-team-ro {
     font-size: 11px; font-weight: 900; color: #1971c2; background: #e7f5ff;
     border: 1px solid #a5d8ff; border-radius: 10px; padding: 1px 7px; white-space: nowrap;
 }
-.mr-team-ranks { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
-.mr-team-rank-badge {
-    background: #fff9db; border: 1px solid #ffe066; color: #a5670b;
-    border-radius: 10px; padding: 7px 10px; font-size: 13px; font-weight: 900;
-    line-height: 1.4; word-break: keep-all;
+.mr-team-card {
+    background: #fff; border: 1px solid #cfe3f7; border-radius: 10px;
+    padding: 8px; margin-bottom: 10px; min-width: 0; max-width: 100%; box-sizing: border-box;
 }
-.mr-team-rank-badge .mr-badge-game {
-    display: inline-block; background: #fab005; color: #fff; border-radius: 8px;
-    padding: 1px 7px; font-size: 11.5px; margin-right: 5px;
+.mr-team-card.is-myteam {
+    border: 2px solid #1971c2; background: #f4faff;
+    box-shadow: 0 2px 8px rgba(25,113,194,0.16);
 }
-.mr-team-lock {
-    background: #f1f3f5; border: 1px dashed #ced4da; color: #495057;
-    border-radius: 10px; padding: 7px 10px; font-size: 12.5px; font-weight: bold;
-    line-height: 1.45; word-break: keep-all;
+.mr-team-card-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.mr-team-card-title { font-size: 14px; font-weight: 900; color: #1864ab; }
+.mr-team-card.is-myteam .mr-team-card-title { font-size: 15px; color: #114a80; }
+.mr-team-mine-badge {
+    font-size: 11px; font-weight: 900; color: #fff; background: #1971c2;
+    border-radius: 10px; padding: 2px 8px; white-space: nowrap;
 }
-.mr-team-table { font-size: 0.78rem; margin-bottom: 4px; min-width: 250px; }
-.mr-team-table th, .mr-team-table td { padding: 5px 3px; }
-.mr-team-table tr.is-me td { background: #e7f5ff; font-weight: 900; }
-.mr-team-table td.mr-team-score { font-weight: bold; color: #212529; }
-.mr-team-table td.mr-team-empty { color: #adb5bd; }
-.mr-team-table td.mr-team-total { font-weight: 900; color: #e8590c; background: #fff4e6; }
-.mr-team-note { font-size: 11px; color: #868e96; text-align: center; line-height: 1.45; margin-top: 4px; }
+.mr-team-scroll {
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    max-width: 100%; min-width: 0;
+}
+table.mr-team-table { width: 100%; font-size: 0.78rem; margin-bottom: 2px; }
+table.mr-team-table th, table.mr-team-table td { padding: 4px 4px; white-space: nowrap; }
+table.mr-team-table th { font-size: 0.72rem; font-weight: 900; color: #1864ab; background: #eef6fd; }
+table.mr-team-table td.mr-team-name { text-align: left; padding-left: 6px; font-weight: 800; color: #212529; }
+table.mr-team-table th:first-child, table.mr-team-table td.mr-team-name { position: sticky; left: 0; z-index: 2; }
+table.mr-team-table th:first-child { background: #eef6fd; box-shadow: 1px 0 0 #dee2e6; }
+table.mr-team-table td.mr-team-name { background: #fff; box-shadow: 1px 0 0 #dee2e6; }
+table.mr-team-table tr.is-me td.mr-team-name { background: #e7f5ff; }
+table.mr-team-table td.mr-team-name .mr-handy { color: #e8590c; font-weight: 900; }
+table.mr-team-table tr.is-me td { background: #e7f5ff; font-weight: 900; }
+table.mr-team-table td.mr-team-score { font-weight: 800; color: #212529; }
+table.mr-team-table td.mr-team-empty { color: #adb5bd; }
+table.mr-team-table tr.mr-team-ghost-row td { color: #e74c3c; }
+table.mr-team-table td.mr-team-ghost-cell { color: #e74c3c; font-weight: 900; }
+table.mr-team-table td.mr-team-total { font-weight: 900; color: #e8590c; background: #fff4e6; }
+table.mr-team-table tr.mr-team-sum-row td { background: #fff4e6; font-weight: 900; border-top: 2px solid #ffa94d; }
+table.mr-team-table tr.mr-team-sum-row td.mr-team-sum-label { text-align: left; padding-left: 6px; color: #495057; }
+table.mr-team-table tr.mr-team-sum-row td.mr-team-sum-label small { font-size: 10.5px; color: #868e96; font-weight: 800; margin-left: 3px; }
+table.mr-team-table tr.mr-team-sum-row td.mr-team-match { color: #5f3dc4; }
+table.mr-team-table tr.mr-team-sum-row td.mr-team-ghost { color: #c92a2a; }
+table.mr-team-table tr.mr-team-sum-row td.mr-team-match small,
+table.mr-team-table tr.mr-team-sum-row td.mr-team-ghost small { display: block; font-size: 9.5px; color: #868e96; font-weight: 800; line-height: 1.15; }
+table.mr-team-table tr.mr-team-sum-row td.mr-team-total { font-size: 0.86rem; }
+.mr-team-note { font-size: 11px; color: #868e96; text-align: center; line-height: 1.45; margin-top: 4px; word-break: keep-all; }
+@media screen and (max-width: 380px) {
+    table.mr-team-table { font-size: 0.72rem; }
+    table.mr-team-table th, table.mr-team-table td { padding: 3px 3px; }
+    table.mr-team-table th { font-size: 0.68rem; }
+}
 
 /* ── ✨ V19.1 내 방: 모달 대신 전용 화면 패널 ── */
 #myRoomResultBar { margin: 0 0 10px 0; }
@@ -816,13 +845,136 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
 .myrec-note { font-size: 0.72rem; color: #888; line-height: 1.5; margin-top: 4px; }
 .myrec-empty { padding: 26px 14px; text-align: center; color: #495057; background: #f8f9fa; border-radius: 10px; border: 1px dashed #ced4da; font-size: 14px; line-height: 1.65; word-break: keep-all; }
 
+/* ── ✨ V19.9 내 방: 게임별 탭 · 선택 게임 점수 1칸 · 게임별 팀 현황 · 1~NG 전체 합계 접이식 ── */
+.mr-gtabs {
+    display: flex; gap: 5px; margin: 0 0 10px 0; min-width: 0; max-width: 100%;
+}
+.mr-gtab {
+    flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1px; padding: 9px 2px; border-radius: 12px; border: 2px solid #dee2e6;
+    background: #fff; color: #495057; cursor: pointer; font-weight: 900;
+    line-height: 1.15; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    max-height: none !important; height: auto !important;
+    -webkit-tap-highlight-color: transparent;
+}
+.mr-gtab-main { font-size: 17px; font-weight: 900; letter-spacing: -0.3px; }
+.mr-gtab-sub { font-size: 10.5px; font-weight: 900; color: #868e96; white-space: nowrap; }
+.mr-gtab.is-playing .mr-gtab-sub { color: #e8590c; }
+.mr-gtab.is-done .mr-gtab-sub { color: #2b8a3e; }
+.mr-gtab.is-idle { background: #f8f9fa; color: #868e96; }
+.mr-gtab.active {
+    background: #1971c2; border-color: #1971c2; color: #fff;
+    box-shadow: 0 3px 8px rgba(25,113,194,0.35);
+}
+.mr-gtab.active .mr-gtab-sub { color: #d0ebff; }
+.mr-gtab.active.is-done .mr-gtab-sub { color: #b2f2bb; }
+.mr-gtab:active { transform: scale(0.98); }
+/* ✨ V19.10: 잠긴 게임 탭 (이전 게임 점수 저장 전) · 잠금 안내 문구 · 토스트 */
+.mr-gtab.is-locked {
+    background: #f1f3f5; border-color: #dee2e6; border-style: dashed; color: #868e96;
+    box-shadow: none; opacity: 0.78;
+}
+.mr-gtab.is-locked .mr-gtab-main { font-size: 14.5px; letter-spacing: -0.6px; }
+.mr-gtab.is-locked .mr-gtab-sub { color: #adb5bd; }
+.mr-gtab.is-locked:active { transform: none; }
+.mr-unlock-hint {
+    margin-top: 6px; padding: 7px 10px; border-radius: 9px; background: #fff9db;
+    border: 1px solid #ffe066; color: #856404; font-size: 12.5px; font-weight: 900;
+    text-align: center; line-height: 1.4; word-break: keep-all;
+}
+.mr-toast {
+    position: fixed; left: 50%; bottom: 92px; transform: translate(-50%, 12px);
+    max-width: calc(100vw - 32px); box-sizing: border-box;
+    background: rgba(33, 37, 41, 0.94); color: #fff; font-weight: 900; font-size: 13.5px;
+    padding: 11px 16px; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+    opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+    z-index: 9999; text-align: center; line-height: 1.4; word-break: keep-all;
+}
+.mr-toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media screen and (max-width: 374px) {
+    .mr-gtab.is-locked .mr-gtab-main { font-size: 13px; letter-spacing: -0.8px; }
+}
+@media screen and (max-width: 374px) {
+    .mr-gtab-main { font-size: 15px; }
+    .mr-gtab-sub { font-size: 9.5px; }
+}
+
+.mr-score-box.mr-single { border: 2px solid #b2f2bb; background: #f8fffb; }
+.mr-score-single { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.mr-score-input-big {
+    flex: 1 1 auto; width: auto; min-width: 0; height: 52px !important; max-height: 52px !important;
+    font-size: 1.6rem !important; border: 2px solid #0ca678; border-radius: 10px; background: #fff;
+    padding: 4px 8px;
+}
+.mr-score-input-big:focus { border-color: #087f5b; background: #f0fff4; }
+.mr-save-btn-single {
+    flex: 0 0 auto; width: auto; min-width: 112px; margin: 0 !important;
+    padding: 13px 12px !important; font-size: 14.5px !important; border-radius: 10px;
+    background: #0ca678; color: #fff; font-weight: 900; max-height: none !important; height: auto !important;
+    box-shadow: 0 2px 5px rgba(12,166,120,0.3);
+}
+.mr-score-single-ro { padding: 6px 0 2px 0; text-align: center; }
+.mr-score-single-ro .mr-score-ro { font-size: 26px; }
+.mr-score-single-ro .mr-score-ro.mr-empty { font-size: 16px; }
+
+.mr-notice-bar {
+    border-radius: 10px; padding: 10px 10px; font-size: 13.5px; font-weight: 900;
+    line-height: 1.45; word-break: keep-all; text-align: center; margin-bottom: 10px;
+}
+.mr-notice-bar.mr-notice-wait { background: #fff9db; border: 1px solid #ffe066; color: #856404; }
+.mr-notice-bar.mr-notice-done { background: #ebfbee; border: 1px solid #96f2d7; color: #087f5b; }
+.mr-next-game-btn {
+    display: inline-block; margin: 3px 0 0 6px; padding: 5px 10px; border: none; border-radius: 9px;
+    background: #1971c2; color: #fff; font-weight: 900; font-size: 12.5px !important;
+    cursor: pointer; white-space: nowrap; max-height: none !important; height: auto !important;
+    box-shadow: 0 1px 4px rgba(25,113,194,0.3);
+}
+.mr-rank-pill {
+    display: inline-block; padding: 2px 8px; border-radius: 10px; background: #fff3bf;
+    border: 1px solid #ffd43b; color: #a5670b; font-size: 12.5px; font-weight: 900; white-space: nowrap;
+}
+.mr-team-total-pill {
+    display: inline-block; padding: 2px 8px; border-radius: 10px; background: #e7f5ff;
+    border: 1px solid #a5d8ff; color: #1864ab; font-size: 12.5px; font-weight: 900; white-space: nowrap;
+}
+.mr-team-empty-box {
+    padding: 18px 12px; text-align: center; color: #868e96; background: #f8f9fa;
+    border-radius: 10px; border: 1px dashed #ced4da; font-size: 13.5px; font-weight: bold; line-height: 1.5;
+}
+table.mr-game-table { width: 100%; }
+table.mr-game-table th, table.mr-game-table td { padding: 5px 4px; text-align: center; }
+table.mr-game-table th:first-child, table.mr-game-table td.mr-team-name { position: static; box-shadow: none; }
+table.mr-game-table td.mr-team-name { text-align: left; padding-left: 6px; }
+table.mr-game-table td.mr-team-wait { color: #adb5bd; font-weight: 800; }
+table.mr-game-table td.mr-team-sum-label small { white-space: normal; }
+
+.mr-total-box {
+    border: 1px solid #dee2e6; border-radius: 12px; background: #fff;
+    margin-bottom: 12px; min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden;
+}
+.mr-total-toggle {
+    width: 100%; display: block; text-align: center; padding: 11px 10px;
+    border: none; background: #f1f3f5; color: #495057;
+    font-weight: 900; font-size: 13.5px !important; line-height: 1.4; cursor: pointer;
+    word-break: keep-all; max-height: none !important; height: auto !important;
+}
+.mr-total-box[data-state="open"] .mr-total-toggle { background: #e7f5ff; color: #1864ab; }
+.mr-total-body { padding: 10px; border-top: 1px solid #dee2e6; min-width: 0; max-width: 100%; }
+.mr-total-box[data-state="closed"] .mr-total-body { display: none; }
+.mr-total-body .mr-team-head { margin-top: 0; }
+@media screen and (max-width: 380px) {
+    table.mr-game-table { font-size: 0.74rem; }
+    table.mr-game-table th, table.mr-game-table td { padding: 4px 3px; }
+    table.mr-game-table th { font-size: 0.68rem; }
+}
+
    </style>
 </head>
 <body>
 
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V19.5</p>
+        <p style="color:#eee; font-weight:bold;">V19.10</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -851,7 +1003,7 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.5</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.10</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -930,6 +1082,8 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
                     <button type="button" id="myRoomTodayResultBtn" class="universal-btn" onclick="window.openTodayMeetingResult()">🏆 오늘의 정모 결과 보기</button>
                 </div>
                 <div id="myRoomLiveArea" class="myroom-panel-body" data-name="" data-sig=""></div>
+                <!-- ✨ V19.10: 잠긴 게임 탭을 눌렀을 때 뜨는 안내 토스트 -->
+                <div id="myRoomToast" class="mr-toast" role="status" aria-live="polite"></div>
             </div>
 
             <div id="groupPanel" class="panel">
@@ -1081,7 +1235,7 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
                     <button type="button" class="rank-subtab" role="tab" aria-selected="false" data-sub="all" onclick="window.setRankSub('all')"><span class="rs-ico">📚</span><span class="rs-label">전체 정모 기록</span></button>
                 </div>
 
-                <!-- ① 오늘의 정모 결과 (✨ V19.4 정리: 게임별 순위 → 팀 순위(매치핸디 포함) → 개인 순위 → 정모 최종 저장) -->
+                <!-- ① 오늘의 정모 결과 (✨ V19.9: 게임별 순위 → 개인 순위 → 정모 최종 저장 · 팀 순위 섹션은 '내 방' 접이식 순위표로 이동) -->
                 <div id="rankSubToday" class="rank-sub-view active">
                     <div class="input-box">
                         <div class="section-title" style="margin-top:0;">⚡ 게임별 순위</div>
@@ -1091,9 +1245,8 @@ table.stats-table.myrec-table th, table.stats-table.myrec-table td { padding: 4p
                             <div id="gameRevealAdminBtn" class="rank-admin-bar"></div>
                         </div>
                         <div id="gameRevealArea">
-                            <h4 id="teamRankTitle" style="margin-top:10px;">🏆 팀 순위 (매치핸디 포함)</h4>
-                            <div id="currentTeamRankTable"></div>
-                            <h4 style="margin-top:20px;">🏅 개인 순위</h4>
+                            <!-- ✨ V19.9: '🏆 팀 순위 (매치핸디 포함)' 섹션은 이 화면에 없습니다. 팀별 점수·순위는 '내 방' 게임 탭에서만 보여줍니다 -->
+                            <h4 style="margin-top:10px;">🏅 개인 순위</h4>
                             <div id="genderFilterBtns" style="margin-bottom:10px; display:flex; gap:5px;">
                                 <button class="filter-btn active" onclick="window.filterCurrentStats('all', this)">전체</button>
                                 <button class="filter-btn" onclick="window.filterCurrentStats('남', this)">남성</button>
@@ -1417,13 +1570,13 @@ window.updatePw = function(key, name, pw) {
         </div>
 
         <label class="settings-label">새 비밀번호로 바꾸기</label>
-        <input type="text" id="editMemPw" class="big-input" value="" inputmode="numeric" placeholder="새 비밀번호 (숫자 4자리)">
+        <input type="text" id="editMemPw" class="big-input" value="" inputmode="numeric" placeholder="새 비밀번호 (6자리 이상)">
 
         <button class="universal-btn" style="background:var(--warning); color:#333;" onclick="window.saveMemberPw('${key}')">비밀번호 저장</button>
         <button class="universal-btn" style="background:#95a5a6;" onclick="window.closeModal()">닫기</button>
 
         <p id="editMemPwGuide" style="font-size:0.72rem; color:#999; line-height:1.5; margin:6px 0 0 0;">
-            ※ 여기서 저장한 비밀번호(4자리 이상)로 바로 로그인할 수 있습니다.
+            ※ 실제 로그인은 Firebase 인증(6자리 이상)을 사용합니다. 여기서 바꾼 값은 관리용 기록이며, 로그인 비밀번호 변경은 Firebase 콘솔(Authentication → Users)에서 6자리 이상으로 설정해 주세요.
         </p>
     `;
     document.getElementById('modalOverlay').style.display = 'flex';
@@ -1436,7 +1589,7 @@ window.saveMemberPw = function(key) {
     const who = m ? m.name : '회원';
 
     if (!pw) return alert("새 비밀번호를 입력해주세요.");
-    if (pw.length < 4) return alert("비밀번호는 4자리 이상으로 정해주세요.");
+    if (pw.length < 6) return alert("비밀번호는 6자리 이상으로 정해주세요.");
 
     db.ref('bowling_v14/members/' + key).update({ pw: pw })
         .then(() => {
@@ -1787,14 +1940,48 @@ window.runAssignment = function() {
             t.matchHandy = baseHandy + femaleBonus;
         });
 
-        gameTeams[currentTargetGame] = bestFinalTeams;
+        // ✨ V19.10: 1G 일반 배정 1회로 전 게임(1G~NG) 같은 팀 자동 생성
+        //   - gameTeams[1] ... gameTeams[gameCount] 에 같은 팀(팀원·teamNo·matchHandy·👻고스트·기본 레인)을 깊은 복사
+        //   - 점수(score)는 게임별 독립 저장: 복사본의 score는 모두 0(미입력)으로 초기화 → 1G에 185점을 넣어도 2G는 그대로 빈 값
+        //   - 이미 점수가 하나라도 입력된 게임(또는 관리자가 강제 공개한 게임)은 덮어쓰지 않고 건너뜀
+        //   - 2G 등 다른 게임을 따로 재조편성(카지노 등)할 때(currentTargetGame !== 1)는 기존처럼 해당 게임만 덮어씀
+        const assignGame = currentTargetGame;
+        const assignCount = (typeof window.getAutoAssignGameCount === 'function') ? window.getAutoAssignGameCount() : 4;
+        if (!gameTeams || typeof gameTeams !== 'object') gameTeams = {};
+        const cloneTeamsDeep = (teams) => JSON.parse(JSON.stringify(teams));
+        const teamsHaveScore = (teams) => Array.isArray(teams) && teams.some(t => t && Array.isArray(t.members)
+            && t.members.some(m => m && (parseInt(m.score, 10) || 0) > 0));
 
-        db.ref('bowling_v14').update({
-            [`gameTeams/${currentTargetGame}`]: bestFinalTeams,
-            'settings/currentTab': 'progressPanel',
-            'settings/currentRankView': currentTargetGame
-        }).then(() => {
-            currentRankView = currentTargetGame; 
+        const updates = {};
+        const filledGames = [];   // 이번 배정으로 팀이 채워진 게임 번호
+        const skippedGames = [];  // 이미 점수가 있어 그대로 둔 게임 번호
+        updates[`gameTeams/${assignGame}`] = bestFinalTeams;
+        gameTeams[assignGame] = bestFinalTeams;
+        filledGames.push(assignGame);
+
+        if (assignGame === 1 && assignCount > 1) {
+            for (let g = 2; g <= assignCount; g++) {
+                const existing = gameTeams[g] || null;
+                const revealedByAdmin = (typeof window.getForceReveal === 'function') ? (window.getForceReveal(g) === true) : false;
+                if (teamsHaveScore(existing) || revealedByAdmin) {
+                    skippedGames.push(g);
+                    continue;
+                }
+                const copied = cloneTeamsDeep(bestFinalTeams);
+                copied.forEach(t => {
+                    (t.members || []).forEach(m => { if (m) m.score = 0; });
+                });
+                gameTeams[g] = copied;
+                updates[`gameTeams/${g}`] = copied;
+                filledGames.push(g);
+            }
+        }
+
+        updates['settings/currentTab'] = 'progressPanel';
+        updates['settings/currentRankView'] = assignGame;
+
+        db.ref('bowling_v14').update(updates).then(() => {
+            currentRankView = assignGame; 
             window.showPanel('progressPanel');
             const summary = bestFinalTeams.map(t => {
                 const byLane = {};
@@ -1807,7 +1994,11 @@ window.runAssignment = function() {
             const notes = [];
             if (extraAdded > 0) notes.push(`설정 인원보다 참석자가 ${extraAdded}명 많아 인원이 적은 레인부터 1명씩 추가했습니다.`);
             if (ghostCount > 0) notes.push(`빈자리 ${ghostCount}개는 👻고스트로 채웠습니다.`);
-            alert(`✅ 배정 완료! (팀 에버리지 밸런스 완벽 적용)\n\n${summary}` + (notes.length ? '\n\n' + notes.join('\n') : ''));
+            if (skippedGames.length > 0) notes.push(`이미 점수가 입력된 ${skippedGames.map(g => g + 'G').join(', ')} 팀은 그대로 두었습니다.`);
+            const headLine = (assignGame === 1 && filledGames.length > 1)
+                ? `✅ 1G~${assignCount}G 팀 배정 완료! (같은 팀으로 전 게임 점수 입력 가능)`
+                : `✅ 배정 완료! (팀 에버리지 밸런스 완벽 적용)`;
+            alert(`${headLine}\n\n${summary}` + (notes.length ? '\n\n' + notes.join('\n') : ''));
         });
     } catch (e) {
         console.error(e);
@@ -1872,7 +2063,7 @@ window.doGlobalLogin = function() {
     const loginScreen = document.getElementById('globalLoginScreen');
     const mainCont = document.getElementById('mainContainer');
     const landing = document.getElementById('landingPage');
-    const FAIL_MSG = "❌ 로그인 실패: 이름 또는 비밀번호가 맞지 않습니다.";
+    const FAIL_MSG = "❌ 로그인 실패: 이름 또는 비밀번호(6자리 이상)가 맞지 않습니다.";
 
     const enterMain = () => {
         if (landing) landing.style.display = 'none';
@@ -2731,11 +2922,32 @@ window.runGeneralAssignment = function() {
 };
 
 
+// ✨ V19.10: 1G 일반 배정 1회로 함께 만들 게임 수 (settings.gameCount 기준 · 정기 최소 4G, 번개 최소 6G)
+window.getAutoAssignGameCount = function() {
+    const modeMin = (typeof settings === 'object' && settings && settings.mode === 'lightning') ? 6 : 4;
+    let count = (typeof settings === 'object' && settings && parseInt(settings.gameCount, 10)) ? parseInt(settings.gameCount, 10) : 0;
+    if (count < modeMin) count = modeMin;
+    return count;
+};
+
+// ✨ V19.9: 오늘 게임 수(정기 4G · 번개 6G, 실제 배정된 게임이 더 크면 그만큼) — '오늘의 정모 결과'·'내 방' 게임 탭 공용
+window.getActiveGameCount = function() {
+    let count = (typeof settings === 'object' && settings && parseInt(settings.gameCount, 10)) ? parseInt(settings.gameCount, 10) : 0;
+    const modeMin = (typeof settings === 'object' && settings && settings.mode === 'lightning') ? 6 : 4;
+    if (count < modeMin) count = modeMin;
+    const gt = (typeof gameTeams === 'object' && gameTeams) ? gameTeams : {};
+    Object.keys(gt).forEach(k => {
+        const g = parseInt(k, 10) || 0;
+        if (g > count && Array.isArray(gt[k]) && gt[k].length > 0) count = g;
+    });
+    return count;
+};
+
 window.renderStatsGameTabs = function() {
     const area = document.getElementById('statsGameTabs');
     if (!area) return;
     let html = '';
-    const count = settings.gameCount || 4; 
+    const count = window.getActiveGameCount();
     for (let i = 1; i <= count; i++) {
         const isActive = (currentStatsGame === i) ? 'active' : '';
         html += `<div class="rank-tab ${isActive}" 
@@ -2754,27 +2966,141 @@ window.selectRankGame = function(gameNo) {
     if (typeof window.renderGameProgress === 'function') window.renderGameProgress();
 };
 
-window.renderCurrentGameStats = function() {
-    const teamArea = document.getElementById('currentTeamRankTable');
-    const indivArea = document.getElementById('currentIndivRankTable');
-    if (!teamArea || !indivArea) return;
+/* ── ✨ V19.9 공용 계산/표 빌더 ────────────────────────────────
+   '오늘의 정모 결과'(개인 순위)와 '내 방' 전체 합계표가
+   완전히 같은 계산 함수(computeIndivRankToday / computeGameTeamRank)를 쓰도록 분리했습니다. (수치 불일치 0) */
 
+// 🏆 게임별 팀 순위(매치핸디 포함): 원점 + 개인 핸디(H) + 매치핸디 (+ 고스트 자동 배점) = 총점
+//    → computeGameTeamRank(gameNo) 결과를 그대로 표로 그립니다. (오늘의 정모 결과의 #currentTeamRankStatsTable과 같은 표)
+window.buildTeamRankTableHtml = function(gameNo, tableId) {
+    const g = parseInt(gameNo, 10) || 1;
+    const tid = tableId || 'currentTeamRankStatsTable';
+    const teamRanks = (typeof window.computeGameTeamRank === 'function') ? window.computeGameTeamRank(g) : [];
+    if (teamRanks.length === 0) {
+        return '<div style="padding:16px; text-align:center; color:#999; background:#f8f9fa; border-radius:8px;">배정된 팀이 없습니다.</div>';
+    }
+    return `<div style="overflow-x:auto;"><table class="stats-table" id="${tid}" style="margin-top:10px;">
+        <thead><tr><th>순위</th><th>팀 (멤버)</th><th>점수 구성</th><th>총점</th></tr></thead>
+        <tbody>
+            ${teamRanks.map((tr, i) => `
+                <tr style="${i === 0 ? 'background:#fff9db; font-weight:bold;' : ''}">
+                    <td>${i === 0 ? '🥇' : i + 1}</td>
+                    <td style="text-align:left; padding-left:10px;">
+                        <b style="color:#2c3e50;">Team ${window.escHtml(String(tr.teamNo))}</b><br>
+                        <small style="color:#888;">[ ${window.escHtml(tr.members)} ]</small>
+                    </td>
+                    <td style="font-size:0.78rem; color:#666;">원점 ${tr.raw}<br>+핸디 ${tr.handicap}<br>+매치 ${tr.matchHandy}</td>
+                    <td style="font-weight:bold; color:#3498db; font-size:1.15rem;">${tr.total}</td>
+                </tr>`).join('')}
+        </tbody>
+    </table>
+    <div style="font-size:0.72rem; color:#888; text-align:right; margin-top:4px;">총점 = 원점 + 개인 핸디(H) + 매치핸디 (+ 고스트 자동 배점)</div></div>`;
+};
+
+// 🏅 오늘 개인 순위 계산 — 공개된 게임만 반영 (고스트 제외, 실제 회원만, 합계 · 에버 · 핸디 포함)
+window.computeIndivRankToday = function(genderFilter) {
+    const totalGameCount = window.getActiveGameCount();
+    let indivMap = {};
+    for (let gg = 1; gg <= totalGameCount; gg++) {
+        if (typeof window.isGameRevealed === 'function' && !window.isGameRevealed(gg)) continue;
+        const teams = gameTeams[gg] || [];
+        teams.forEach(t => {
+            ((t && t.members) ? t.members : []).forEach(m => {
+                if (!m) return;
+                const isG = String(m.name || '').includes("고스트") || !!m.isGhost;
+                const key = String(m.name || '');
+                if (!indivMap[key]) {
+                    const mInfo = (members || []).find(x => x && x.name === m.name) || { handicap: 0 };
+                    indivMap[key] = {
+                        name: m.name,
+                        scores: Array(totalGameCount).fill('-'),
+                        accumulatedTotal: 0,
+                        gamesPlayed: 0,
+                        handicap: (isG ? 0 : (parseInt(mInfo.handicap) || 0)),
+                        gender: window.isFemaleGender(mInfo.gender) ? '여' : '남',
+                        isGhost: isG
+                    };
+                }
+                const s = parseInt(m.score) || 0;
+                if (s > 0) {
+                    indivMap[key].scores[gg - 1] = s;
+                    indivMap[key].accumulatedTotal += s;
+                    indivMap[key].gamesPlayed += 1;
+                }
+            });
+        });
+    }
+    const gf = genderFilter || 'all';
+    const list = Object.values(indivMap)
+        .filter(p => !p.isGhost && !String(p.name || '').includes("고스트"))
+        .filter(p => gf === 'all' || p.gender === gf)
+        .map(p => {
+            p.finalTotal = p.accumulatedTotal + (p.handicap * p.gamesPlayed);
+            p.avg = p.gamesPlayed > 0 ? parseFloat((p.accumulatedTotal / p.gamesPlayed).toFixed(1)) : 0;
+            p.avgText = p.gamesPlayed > 0 ? p.avg.toFixed(1) : '-';
+            return p;
+        })
+        .sort((a, b) => b.finalTotal - a.finalTotal);
+    return { totalGameCount: totalGameCount, list: list };
+};
+
+// 🏅 개인 순위 표 HTML — '오늘의 정모 결과'와 '내 방' 접이식 순위표 공용 (100% 같은 계산)
+window.buildIndivRankTableHtml = function(currentGameNo, genderFilter, tableId) {
+    const cur = parseInt(currentGameNo, 10) || 1;
+    const res = window.computeIndivRankToday(genderFilter || 'all');
+    const totalGameCount = res.totalGameCount;
+    const indivList = res.list;
+    let gameHeaders = '';
+    for (let i = 1; i <= totalGameCount; i++) gameHeaders += `<th>${i}G</th>`;
+    const tidAttr = tableId ? (' id="' + tableId + '"') : '';
+    return `
+        <div style="overflow-x:auto;">
+            <table class="stats-table indiv-rank-table"${tidAttr} style="margin-top:10px;">
+                <thead>
+                    <tr>
+                        <th>순위</th>
+                        <th>이름</th>
+                        ${gameHeaders} <th style="background:#f3e5f5; color:#6a1b9a;">원점</th><th style="background:#e7f5ff; color:#1864ab;">에버</th><th style="background:#fff5f5; color:#e74c3c;">핸디반영</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${indivList.map((p, i) => `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td style="font-weight:bold; white-space:nowrap;"><span class="mb-name" data-name="${window.escHtml(p.name)}">${window.escHtml(p.name)}</span></td>
+                            ${p.scores.map((s, idx) => `
+                                <td style="${(s >= 200) ? 'color:#e74c3c; font-weight:bold;' : ((idx+1) === cur ? 'color:#222;' : 'color:#adb5bd;')} ${(idx+1) === cur ? 'background:#e7f5ff;' : ''}">
+                                    ${s}
+                                </td>
+                            `).join('')}
+                            <td style="color:#6a1b9a; font-weight:bold; background:#f3e5f5;">${p.accumulatedTotal}</td>
+                            <td style="color:#1864ab; font-weight:bold; background:#e7f5ff;">${p.avgText}</td>
+                            <td style="color:#e74c3c; font-weight:bold; background:#fff5f5;">${p.finalTotal}</td>
+                        </tr>`).join('')}
+                </tbody>
+            </table>
+            <div style="font-size:0.72rem; color:#888; text-align:right; margin-top:4px;">에버 = 원점 ÷ 친 게임 수 · 핸디반영 = 원점 + (핸디 × 친 게임 수) · 공개된 게임만 반영</div>
+        </div>`;
+};
+
+window.renderCurrentGameStats = function() {
+    const indivArea = document.getElementById('currentIndivRankTable');
+    if (!indivArea) return;
+    // ✨ V19.9: '오늘의 정모 결과'에서 팀 순위 섹션은 제거됨 (팀별 점수·순위는 내 방 게임 탭에서만 표시)
+    const teamArea = document.getElementById('currentTeamRankTable');
     const g = currentStatsGame || 1;
     const gData = gameTeams[g] || [];
     const lockBox = document.getElementById('gameLockBox');
     const lockNotice = document.getElementById('gameLockNotice');
     const adminBtn = document.getElementById('gameRevealAdminBtn');
     const revealArea = document.getElementById('gameRevealArea');
-    const teamTitle = document.getElementById('teamRankTitle');
     const isMgr = (typeof window.isManagerUser === 'function') && window.isManagerUser();
-    // ✨ V19.4: 팀 순위 제목은 지금 선택한 게임 탭(g)을 따라갑니다 (매치핸디 포함 표기 유지)
-    if (teamTitle) teamTitle.textContent = '🏆 ' + g + 'G 팀 순위 (매치핸디 포함)';
 
     if (gData.length === 0) {
         if (lockBox) lockBox.style.display = 'none';
         if (revealArea) revealArea.style.display = 'block';
-        teamArea.innerHTML = '<div style="padding:30px; text-align:center; color:#999;">배정된 팀이 없습니다.</div>';
-        indivArea.innerHTML = '';
+        if (teamArea) teamArea.innerHTML = '';
+        indivArea.innerHTML = '<div style="padding:30px; text-align:center; color:#999;">배정된 팀이 없습니다.</div>';
         return;
     }
 
@@ -2792,111 +3118,18 @@ window.renderCurrentGameStats = function() {
                 ? '<button type="button" class="rank-admin-btn" onclick="window.toggleForceReveal(' + g + ')">🔓 ' + g + 'G 순위 바로 공개</button>'
                 : '';
         }
-        teamArea.innerHTML = '';
+        if (teamArea) teamArea.innerHTML = '';
         indivArea.innerHTML = '';
         return;
     }
 
     if (lockBox) lockBox.style.display = 'none';
     if (revealArea) revealArea.style.display = 'block';
-    // ✨ V19.4: '🔒 순위 다시 숨기기' 버튼(이미 공개된 화면의 토글 UI)은 삭제 — 전원 입력 완료 시 자동 공개 규칙 유지
+    if (teamArea) teamArea.innerHTML = '';
 
-    // ✨ V19.4: (매치핸디 포함) 팀 순위 — 기존 #liveRankArea(실시간 순위)에 있던 팀 순위 표를
-    //   '🏆 팀 순위'가 있던 이 자리로 옮겨 팀 순위가 화면에 딱 1번만 나오도록 정리
-    const teamRanks = (typeof window.computeGameTeamRank === 'function') ? window.computeGameTeamRank(g) : [];
-
-    teamArea.innerHTML = teamRanks.length === 0
-        ? '<div style="padding:16px; text-align:center; color:#999; background:#f8f9fa; border-radius:8px;">배정된 팀이 없습니다.</div>'
-        : `<div style="overflow-x:auto;"><table class="stats-table" id="currentTeamRankStatsTable" style="margin-top:10px;">
-            <thead><tr><th>순위</th><th>팀 (멤버)</th><th>점수 구성</th><th>총점</th></tr></thead>
-            <tbody>
-                ${teamRanks.map((tr, i) => `
-                    <tr style="${i === 0 ? 'background:#fff9db; font-weight:bold;' : ''}">
-                        <td>${i === 0 ? '🥇' : i + 1}</td>
-                        <td style="text-align:left; padding-left:10px;">
-                            <b style="color:#2c3e50;">Team ${tr.teamNo}</b><br>
-                            <small style="color:#888;">[ ${window.escHtml(tr.members)} ]</small>
-                        </td>
-                        <td style="font-size:0.78rem; color:#666;">원점 ${tr.raw}<br>+핸디 ${tr.handicap}<br>+매치 ${tr.matchHandy}</td>
-                        <td style="font-weight:bold; color:#3498db; font-size:1.15rem;">${tr.total}</td>
-                    </tr>`).join('')}
-            </tbody>
-        </table>
-        <div style="font-size:0.72rem; color:#888; text-align:right; margin-top:4px;">총점 = 원점 + 개인 핸디(H) + 매치핸디</div></div>`;
-
-    let indivMap = {};
-    const totalGameCount = settings.gameCount || 4; 
-
-    let gameHeaders = "";
-    for (let i = 1; i <= totalGameCount; i++) {
-        gameHeaders += `<th>${i}G</th>`;
-    }
-
-    // ✨ V19.0 공개된 게임의 점수만 개인 누적 순위에 반영 (잠긴 게임 점수는 공개 전까지 숨김)
-    for (let gg = 1; gg <= totalGameCount; gg++) {
-        if (typeof window.isGameRevealed === 'function' && !window.isGameRevealed(gg)) continue;
-        const teams = gameTeams[gg] || [];
-        teams.forEach(t => {
-            t.members.forEach(m => {
-                const isG = m.name.includes("고스트") || m.isGhost;
-                if (!indivMap[m.name]) {
-                    const mInfo = members.find(x => x.name === m.name) || { handicap: 0 };
-                    indivMap[m.name] = { 
-                        name: m.name, 
-                        scores: Array(totalGameCount).fill('-'), 
-                        accumulatedTotal: 0,
-                        gamesPlayed: 0,
-                        handicap: (isG ? 0 : (parseInt(mInfo.handicap) || 0)),
-                        gender: window.isFemaleGender(mInfo.gender) ? '여' : '남'
-                    };
-                }
-                const s = parseInt(m.score) || 0;
-                if(s > 0) {
-                    indivMap[m.name].scores[gg-1] = s;
-                    indivMap[m.name].accumulatedTotal += s;
-                    indivMap[m.name].gamesPlayed += 1;
-                }
-            });
-        });
-    }
-
-    const genderFilter = currentGenderFilter || 'all'; 
-
-    let indivList = Object.values(indivMap)
-        .filter(p => !p.name.includes("고스트")) 
-        .filter(p => genderFilter === 'all' || p.gender === genderFilter)
-        .map(p => {
-            p.finalTotal = p.accumulatedTotal + (p.handicap * p.gamesPlayed);
-            return p;
-        }).sort((a, b) => b.finalTotal - a.finalTotal);
-
-    indivArea.innerHTML = `
-        <div style="overflow-x:auto;">
-            <table class="stats-table indiv-rank-table" style="margin-top:10px;">
-                <thead>
-                    <tr>
-                        <th>순위</th>
-                        <th>이름</th>
-                        ${gameHeaders} <th style="background:#f3e5f5; color:#6a1b9a;">원점</th><th style="background:#fff5f5; color:#e74c3c;">핸디반영</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${indivList.map((p, i) => `
-                        <tr>
-                            <td>${i + 1}</td>
-                            <td style="font-weight:bold; white-space:nowrap;"><span class="mb-name" data-name="${window.escHtml(p.name)}">${p.name}</span></td>
-                            ${p.scores.map((s, idx) => `
-                                <td style="${(s >= 200) ? 'color:#e74c3c; font-weight:bold;' : ((idx+1) === currentStatsGame ? 'color:#222;' : 'color:#adb5bd;')} ${(idx+1) === currentStatsGame ? 'background:#e7f5ff;' : ''}">
-                                    ${s}
-                                </td>
-                            `).join('')}
-                            <td style="color:#6a1b9a; font-weight:bold; background:#f3e5f5;">${p.accumulatedTotal}</td>
-                            <td style="color:#e74c3c; font-weight:bold; background:#fff5f5;">${p.finalTotal}</td>
-                        </tr>`).join('')}
-                </tbody>
-            </table>
-            <div style="font-size:0.72rem; color:#888; text-align:right; margin-top:4px;">핸디반영 = 원점 + (핸디 × 친 게임 수) · 공개된 게임만 반영</div>
-        </div>`;
+    // ✨ V19.9: 개인 순위는 공용 빌더(#buildIndivRankTableHtml)로 — 오늘의 정모 결과 전용 계산·표
+    const genderFilter = currentGenderFilter || 'all';
+    indivArea.innerHTML = window.buildIndivRankTableHtml(g, genderFilter);
 };
 
 // 🛠️ [원상 복구] 완벽하게 맞았던 통계 화면 출력 로직
@@ -3214,7 +3447,7 @@ window.getWeightedStats = function(name) {
 
 window.renderGameProgress = function() {
     // ✨ V19.4: 팀별 상세 점수판(#progressBox·#teamCardArea)과 실시간 순위(#liveRankArea) 영역이 삭제되어
-    //   '오늘의 정모 결과'의 게임별 순위(팀 순위(매치핸디 포함) + 개인 순위)만 다시 그립니다.
+    //   '오늘의 정모 결과'의 게임별 순위(개인 순위)만 다시 그립니다. (V19.9: 팀 순위는 내 방 게임 탭에서만)
     if (typeof window.renderCurrentGameStats === 'function') window.renderCurrentGameStats();
 };
 
@@ -5084,7 +5317,9 @@ window.showArchiveDetail = function(date, type, targetId) {
         indivList.forEach((p, i) => {
             const avg = p.gameCount > 0 ? Math.round(p.totalScore / p.gameCount) : 0;
             const avgStyle = avg >= 200 ? 'color:#e74c3c; font-weight:bold;' : 'color:#555;';
-            const gameTxt = (p.scores || []).map((s, gi) => (gi + 1) + 'G ' + (s > 0 ? s : '-')).join(' · ');
+            // ✨ V19.9(#5859): '게임별 점수'는 1G·2G… 라벨 없이 실제 입력된 점수만 순서대로 나열
+            const playedScores = (p.scores || []).map(s => parseInt(s, 10) || 0).filter(s => s > 0);
+            const gameTxt = playedScores.length ? playedScores.join(' · ') : '-';
             html += `<tr>
                         <td>${i + 1}</td>
                         <td style="font-weight:bold; white-space:nowrap;">${i === 0 ? '👑 ' : ''}${window.escHtml(p.name)}</td>
@@ -5333,7 +5568,7 @@ window.updateUI = function() {
 /* ============================================================
    ⚡ [순위 계산] 팀 순위(매치핸디 포함) · 개인 누적 순위 유틸
    - ✨ V19.4: 실시간 순위 영역(#liveRankArea)은 삭제됐지만,
-     - computeGameTeamRank → [오늘의 정모 결과] 팀 순위(매치핸디 포함) 표 + 내 방 팀 등수 배지,
+     - computeGameTeamRank → [내 방] 접이식 순위표 팀 순위(매치핸디 포함) 표 · 팀 등수 배지 · 게임별 1~3위 요약,
      - computeTodayRank → 이전 버전 호환용 유틸로 그대로 둡니다.
    - 점수가 Firebase에 저장될 때마다 updateUI → renderAllStats 가 다시 그리면서 자동 갱신됩니다.
    ============================================================ */
@@ -5953,13 +6188,12 @@ window.getMemberCardData = function(name) {
     };
 };
 
-/* ── ⑤ 개인 방(마이볼링): 오늘 배정 팀·레인 조회 + 점수 입력·저장 ── */
+/* ── ⑤ 개인 방(마이볼링): ✨ V19.9 게임별 탭 · 선택 게임 점수 1칸 · 게임별 팀 현황 · 전체 합계 접이식 ── */
 window.getMyRoomAssignments = function(name) {
     const target = String(name || '').trim();
     const out = [];
     if (!target) return out;
-    const gCount = (typeof settings === 'object' && settings && settings.gameCount)
-        ? (parseInt(settings.gameCount) || 4) : 4;
+    const gCount = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
     for (let g = 1; g <= gCount; g++) {
         const teams = (gameTeams && gameTeams[g]) ? gameTeams[g] : [];
         for (let ti = 0; ti < teams.length; ti++) {
@@ -5998,86 +6232,172 @@ window.myRoomLaneText = function(lane) {
     return (lane === null || lane === undefined) ? '-' : (lane + 'L');
 };
 
-window.myRoomAssignHtml = function(name, assignments) {
-    if (!assignments || assignments.length === 0) {
-        return '<div class="mr-assign mr-none" id="myRoomAssign">'
-            + '<div class="mr-wait-main">⏳ 아직 조편성(게임 시작) 전입니다. 관리자가 게임을 시작하면 여기에 내 팀·레인과 점수 입력칸이 바로 나타납니다.</div>'
-            + '<div class="mr-wait-sub">📍 오늘 배정 · 아직 팀·레인 배정 전입니다</div>'
-            + '</div>';
+// ✨ V19.9: 내 방 상태 — 선택한 게임 탭(사용자가 직접 고른 탭은 실시간 갱신 중에도 유지) · 전체 합계 접이식(기본 접힘)
+window.myRoomGame = 1;
+window.myRoomGamePicked = false;
+window.myRoomTotalOpen = false;
+
+// ✨ V19.10: 내 방 게임 탭 이동 잠금 — '결과를 입력하면 이동 가능'
+//   - 1G는 항상 열림.
+//   - g>=2 탭은 방 주인이 (g-1)G 점수를 입력·저장했거나, gG에 이미 점수가 저장돼 있으면 열림.
+//   - (g-1)G에 배정 자체가 없는 예외 흐름(카지노 등)에서는 잠그지 않습니다.
+//   - 관리자·모임장(isManagerUser)은 실수 방지를 위해 기본은 같지만 자유 이동을 허용합니다.
+window.myRoomTabLocked = function(name, g, assignments) {
+    const game = parseInt(g, 10) || 1;
+    if (game <= 1) return false;
+    if (typeof window.isManagerUser === 'function' && window.isManagerUser()) return false;
+    const list = assignments || window.getMyRoomAssignments(name);
+    const find = (gg) => list.find(x => x.game === gg) || null;
+    const cur = find(game);
+    if (cur && cur.score > 0) return false;
+    const prev = find(game - 1);
+    if (!prev) return false;
+    return !(prev.score > 0);
+};
+
+window.myRoomLockedMessage = function(g) {
+    const game = parseInt(g, 10) || 2;
+    return '🔒 먼저 ' + (game - 1) + 'G 점수를 입력·저장해 주세요.';
+};
+
+// ✨ V19.10: 내 방 잠금 안내 토스트 (잠긴 탭을 눌렀을 때 화면 하단에 잠깐 표시)
+window.showMyRoomToast = function(msg) {
+    const panel = document.getElementById('myRoomPanel');
+    if (!panel) return;
+    let el = document.getElementById('myRoomToast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'myRoomToast';
+        el.className = 'mr-toast';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        panel.appendChild(el);
     }
-    const first = assignments[0];
-    const distinct = [];
-    assignments.forEach(a => {
-        const key = String(a.teamNo) + '|' + String(a.lane);
-        if (!distinct.some(d => d.key === key)) distinct.push({ key: key, teamNo: a.teamNo, lane: a.lane });
-    });
-    let h = '<div class="mr-assign" id="myRoomAssign">'
-        + '<div class="mr-assign-title">📍 오늘 배정</div>';
-    if (distinct.length === 1) {
-        h += '<div class="mr-assign-main">Team ' + window.escHtml(first.teamNo)
-            + ' · 레인 <span class="mr-lane">' + window.escHtml(window.myRoomLaneText(first.lane)) + '</span></div>';
-    } else {
-        h += '<div class="mr-assign-main">Team ' + window.escHtml(first.teamNo)
-            + ' · 레인 <span class="mr-lane">' + window.escHtml(window.myRoomLaneText(first.lane)) + '</span>'
-            + ' <small style="font-size:12px; color:#868e96; font-weight:bold;">(' + first.game + 'G 기준)</small></div>'
-            + '<div class="mr-assign-per">'
-            + assignments.map(a => '<span class="mr-assign-chip">' + a.game + 'G · Team '
-                + window.escHtml(a.teamNo) + ' · ' + window.escHtml(window.myRoomLaneText(a.lane)) + '</span>').join('')
-            + '</div>';
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window.__myRoomToastTimer);
+    window.__myRoomToastTimer = setTimeout(function() { el.classList.remove('show'); }, 2800);
+};
+
+// ✨ V19.10: 점수 저장 전에는 다음 게임 탭이 잠겨 있다는 안내 (점수 저장 직후 사라짐)
+window.myRoomUnlockHintText = function(name, g, assignments) {
+    const game = parseInt(g, 10) || 1;
+    const count = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
+    if (game >= count) return '';
+    if (!window.myRoomTabLocked(name, game + 1, assignments)) return '';
+    return '🔒 ' + (game + 1) + 'G 탭은 ' + game + 'G 점수를 입력·저장하면 열립니다.';
+};
+
+// ✨ V19.9: 내 방을 열 때 자동으로 '현재 진행 중인 첫 미완료 게임' 탭 (모두 끝났으면 1G) — getActiveGameCount 기반
+//   ✨ V19.10: 잠긴 탭은 자동 선택에서 건너뜀 (열려 있는 첫 미완료 게임)
+window.myRoomAutoSelectGame = function(assignments, name) {
+    const count = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
+    let firstAssigned = 0;
+    let firstUnlocked = 0;
+    for (let g = 1; g <= count; g++) {
+        const teams = (gameTeams && gameTeams[g]) ? gameTeams[g] : [];
+        if (!Array.isArray(teams) || teams.length === 0) continue;
+        if (!firstAssigned) firstAssigned = g;
+        if (window.myRoomTabLocked(name, g, assignments)) continue;
+        if (!firstUnlocked) firstUnlocked = g;
+        const revealed = (typeof window.isGameRevealed === 'function') ? window.isGameRevealed(g) : false;
+        if (!revealed) return g;
+    }
+    return firstUnlocked || firstAssigned || 1;
+};
+
+// 선택한 게임(g)에서 방 주인이 속한 팀 번호
+window.myRoomMyTeamNo = function(name, g) {
+    const target = String(name || '').trim();
+    const teams = (gameTeams && gameTeams[g]) ? (gameTeams[g] || []) : [];
+    for (let i = 0; i < teams.length; i++) {
+        const t = teams[i];
+        if (!t) continue;
+        const found = (t.members || []).some(m => m && !(m.isGhost || String(m.name || '').includes('고스트'))
+            && String(m.name || '').trim() === target);
+        if (found) return t.teamNo;
+    }
+    return null;
+};
+
+// 게임 탭 상태 정보 (탭 버튼 · 실시간 갱신 공용)
+window.myRoomGameTabInfo = function(g) {
+    const teams = (gameTeams && gameTeams[g]) ? (gameTeams[g] || []) : [];
+    const hasTeams = Array.isArray(teams) && teams.length > 0;
+    const revealed = (typeof window.isGameRevealed === 'function') ? window.isGameRevealed(g) : false;
+    const prog = (typeof window.getGameScoreProgress === 'function') ? window.getGameScoreProgress(g) : { scored: 0, total: 0 };
+    let state = 'idle', sub = '—';
+    if (hasTeams && revealed) { state = 'done'; sub = '✅'; }
+    else if (hasTeams) { state = 'playing'; sub = prog.scored + '/' + prog.total; }
+    return { game: g, hasTeams: hasTeams, revealed: revealed, prog: prog, state: state, sub: sub };
+};
+
+window.myRoomTabsHtml = function(name, assignments) {
+    const count = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
+    let sel = parseInt(window.myRoomGame, 10) || 1;
+    if (sel < 1 || sel > count) sel = 1;
+    window.myRoomGame = sel;
+    let h = '<div class="mr-gtabs" id="myRoomGameTabs" role="tablist" aria-label="게임 선택">';
+    for (let g = 1; g <= count; g++) {
+        const info = window.myRoomGameTabInfo(g);
+        const locked = window.myRoomTabLocked(name, g, assignments);
+        const active = (g === sel);
+        const aria = locked
+            ? (g + 'G 잠김 — 먼저 ' + (g - 1) + 'G 점수를 입력·저장해 주세요')
+            : (g + 'G' + (info.state === 'done' ? ' 결과 공개' : (info.state === 'playing' ? ' ' + info.prog.scored + '/' + info.prog.total + '명 입력' : ' 배정 전')));
+        h += '<button type="button" class="mr-gtab' + (active ? ' active' : '') + ' is-' + info.state + (locked ? ' is-locked' : '') + '"'
+            + ' role="tab" aria-selected="' + (active ? 'true' : 'false') + '"'
+            + ' aria-disabled="' + (locked ? 'true' : 'false') + '"'
+            + ' data-game="' + g + '" data-state="' + info.state + '" data-locked="' + (locked ? '1' : '0') + '" aria-label="' + aria + '"'
+            + ' onclick="window.selectMyRoomGame(' + g + ')">'
+            + '<span class="mr-gtab-main">' + (locked ? '🔒 ' : '') + g + 'G</span>'
+            + '<span class="mr-gtab-sub">' + info.sub + '</span></button>';
     }
     h += '</div>';
     return h;
 };
 
+// 배정 전 대기 화면 (유지)
+window.myRoomWaitHtml = function() {
+    return '<div class="mr-assign mr-none" id="myRoomAssign">'
+        + '<div class="mr-wait-main">⏳ 아직 조편성(게임 시작) 전입니다. 관리자가 게임을 시작하면 여기에 내 팀·레인과 점수 입력칸이 바로 나타납니다.</div>'
+        + '<div class="mr-wait-sub">📍 오늘 배정 · 아직 팀·레인 배정 전입니다</div>'
+        + '</div>';
+};
+
+// ① 선택한 게임(g)의 내 점수 입력칸 — 딱 1칸 (+ 💾 점수 저장)
 window.myRoomScoreHtml = function(name, assignments) {
     if (!assignments || assignments.length === 0) return '';
-    const gCount = (typeof settings === 'object' && settings && settings.gameCount)
-        ? (parseInt(settings.gameCount) || 4) : 4;
-    const byGame = {};
-    assignments.forEach(a => { byGame[a.game] = a; });
+    const g = parseInt(window.myRoomGame, 10) || 1;
+    const a = assignments.find(x => x.game === g) || null;
     const canEdit = window.myRoomCanEdit(name);
-
-    let h = '<div class="mr-score-box" id="myRoomScoreBox" data-name="' + window.escHtml(name) + '">'
-        + '<div class="mr-score-head"><span class="mr-score-title">🎳 오늘 점수 (1G~' + gCount + 'G)</span>'
-        + '<span class="mr-score-hint">0~300점</span></div>';
-
-    if (canEdit) {
-        for (let g = 1; g <= gCount; g++) {
-            const a = byGame[g];
-            if (!a) {
-                h += '<div class="mr-score-row"><span class="mr-score-label">' + g + 'G <small>아직 배정 전</small></span>'
-                    + '<span class="mr-score-ro mr-empty">-</span></div>';
-                continue;
-            }
-            const val = a.score > 0 ? a.score : '';
-            h += '<div class="mr-score-row">'
-                + '<span class="mr-score-label">' + g + 'G <small>Team ' + window.escHtml(a.teamNo)
-                + ' · ' + window.escHtml(window.myRoomLaneText(a.lane)) + '</small></span>'
-                + '<input type="number" inputmode="numeric" min="0" max="300" maxlength="3" placeholder="0" class="mr-score-input"'
-                + ' data-game="' + g + '" data-team="' + window.escHtml(a.teamNo) + '" data-member="' + window.escHtml(name) + '"'
-                + ' aria-label="' + window.escHtml(name) + ' ' + g + 'G 점수" value="' + val + '"'
-                + ' onfocus="window.isScoreEditing=true; if(this.value==\'0\') this.value=\'\';"'
-                + ' onblur="window.onMyRoomScoreBlur(this, event)"'
-                + ' oninput="if(this.value.length > 3) this.value = this.value.slice(0, 3); if(parseInt(this.value) > 300) this.value = 300;">'
-                + '</div>';
-        }
-        h += '<div class="mr-save-msg" id="myRoomSaveMsg"></div>'
-            + '<button type="button" class="universal-btn mr-save-btn" id="myRoomSaveBtn" style="background:#0ca678; margin:0;" onclick="window.saveMyRoomScores()">💾 점수 저장</button>'
+    let h = '<div class="mr-score-box mr-single" id="myRoomScoreBox" data-game="' + g + '" data-name="' + window.escHtml(name) + '">'
+        + '<div class="mr-score-head"><span class="mr-score-title" id="myRoomScoreTitle">🎳 <span id="myRoomScoreGame">' + g + 'G</span>'
+        + (a ? ' · <span id="myRoomScoreMeta">Team ' + window.escHtml(a.teamNo) + ' · 레인 ' + window.escHtml(window.myRoomLaneText(a.lane)) + '</span>'
+             : ' · <span id="myRoomScoreMeta">아직 배정 전</span>')
+        + '</span><span class="mr-score-hint">0~300점</span></div>';
+    if (!a) {
+        h += '<div class="mr-lock-hint" id="myRoomLockHint">⏳ ' + g + 'G는 아직 배정 전입니다. 관리자가 배정하면 바로 입력칸이 나타납니다.</div>';
+    } else if (canEdit) {
+        const val = a.score > 0 ? a.score : '';
+        h += '<div class="mr-score-single">'
+            + '<input type="number" inputmode="numeric" min="0" max="300" maxlength="3" placeholder="점수" class="mr-score-input mr-score-input-big"'
+            + ' data-game="' + g + '" data-team="' + window.escHtml(a.teamNo) + '" data-member="' + window.escHtml(name) + '"'
+            + ' aria-label="' + window.escHtml(name) + ' ' + g + 'G 점수" value="' + val + '"'
+            + ' onfocus="window.isScoreEditing=true; if(this.value==\'0\') this.value=\'\';"'
+            + ' onblur="window.onMyRoomScoreBlur(this, event)"'
+            + ' oninput="if(this.value.length > 3) this.value = this.value.slice(0, 3); if(parseInt(this.value) > 300) this.value = 300;">'
+            + '<button type="button" class="universal-btn mr-save-btn-single" id="myRoomSaveBtn" onclick="window.saveMyRoomScores()">💾 점수 저장</button>'
+            + '</div>'
+            + '<div class="mr-save-msg" id="myRoomSaveMsg"></div>'
+            + ((window.myRoomUnlockHintText(name, g, assignments) !== '')
+                ? '<div class="mr-unlock-hint" id="myRoomUnlockHint">' + window.escHtml(window.myRoomUnlockHintText(name, g, assignments)) + '</div>'
+                : '')
             + '<div class="mr-score-note">입력칸을 벗어나거나 저장 버튼을 누르면 <b>순위 · 기록</b>에 바로 반영됩니다.</div>';
     } else {
-        for (let g = 1; g <= gCount; g++) {
-            const a = byGame[g];
-            if (!a) {
-                h += '<div class="mr-score-row"><span class="mr-score-label">' + g + 'G <small>아직 배정 전</small></span>'
-                    + '<span class="mr-score-ro mr-empty">-</span></div>';
-                continue;
-            }
-            h += '<div class="mr-score-row"><span class="mr-score-label">' + g + 'G <small>Team '
-                + window.escHtml(a.teamNo) + ' · ' + window.escHtml(window.myRoomLaneText(a.lane)) + '</small></span>'
-                + '<span class="mr-score-ro mr-score-val' + (a.score > 0 ? '' : ' mr-empty') + '" data-game="' + g + '">'
-                + (a.score > 0 ? a.score + '점' : '미입력') + '</span></div>';
-        }
-        h += '<div class="mr-lock-hint" id="myRoomLockHint">🔒 점수 입력·수정은 본인 또는 관리자만 할 수 있습니다.</div>';
+        h += '<div class="mr-score-single-ro"><span class="mr-score-ro mr-score-val' + (a.score > 0 ? '' : ' mr-empty') + '" data-game="' + g + '">'
+            + (a.score > 0 ? a.score + '점' : '미입력') + '</span></div>'
+            + '<div class="mr-lock-hint" id="myRoomLockHint">🔒 점수 입력·수정은 본인 또는 관리자만 할 수 있습니다.</div>';
     }
     h += '</div>';
     return h;
@@ -6110,7 +6430,7 @@ window.onMyRoomScoreBlur = function(el, ev) {
         const msg = document.getElementById('myRoomSaveMsg');
         if (msg) msg.innerText = '✅ ' + gameNo + 'G ' + (res.value > 0 ? res.value + '점 저장됨' : '점수 지움(0점)');
     }
-    // 입력 중이라 미뤄둔 실시간 전환(팀·레인 배정)이 있으면 포커스가 빠진 뒤 반영한다
+    // 입력 중이라 미뤄둔 실시간 전환(팀·레인 배정 등)이 있으면 포커스가 빠진 뒤 반영한다
     if (window.__myRoomPendingRefresh) {
         window.__myRoomPendingRefresh = false;
         setTimeout(function() {
@@ -6119,7 +6439,7 @@ window.onMyRoomScoreBlur = function(el, ev) {
     }
 };
 
-// 개인 방 💾 점수 저장 버튼: 모든 게임 점수 검증 후 회원별 경로에 .set() 저장
+// 개인 방 💾 점수 저장 버튼: 선택한 게임의 점수 1칸 검증 후 회원별 경로에 .set() 저장
 window.saveMyRoomScores = function() {
     const box = document.getElementById('myRoomScoreBox');
     if (!box) return false;
@@ -6176,108 +6496,486 @@ window.saveMyRoomScores = function() {
     return true;
 };
 
-// 개인 방 배정·점수 영역의 '구조 서명' (게임 수 · 편집 권한 · 게임별 팀/레인/위치)
-//   → 값이 바뀌면(배정 전 → 게임 시작 배정 등) 방 안 내용을 다시 그려 즉시 전환한다.
+// ② 선택한 게임(g)의 대기/결과 안내 + 배정된 모든 팀 카드 (읽기 전용 · 하나로 통합)
+window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
+    if (!assignments || assignments.length === 0) return '';
+    const g = parseInt(gameNo, 10) || parseInt(window.myRoomGame, 10) || 1;
+    const gData = (gameTeams && gameTeams[g]) ? (gameTeams[g] || []) : [];
+    if (!Array.isArray(gData) || gData.length === 0) {
+        return '<div class="mr-team-box" id="myRoomTeamStatus" data-game="' + g + '" data-revealed="0">'
+            + '<div class="mr-team-empty-box" id="myRoomNoTeams">⏳ ' + g + 'G는 아직 배정된 팀이 없습니다.</div></div>';
+    }
+    const revealed = (typeof window.isGameRevealed === 'function') ? window.isGameRevealed(g) : false;
+    const prog = (typeof window.getGameScoreProgress === 'function') ? window.getGameScoreProgress(g) : { scored: 0, total: 0 };
+    const count = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
+    const myTeamNo = window.myRoomMyTeamNo(name, g);
+
+    // 다음 게임(배정된 팀이 있는 가장 가까운 다음 게임) — 결과 공개 시 [NG로 이동 →] 편의 버튼
+    let nextGame = null;
+    for (let gg = g + 1; gg <= count; gg++) {
+        const t = (gameTeams && gameTeams[gg]) ? (gameTeams[gg] || []) : [];
+        if (Array.isArray(t) && t.length > 0) { nextGame = gg; break; }
+    }
+
+    let noticeHtml = '';
+    if (revealed) {
+        noticeHtml = '<div class="mr-notice-bar mr-notice-done" id="myRoomGameNotice" data-game="' + g + '">🏆 ' + g + 'G 결과 공개 완료!'
+            + (nextGame ? ' <button type="button" class="mr-next-game-btn" id="myRoomNextGameBtn" data-next="' + nextGame + '" onclick="window.selectMyRoomGame(' + nextGame + ')">' + nextGame + 'G로 이동 →</button>' : '')
+            + '</div>';
+    } else {
+        noticeHtml = '<div class="mr-notice-bar mr-notice-wait" id="myRoomGameNotice" data-game="' + g + '">⏳ ' + g + 'G: ' + prog.total + '명 중 ' + prog.scored + '명 입력 완료 — 전원 입력 후 순위가 공개됩니다</div>';
+    }
+
+    // 팀 총점은 computeGameTeamRank(g) 한 번만 계산해 그대로 사용 (1점 오차 0)
+    const ranks = (typeof window.computeGameTeamRank === 'function') ? window.computeGameTeamRank(g) : [];
+    const rankByTeam = {};
+    (ranks || []).forEach((r, i) => {
+        rankByTeam[String(r.teamNo)] = {
+            rank: i + 1, raw: parseInt(r.raw) || 0, handicap: parseInt(r.handicap) || 0,
+            matchHandy: parseInt(r.matchHandy) || 0, total: parseInt(r.total) || 0
+        };
+    });
+
+    const isGhostMember = (m) => !!m && (!!m.isGhost || String(m.name || '').includes('고스트'));
+    const normName = (m) => String((m && m.name) || '').trim();
+    const scoreOf = (m) => parseInt(m && m.score) || 0;
+    const handyOf = (m) => {
+        const v = (typeof window.getMemberHandy === 'function') ? window.getMemberHandy(m) : 0;
+        return parseInt(v, 10) || 0;
+    };
+
+    // 진행 중: 내 팀 맨 위 → 나머지 팀 번호 순 / 공개 후: computeGameTeamRank(g) 총점 내림차순
+    let orderedTeams = [];
+    if (revealed) {
+        (ranks || []).forEach(r => {
+            const t = gData.find(x => x && String(x.teamNo) === String(r.teamNo));
+            if (t && orderedTeams.indexOf(t) < 0) orderedTeams.push(t);
+        });
+        gData.forEach(t => { if (t && orderedTeams.indexOf(t) < 0) orderedTeams.push(t); });
+    } else {
+        orderedTeams = gData.slice().sort((a, b) => {
+            const am = (myTeamNo !== null && String(a.teamNo) === String(myTeamNo)) ? 0 : 1;
+            const bm = (myTeamNo !== null && String(b.teamNo) === String(myTeamNo)) ? 0 : 1;
+            if (am !== bm) return am - bm;
+            return (parseInt(a.teamNo, 10) || 0) - (parseInt(b.teamNo, 10) || 0);
+        });
+    }
+
+    const medalOf = (rk) => rk === 1 ? '🥇' : rk === 2 ? '🥈' : rk === 3 ? '🥉' : '';
+    const safeId = (v) => String(v).replace(/[^0-9A-Za-z_-]/g, '_');
+
+    const cardsHtml = orderedTeams.map(team => {
+        const tNo = String(team.teamNo);
+        const isMyTeam = (myTeamNo !== null && tNo === String(myTeamNo));
+        const rk = rankByTeam[tNo] || null;
+        const members = Array.isArray(team.members) ? team.members : [];
+        const raw = rk ? rk.raw : members.reduce((s, m) => s + scoreOf(m), 0);
+        const hAll = rk ? rk.handicap : members.reduce((s, m) => s + handyOf(m), 0);
+        const mh = rk ? rk.matchHandy : (parseInt(team.matchHandy) || 0);
+        const total = rk ? rk.total : (raw + hAll + mh);
+        const ghostSum = members.reduce((s, m) => s + (isGhostMember(m) ? handyOf(m) : 0), 0);
+        const hReal = Math.max(0, hAll - ghostSum);
+
+        const rowsHtml = members.map(m => {
+            if (!m) return '';
+            if (isGhostMember(m)) {
+                const gv = handyOf(m);
+                return '<tr class="mr-team-ghost-row" data-member="👻고스트">'
+                    + '<td class="mr-team-name">👻고스트</td>'
+                    + '<td class="mr-team-ghost-cell">👻</td>'
+                    + '<td class="mr-team-empty">-</td><td class="mr-team-empty">-</td>'
+                    + '<td class="mr-team-total">' + gv + '</td></tr>';
+            }
+            const nm = normName(m);
+            const sc = scoreOf(m);
+            const hv = handyOf(m);
+            const isMe = (nm === String(name || '').trim());
+            const label = window.escHtml(nm)
+                + (hv > 0 ? '<span class="mr-handy">(' + hv + ')</span>' : '')
+                + (isMe ? ' <small style="color:#1971c2; font-weight:900;">(나)</small>' : '');
+            const scoreCell = sc > 0
+                ? '<td class="mr-team-score">' + sc + '</td>'
+                : '<td class="mr-team-wait mr-team-empty">대기</td>';
+            return '<tr class="' + (isMe ? 'is-me' : '') + '" data-member="' + window.escHtml(nm) + '">'
+                + '<td class="mr-team-name">' + label + '</td>'
+                + scoreCell
+                + '<td class="mr-team-empty">-</td><td class="mr-team-empty">-</td>'
+                + '<td class="mr-team-total">' + (sc + hv) + '</td></tr>';
+        }).join('');
+
+        // 팀 합계 행: 매치핸디(여성 보너스 포함) · 고스트(자동 배점 m.avg, 없으면 -) · 총합계(computeGameTeamRank(g).total) 1회씩만
+        const sumRow = '<tr class="mr-team-sum-row" data-row="sum">'
+            + '<td class="mr-team-sum-label" colspan="2">팀 합계 <small>원점 ' + raw + ' · 핸디 ' + hReal + '</small></td>'
+            + '<td class="mr-team-match">' + mh + '</td>'
+            + '<td class="mr-team-ghost">' + (ghostSum > 0 ? ghostSum : '-') + '</td>'
+            + '<td class="mr-team-total">' + total + '</td></tr>';
+
+        const medal = rk ? medalOf(rk.rank) : '';
+        const cardHead = '<div class="mr-team-card-head">'
+            + ((revealed && rk) ? '<span class="mr-rank-pill">' + (medal ? medal + ' ' : '') + rk.rank + '위</span>' : '')
+            + '<span class="mr-team-card-title">Team ' + window.escHtml(tNo) + '</span>'
+            + ((revealed && rk) ? '<span class="mr-team-total-pill">' + total + '점</span>' : '')
+            + (isMyTeam ? '<span class="mr-team-mine-badge">내 팀</span>' : '')
+            + '</div>';
+
+        const cid = isMyTeam ? 'myRoomGameCard-me' : ('myRoomGameCard-' + safeId(tNo));
+        const tid = isMyTeam ? 'myRoomGameTable-me' : ('myRoomGameTable-' + safeId(tNo));
+        return '<div class="mr-team-card' + (isMyTeam ? ' is-myteam' : '') + '" id="' + cid + '" data-team="' + window.escHtml(tNo) + '" data-my-team="' + (isMyTeam ? '1' : '0') + '"'
+            + ((revealed && rk) ? ' data-rank="' + rk.rank + '" data-total="' + total + '"' : '') + '>'
+            + cardHead
+            + '<div class="mr-team-scroll"><table class="stats-table mr-team-table mr-game-table" id="' + tid + '" data-team="' + window.escHtml(tNo) + '">'
+            + '<thead><tr><th>팀원</th><th>점수</th><th>매치핸디</th><th>고스트</th><th>총점</th></tr></thead>'
+            + '<tbody>' + rowsHtml + sumRow + '</tbody></table></div></div>';
+    }).join('');
+
+    return '<div class="mr-team-box mr-game-status" id="myRoomTeamStatus" data-game="' + g + '" data-revealed="' + (revealed ? '1' : '0') + '">'
+        + noticeHtml
+        + '<div class="mr-team-head"><span class="mr-team-title">👥 ' + g + 'G 팀 점수 현황 (전체 ' + orderedTeams.length + '팀)</span>'
+        + '<span class="mr-team-ro">읽기 전용</span></div>'
+        + cardsHtml
+        + '<div class="mr-team-note">※ ' + (revealed ? '총점 내림차순으로 자동 정렬했습니다. ' : '점수가 저장되면 바로 반영됩니다. ')
+        + '총점 = 원점 + 개인 핸디 + 매치핸디 + 고스트 (읽기 전용)</div>'
+        + '</div>';
+};
+
+/* ── ✨ V19.9 내 방: 하단 접이식 '📊 1~NG 전체 합계 보기' (기본 접힘 · V19.7에서 검증된 전체 게임 요약 표 그대로) ── */
+window.myRoomTotalToggleText = function(open) {
+    const n = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
+    const isOpen = (typeof open === 'boolean') ? open : !!window.myRoomTotalOpen;
+    return isOpen ? ('▲ 1~' + n + 'G 전체 합계 접기') : ('📊 1~' + n + 'G 전체 합계 보기');
+};
+
+window.myRoomTotalBodyHtml = function(name, assignments) {
+    if (!assignments || assignments.length === 0) return '';
+    const gCount = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
+    const primaryGame = assignments[0].game;
+    const primaryTeamNo = assignments[0].teamNo;
+    const isGhostMember = (m) => !!m && (!!m.isGhost || String(m.name || '').includes('고스트'));
+    const normName = (m) => String((m && m.name) || '').trim();
+    const scoreOf = (m) => parseInt(m && m.score) || 0;
+    const handyOf = (m) => {
+        const v = (typeof window.getMemberHandy === 'function') ? window.getMemberHandy(m) : 0;
+        return parseInt(v, 10) || 0;
+    };
+    const teamsOf = (g) => (gameTeams && gameTeams[g]) ? (gameTeams[g] || []) : [];
+    const findTeam = (g, tNo) => teamsOf(g).find(t => t && String(t.teamNo) === String(tNo)) || null;
+    const safeId = (v) => String(v).replace(/[^0-9A-Za-z_-]/g, '_');
+
+    // 1) 오늘 배정된 모든 팀 번호(1G~NG 합집합) — 내 팀을 항상 맨 위로
+    const teamNos = [];
+    for (let g = 1; g <= gCount; g++) {
+        teamsOf(g).forEach(t => {
+            if (!t) return;
+            if (!teamNos.some(x => String(x) === String(t.teamNo))) teamNos.push(t.teamNo);
+        });
+    }
+    if (teamNos.length === 0) return '';
+    teamNos.sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
+    const myIdx = teamNos.findIndex(t => String(t) === String(primaryTeamNo));
+    if (myIdx > 0) teamNos.unshift(teamNos.splice(myIdx, 1)[0]);
+
+    // 게임별 팀 순위(총점 = 원점 + 개인 핸디 + 매치핸디, 고스트 자동 배점 포함) — 게임별 1회만 계산
+    const teamRankByGame = {};
+    for (let g = 1; g <= gCount; g++) {
+        const map = {};
+        const ranks = (typeof window.computeGameTeamRank === 'function') ? window.computeGameTeamRank(g) : [];
+        (ranks || []).forEach(r => { map[String(r.teamNo)] = r; });
+        teamRankByGame[g] = map;
+    }
+
+    // 게임별 합계 옆 작은 설명: 같은 값이면 "44×4G", 다르면 "44+40+38+44"
+    const gameNote = (parts) => {
+        if (parts.length <= 1) return '';
+        if (parts.every(v => v === parts[0])) return parts[0] + '×' + parts.length + 'G';
+        return parts.join('+');
+    };
+
+    const gHead = [];
+    for (let g = 1; g <= gCount; g++) gHead.push('<th>' + g + 'G</th>');
+
+    // 2) 팀별 카드(내 팀 먼저) — 팀원 | 1G..NG | 매치핸디 | 고스트 | 총합계
+    const cardsHtml = teamNos.map(tNo => {
+        const isMyTeam = String(tNo) === String(primaryTeamNo);
+        const teamGames = [];
+        for (let g = 1; g <= gCount; g++) {
+            const t = findTeam(g, tNo);
+            if (!t) continue;
+            const ms = Array.isArray(t.members) ? t.members : [];
+            // 집계 대상 게임: 점수가 하나라도 들어왔거나, 관리자가 강제 공개한 게임 (공개된 순위표의 총점과 일치)
+            const gRevealed = (typeof window.isGameRevealed === 'function') ? window.isGameRevealed(g) : false;
+            teamGames.push({ g: g, team: t, counted: ms.some(m => scoreOf(m) > 0) || gRevealed });
+        }
+        if (teamGames.length === 0) return '';
+        const refEntry = (teamGames.find(x => x.g === primaryGame)) || teamGames[0];
+
+        // 로스터: 기준 게임 팀원 순서 + 다른 게임에서만 나온 팀원(합집합)
+        const roster = [];
+        const addMembers = (t) => {
+            let ghostOrd = 0;
+            ((t && t.members) || []).forEach(m => {
+                if (!m) return;
+                if (isGhostMember(m)) {
+                    const ord = ghostOrd++;
+                    if (!roster.some(r => r.kind === 'ghost' && r.ordinal === ord)) roster.push({ kind: 'ghost', ordinal: ord });
+                } else {
+                    const nm = normName(m);
+                    if (nm && !roster.some(r => r.kind === 'member' && r.name === nm)) roster.push({ kind: 'member', name: nm });
+                }
+            });
+        };
+        addMembers(refEntry.team);
+        teamGames.forEach(x => addMembers(x.team));
+
+        const findMember = (t, entry) => {
+            const ms = (t && t.members) || [];
+            if (entry.kind === 'ghost') return ms.filter(isGhostMember)[entry.ordinal] || null;
+            return ms.find(m => m && !isGhostMember(m) && normName(m) === entry.name) || null;
+        };
+
+        // 팀 합계: 점수가 하나라도 들어온 게임만 — 게임별 computeGameTeamRank(g) 총점의 합
+        let countedGames = 0, rawSum = 0, hAllSum = 0, matchSum = 0, ghostSum = 0, totalSum = 0;
+        const matchParts = [], ghostParts = [];
+        teamGames.forEach(x => {
+            if (!x.counted) return;
+            countedGames++;
+            const r = teamRankByGame[x.g] && teamRankByGame[x.g][String(tNo)];
+            let raw = 0, hs = 0;
+            let mh = parseInt(x.team.matchHandy) || 0;
+            if (r) { raw = parseInt(r.raw) || 0; hs = parseInt(r.handicap) || 0; mh = parseInt(r.matchHandy) || 0; }
+            else { (x.team.members || []).forEach(m => { raw += scoreOf(m); hs += handyOf(m); }); }
+            let gh = 0;
+            (x.team.members || []).forEach(m => { if (isGhostMember(m)) gh += handyOf(m); });
+            rawSum += raw; hAllSum += hs; matchSum += mh; ghostSum += gh;
+            totalSum += raw + hs + mh;
+            matchParts.push(mh); ghostParts.push(gh);
+        });
+        const hRealSum = Math.max(0, hAllSum - ghostSum);
+        const hasGhost = teamGames.some(x => ((x.team.members) || []).some(isGhostMember));
+
+        const rowsHtml = roster.map(entry => {
+            const isGhost = entry.kind === 'ghost';
+            const cells = [];
+            for (let g = 1; g <= gCount; g++) {
+                const m = findMember(findTeam(g, tNo), entry);
+                if (!m) { cells.push('<td class="mr-team-empty">-</td>'); continue; }
+                const sc = scoreOf(m);
+                if (isGhost) cells.push('<td class="mr-team-ghost-cell">' + (sc > 0 ? sc : '👻') + '</td>');
+                else cells.push('<td class="' + (sc > 0 ? 'mr-team-score' : 'mr-team-empty') + '">' + (sc > 0 ? sc : '-') + '</td>');
+            }
+            // 행 총합계: 점수가 들어온 게임만 — 실제 점수 + 개인 핸디(H)
+            let rowTotal = 0;
+            teamGames.forEach(x => {
+                if (!x.counted) return;
+                const m = findMember(x.team, entry);
+                if (!m) return;
+                rowTotal += isGhost ? handyOf(m) : (scoreOf(m) + handyOf(m));
+            });
+            let labelHtml, rowClass = '';
+            if (isGhost) {
+                labelHtml = '👻고스트';
+                rowClass = 'mr-team-ghost-row';
+            } else {
+                let rep = null;
+                for (let i = 0; i < teamGames.length && !rep; i++) rep = findMember(teamGames[i].team, entry);
+                const hVal = rep ? handyOf(rep) : 0;
+                const isMe = entry.name === String(name || '').trim();
+                if (isMe) rowClass = 'is-me';
+                labelHtml = window.escHtml(entry.name)
+                    + (hVal > 0 ? '<span class="mr-handy">(' + hVal + ')</span>' : '')
+                    + (isMe ? ' <small style="color:#1971c2; font-weight:900;">(나)</small>' : '');
+            }
+            return '<tr class="' + rowClass + '" data-member="' + window.escHtml(isGhost ? '👻고스트' + (entry.ordinal ? ' ' + (entry.ordinal + 1) : '') : entry.name) + '">'
+                + '<td class="mr-team-name">' + labelHtml + '</td>'
+                + cells.join('')
+                + '<td class="mr-team-empty">-</td>'
+                + '<td class="mr-team-empty">-</td>'
+                + '<td class="mr-team-total">' + rowTotal + '</td></tr>';
+        }).join('');
+
+        // 팀 합계 행: 매치핸디·고스트·총합계는 팀 단위로 여기서 딱 1번 표시(팀원 행은 '-' 고정 → 중복 합산 없음)
+        const matchNote = (matchSum > 0) ? gameNote(matchParts) : '';
+        const ghostNote = (ghostSum > 0) ? gameNote(ghostParts) : '';
+        const matchCell = (countedGames > 0)
+            ? (matchSum + (matchNote ? '<small>' + window.escHtml(matchNote) + '</small>' : ''))
+            : '<span class="mr-team-empty">-</span>';
+        const ghostCell = (countedGames > 0 && hasGhost)
+            ? (ghostSum + (ghostNote ? '<small>' + window.escHtml(ghostNote) + '</small>' : ''))
+            : '<span class="mr-team-empty">-</span>';
+        const sumNote = (countedGames > 0)
+            ? ('원점 ' + rawSum + ' · 핸디 ' + hRealSum)
+            : '아직 점수 입력 전';
+        const sumRow = '<tr class="mr-team-sum-row" data-row="sum">'
+            + '<td class="mr-team-sum-label" colspan="' + (1 + gCount) + '">팀 합계 <small>' + sumNote + '</small></td>'
+            + '<td class="mr-team-match">' + matchCell + '</td>'
+            + '<td class="mr-team-ghost">' + ghostCell + '</td>'
+            + '<td class="mr-team-total">' + totalSum + '</td></tr>';
+
+        const tid = isMyTeam ? 'myRoomTotalTable' : ('myRoomTotalTable-' + safeId(tNo));
+        const cid = isMyTeam ? 'myRoomTotalCard' : ('myRoomTotalCard-' + safeId(tNo));
+        return '<div class="mr-team-card' + (isMyTeam ? ' is-myteam' : '') + '" id="' + cid + '" data-team="' + window.escHtml(tNo) + '" data-my-team="' + (isMyTeam ? '1' : '0') + '" data-total="' + totalSum + '">'
+            + '<div class="mr-team-card-head"><span class="mr-team-card-title">Team ' + window.escHtml(tNo) + '</span>'
+            + (isMyTeam ? '<span class="mr-team-mine-badge">내 팀</span>' : '')
+            + '</div>'
+            + '<div class="mr-team-scroll"><table class="stats-table mr-team-table mr-total-table" id="' + tid + '" data-team="' + window.escHtml(tNo) + '">'
+            + '<thead><tr><th>팀원</th>' + gHead.join('') + '<th>매치핸디</th><th>고스트</th><th>총합계</th></tr></thead>'
+            + '<tbody>' + rowsHtml + sumRow + '</tbody></table></div>'
+            + '</div>';
+    }).join('');
+
+    return '<div id="myRoomTotalStatus">'
+        + '<div class="mr-team-head"><span class="mr-team-title">👥 1G~' + gCount + 'G 전체 합계 (전체 ' + teamNos.length + '팀)</span>'
+        + '<span class="mr-team-ro">읽기 전용</span></div>'
+        + cardsHtml
+        + '<div class="mr-team-note">※ 점수가 들어왔거나 공개된 게임의 팀 총점을 합산했습니다. 총합계 = 원점 + 개인 핸디 + 매치핸디 + 고스트 (읽기 전용)</div>'
+        + '</div>';
+};
+
+window.myRoomTotalBoxHtml = function(name, assignments) {
+    if (!assignments || assignments.length === 0) return '';
+    const hasTeam = Object.keys(gameTeams || {}).some(k => Array.isArray(gameTeams[k]) && gameTeams[k].length > 0);
+    if (!hasTeam) return '';
+    const open = !!window.myRoomTotalOpen;
+    return '<div class="mr-total-box" id="myRoomTotalBox" data-state="' + (open ? 'open' : 'closed') + '">'
+        + '<button type="button" id="myRoomTotalToggle" class="mr-total-toggle" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="myRoomTotalBody" onclick="window.toggleMyRoomTotal()">' + window.myRoomTotalToggleText(open) + '</button>'
+        + '<div id="myRoomTotalBody" class="mr-total-body" style="' + (open ? 'display:block;' : 'display:none;') + '">'
+        + (open ? window.myRoomTotalBodyHtml(name, assignments) : '')
+        + '</div></div>';
+};
+
+window.refreshMyRoomTotalBox = function() {
+    const box = document.getElementById('myRoomTotalBox');
+    if (!box) return;
+    const open = !!window.myRoomTotalOpen;
+    box.setAttribute('data-state', open ? 'open' : 'closed');
+    const btn = document.getElementById('myRoomTotalToggle');
+    if (btn) {
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.textContent = window.myRoomTotalToggleText(open);
+    }
+    const body = document.getElementById('myRoomTotalBody');
+    if (body) {
+        body.style.display = open ? 'block' : 'none';
+        if (open) {
+            const area = document.getElementById('myRoomLiveArea');
+            const name = area ? (area.getAttribute('data-name') || '') : '';
+            const assignments = window.getMyRoomAssignments(name);
+            body.innerHTML = window.myRoomTotalBodyHtml(name, assignments);
+        } else {
+            body.innerHTML = '';
+        }
+    }
+};
+
+window.toggleMyRoomTotal = function(force) {
+    window.myRoomTotalOpen = (typeof force === 'boolean') ? force : !window.myRoomTotalOpen;
+    window.refreshMyRoomTotalBox();
+};
+
+// 내 방 전체 구성: [게임 탭] + [선택 게임 점수 1칸] + [선택 게임 대기/결과 + 전체 팀 현황] + [1~NG 전체 합계 접이식]
+window.myRoomLiveHtml = function(name, assignments) {
+    if (!assignments || assignments.length === 0) return window.myRoomWaitHtml();
+    const count = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
+    let sel = parseInt(window.myRoomGame, 10) || 1;
+    if (sel < 1 || sel > count) sel = 1;
+    window.myRoomGame = sel;
+    return window.myRoomTabsHtml(name, assignments)
+        + window.myRoomScoreHtml(name, assignments)
+        + '<div id="myRoomTeamWrap">' + window.myRoomGameStatusHtml(name, assignments, sel) + '</div>'
+        + '<div id="myRoomTotalWrap">' + window.myRoomTotalBoxHtml(name, assignments) + '</div>';
+};
+
+window.selectMyRoomGame = function(gameNo) {
+    const count = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
+    const g = parseInt(gameNo, 10) || 1;
+    if (g < 1 || g > count) return;
+    const panel = document.getElementById('myRoomPanel');
+    const area = document.getElementById('myRoomLiveArea');
+    const name = (area ? (area.getAttribute('data-name') || '') : '');
+    // ✨ V19.10: 잠긴 게임 탭(일반 회원) — 이동하지 않고 안내 토스트만 표시 ("먼저 N-1G 점수를 입력·저장해 주세요.")
+    if (name && window.myRoomTabLocked(name, g)) {
+        window.showMyRoomToast(window.myRoomLockedMessage(g));
+        return;
+    }
+    window.myRoomGame = g;
+    window.myRoomGamePicked = true;
+    if (!panel || !area || !panel.classList.contains('active')) return;
+    if (!name) return;
+    const assignments = window.getMyRoomAssignments(name);
+    if (!assignments || assignments.length === 0) return;
+    area.innerHTML = window.myRoomLiveHtml(name, assignments);
+    area.setAttribute('data-sig', window.myRoomStructSig(name, assignments));
+};
+
+// 실시간 갱신: 탭 버튼과 점수 입력칸은 그대로 둔 채(포커스·입력값 보호) 상태만 바꿔 그린다
+window.updateMyRoomTabsInPlace = function() {
+    const tabsEl = document.getElementById('myRoomGameTabs');
+    if (!tabsEl) return;
+    const area = document.getElementById('myRoomLiveArea');
+    const name = area ? (area.getAttribute('data-name') || '') : '';
+    const assignments = name ? window.getMyRoomAssignments(name) : [];
+    const sel = parseInt(window.myRoomGame, 10) || 1;
+    tabsEl.querySelectorAll('.mr-gtab').forEach(btn => {
+        const g = parseInt(btn.dataset.game, 10) || 1;
+        const info = window.myRoomGameTabInfo(g);
+        const locked = window.myRoomTabLocked(name, g, assignments);
+        const active = (g === sel);
+        btn.classList.toggle('active', active);
+        btn.classList.remove('is-idle', 'is-playing', 'is-done');
+        btn.classList.add('is-' + info.state);
+        btn.classList.toggle('is-locked', locked);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.setAttribute('aria-disabled', locked ? 'true' : 'false');
+        btn.setAttribute('data-state', info.state);
+        btn.setAttribute('data-locked', locked ? '1' : '0');
+        const aria = locked
+            ? (g + 'G 잠김 — 먼저 ' + (g - 1) + 'G 점수를 입력·저장해 주세요')
+            : (g + 'G' + (info.state === 'done' ? ' 결과 공개' : (info.state === 'playing' ? ' ' + info.prog.scored + '/' + info.prog.total + '명 입력' : ' 배정 전')));
+        btn.setAttribute('aria-label', aria);
+        const main = btn.querySelector('.mr-gtab-main');
+        if (main) main.textContent = (locked ? '🔒 ' : '') + g + 'G';
+        const sub = btn.querySelector('.mr-gtab-sub');
+        if (sub) sub.textContent = info.sub;
+    });
+    // 점수 저장으로 다음 게임 탭이 열리면 잠금 안내 문구를 즉시 지운다
+    const hint = document.getElementById('myRoomUnlockHint');
+    if (hint) {
+        const txt = window.myRoomUnlockHintText(name, sel, assignments);
+        if (txt) { hint.textContent = txt; hint.style.display = ''; }
+        else { hint.textContent = ''; hint.style.display = 'none'; }
+    }
+};
+
+window.updateMyRoomScoreBoxInPlace = function(name, assignments) {
+    const box = document.getElementById('myRoomScoreBox');
+    if (!box) return;
+    const g = parseInt(window.myRoomGame, 10) || 1;
+    const a = (assignments || []).find(x => x.game === g) || null;
+    const gameEl = document.getElementById('myRoomScoreGame');
+    if (gameEl) gameEl.textContent = g + 'G';
+    const metaEl = document.getElementById('myRoomScoreMeta');
+    if (metaEl) metaEl.textContent = a ? ('Team ' + a.teamNo + ' · 레인 ' + window.myRoomLaneText(a.lane)) : '아직 배정 전';
+    const inp = box.querySelector('.mr-score-input');
+    if (inp && a) {
+        // 입력 중인 칸은 건드리지 않는다(포커스·타이핑 보호)
+        if (document.activeElement !== inp) {
+            const v = a.score > 0 ? String(a.score) : '';
+            if (inp.value !== v) inp.value = v;
+        }
+        return;
+    }
+    const ro = box.querySelector('.mr-score-val[data-game]');
+    if (ro && a) {
+        ro.textContent = a.score > 0 ? (a.score + '점') : '미입력';
+        if (a.score > 0) ro.classList.remove('mr-empty'); else ro.classList.add('mr-empty');
+    }
+};
+
+// 배정·게임 수·권한(구조) 서명 — 값이 바뀌면(배정 전 → 게임 시작 배정 등) 방 안 내용을 다시 그려 즉시 전환한다.
 window.myRoomStructSig = function(name, assignments) {
-    const gCount = (typeof settings === 'object' && settings && settings.gameCount)
-        ? (parseInt(settings.gameCount) || 4) : 4;
+    const gCount = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
     const canEdit = window.myRoomCanEdit(name) ? '1' : '0';
     const parts = (assignments || []).map(a => a.game + ':' + a.teamNo + ':' + a.lane + ':' + a.teamIdx + ':' + a.memIdx);
     return canEdit + '|' + gCount + '|' + parts.join(',');
-};
-window.myRoomLiveHtml = function(name, assignments) {
-    return window.myRoomAssignHtml(name, assignments)
-        + window.myRoomScoreHtml(name, assignments)
-        + '<div id="myRoomTeamWrap">' + window.myRoomTeamStatusHtml(name, assignments) + '</div>';
-};
-
-/* ── ✨ V19.0 내 방: 👥 우리 팀 점수 현황 (Team N) — 같은 팀원 1G~4G 점수와 합계(핸디 포함) 읽기 전용 ── */
-window.myRoomTeamStatusHtml = function(name, assignments) {
-    if (!assignments || assignments.length === 0) return '';
-    const gCount = (typeof settings === 'object' && settings && settings.gameCount)
-        ? (parseInt(settings.gameCount) || 4) : 4;
-    const myTeamByGame = {};
-    assignments.forEach(a => { myTeamByGame[a.game] = a.teamNo; });
-    const primaryGame = assignments[0].game;
-    const primaryTeamNo = assignments[0].teamNo;
-
-    const isGhostMember = (m) => !!m && (!!m.isGhost || String(m.name || '').includes('고스트'));
-    const findTeam = (g, tNo) => {
-        const teams = (gameTeams && gameTeams[g]) ? gameTeams[g] : [];
-        return teams.find(t => t && String(t.teamNo) === String(tNo)) || null;
-    };
-    const primaryTeam = findTeam(primaryGame, primaryTeamNo);
-    const roster = (primaryTeam && Array.isArray(primaryTeam.members)) ? primaryTeam.members : [];
-
-    // 게임별 공개 상태: 공개 전에는 순위 배지 대신 진행률 안내, 공개 후에는 🏆 우리 팀 현재 N위 / M팀 배지
-    let statusHtml = '';
-    for (let g = 1; g <= gCount; g++) {
-        const tNo = (myTeamByGame[g] !== undefined) ? myTeamByGame[g] : null;
-        if (tNo === null) continue;
-        const revealed = (typeof window.isGameRevealed === 'function') ? window.isGameRevealed(g) : false;
-        if (revealed) {
-            const rank = (typeof window.computeGameTeamRank === 'function') ? window.computeGameTeamRank(g) : [];
-            const myIdx = rank.findIndex(r => String(r.teamNo) === String(tNo));
-            if (myIdx >= 0) {
-                statusHtml += '<div class="mr-team-rank-badge" data-game="' + g + '">'
-                    + '<span class="mr-badge-game">' + g + 'G</span>'
-                    + '🏆 우리 팀 현재 ' + (myIdx + 1) + '위 / ' + rank.length + '팀 (총점 ' + rank[myIdx].total + '점)</div>';
-            }
-        } else {
-            const prog = (typeof window.getGameScoreProgress === 'function') ? window.getGameScoreProgress(g) : { scored: 0, total: 0 };
-            statusHtml += '<div class="mr-team-lock" data-game="' + g + '">'
-                + '⏳ ' + g + 'G: ' + prog.scored + '/' + prog.total + '명 입력 완료 — 전원 입력 후 순위가 공개됩니다</div>';
-        }
-    }
-
-    // 팀원별 1G~NG 점수 + 합계(핸디 포함)
-    const cellOf = (rosterMember, ghostOrdinal, g) => {
-        const tNo = (myTeamByGame[g] !== undefined) ? myTeamByGame[g] : primaryTeamNo;
-        const team = findTeam(g, tNo);
-        if (!team || !Array.isArray(team.members)) return null;
-        if (isGhostMember(rosterMember)) {
-            const ghosts = team.members.filter(isGhostMember);
-            return ghosts[ghostOrdinal] || null;
-        }
-        return team.members.find(m => m && !isGhostMember(m) && String(m.name || '').trim() === String(rosterMember.name || '').trim()) || null;
-    };
-
-    let ghostSeen = 0;
-    const rowsHtml = roster.map(rm => {
-        const isGhost = isGhostMember(rm);
-        const ghostOrd = isGhost ? ghostSeen++ : -1;
-        const isMe = (!isGhost && String(rm.name || '').trim() === String(name || '').trim());
-        let total = 0;
-        let cells = '';
-        for (let g = 1; g <= gCount; g++) {
-            const m = cellOf(rm, ghostOrd, g);
-            if (!m) { cells += '<td class="mr-team-empty">-</td>'; continue; }
-            const sc = parseInt(m.score) || 0;
-            const h = (typeof window.getMemberHandy === 'function') ? window.getMemberHandy(m) : 0;
-            // 실제 회원: 친 게임(score>0)만 점수+핸디 합산 / 👻고스트: 자동 배점(H) 합산
-            if (isGhost) total += h;
-            else if (sc > 0) total += sc + h;
-            cells += '<td class="' + (sc > 0 ? 'mr-team-score' : 'mr-team-empty') + '">' + (sc > 0 ? sc : (isGhost ? '👻' : '-')) + '</td>';
-        }
-        const label = isGhost
-            ? '👻고스트'
-            : window.escHtml(rm.name) + (isMe ? ' <small style="color:#1971c2;">(나)</small>' : '');
-        return '<tr class="' + (isMe ? 'is-me' : '') + '"><td style="white-space:nowrap; text-align:left; padding-left:6px;' + (isGhost ? ' color:#e74c3c;' : '') + '">'
-            + label + '</td>' + cells + '<td class="mr-team-total">' + total + '</td></tr>';
-    }).join('');
-
-    let headCells = '';
-    for (let g = 1; g <= gCount; g++) headCells += '<th>' + g + 'G</th>';
-
-    return '<div class="mr-team-box" id="myRoomTeamStatus">'
-        + '<div class="mr-team-head"><span class="mr-team-title">👥 우리 팀 점수 현황 (Team ' + window.escHtml(primaryTeamNo) + ')</span>'
-        + '<span class="mr-team-ro">읽기 전용</span></div>'
-        + (statusHtml ? '<div class="mr-team-ranks" id="myRoomTeamRanks">' + statusHtml + '</div>' : '')
-        + '<div style="overflow-x:auto;"><table class="stats-table mr-team-table" id="myRoomTeamTable">'
-        + '<thead><tr><th>팀원</th>' + headCells + '<th>합계<br><small>핸디 포함</small></th></tr></thead>'
-        + '<tbody>' + rowsHtml + '</tbody></table></div>'
-        + '<div class="mr-team-note">※ 점수와 합계(핸디 포함)는 같은 팀원이 저장하면 바로 반영됩니다. (읽기 전용)</div>'
-        + '</div>';
 };
 
 // ✨ V19.1 내 방 화면 패널(#myRoomPanel)이 열려 있을 때: 배정(게임 시작) 변경과 다른 화면(4.입력 등) 점수를 방 안에 실시간 반영
@@ -6300,38 +6998,36 @@ window.refreshMyRoomLive = function() {
             window.__myRoomPendingRefresh = true;
             return;
         }
+        if (assignments.length > 0) {
+            const count = (typeof window.getActiveGameCount === 'function') ? window.getActiveGameCount() : 4;
+            if (!window.myRoomGamePicked || !window.myRoomGame || window.myRoomGame < 1 || window.myRoomGame > count) {
+                window.myRoomGame = window.myRoomAutoSelectGame(assignments, name);
+            }
+        }
         area.innerHTML = window.myRoomLiveHtml(name, assignments);
         area.setAttribute('data-sig', sig);
         window.__myRoomPendingRefresh = false;
         return;
     }
 
-    // 같은 구조: 점수 표시만 실시간 갱신 (포커스 있는 입력칸은 건드리지 않아 타이핑 보호)
-    const box = document.getElementById('myRoomScoreBox');
-    if (!box) return;
-    const byGame = {};
-    assignments.forEach(a => { byGame[a.game] = a; });
-    box.querySelectorAll('.mr-score-input').forEach(inp => {
-        if (document.activeElement === inp) return;
-        const g = parseInt(inp.dataset.game) || 1;
-        const a = byGame[g];
-        const v = (a && a.score > 0) ? String(a.score) : '';
-        if (inp.value !== v) inp.value = v;
-    });
-    box.querySelectorAll('.mr-score-val[data-game]').forEach(sp => {
-        const g = parseInt(sp.dataset.game) || 1;
-        const a = byGame[g];
-        if (!a) return;
-        sp.textContent = a.score > 0 ? (a.score + '점') : '미입력';
-        if (a.score > 0) sp.classList.remove('mr-empty'); else sp.classList.add('mr-empty');
-    });
+    // 같은 구조: 배정 전 대기 화면이면 그대로 둔다
+    if (!document.getElementById('myRoomGameTabs')) return;
 
-    // ✨ V19.0 우리 팀 점수 현황도 실시간 갱신 (읽기 전용 영역이라 입력 중에도 안전)
-    const teamWrap = document.getElementById('myRoomTeamWrap');
-    if (teamWrap) {
-        const teamHtml = window.myRoomTeamStatusHtml(name, assignments);
-        if (teamHtml) teamWrap.innerHTML = teamHtml;
+    // ✨ V19.10: 보고 있던 탭이 잠기게 된 경우(예: 점수를 지워 1G가 다시 미입력) → 열려 있는 게임으로 되돌린다
+    if (window.myRoomTabLocked(name, window.myRoomGame, assignments)) {
+        window.myRoomGame = window.myRoomAutoSelectGame(assignments, name);
+        window.myRoomGamePicked = false;
+        area.innerHTML = window.myRoomLiveHtml(name, assignments);
+        area.setAttribute('data-sig', sig);
+        return;
     }
+
+    // 같은 구조: 탭·입력칸은 그대로 두고 상태만 실시간 갱신 (사용자가 고른 탭 유지 · 입력 중 숫자 포커스 보호)
+    window.updateMyRoomTabsInPlace();
+    window.updateMyRoomScoreBoxInPlace(name, assignments);
+    const teamWrap = document.getElementById('myRoomTeamWrap');
+    if (teamWrap) teamWrap.innerHTML = window.myRoomGameStatusHtml(name, assignments, window.myRoomGame);
+    if (document.getElementById('myRoomTotalBox')) window.refreshMyRoomTotalBox();
 };
 
 window.openMyBowling = function(name) {
@@ -6339,6 +7035,10 @@ window.openMyBowling = function(name) {
     if (!name) return;
     if (name.includes('고스트')) return;
     window.__myRoomPendingRefresh = false;
+    // ✨ V19.9 내 방을 새로 열면: 전체 합계 접이식은 기본 접힘 · 탭은 자동 선택(진행 중 첫 미완료 게임, 모두 끝났으면 1G)
+    window.myRoomTotalOpen = false;
+    window.myRoomGamePicked = false;
+    window.myRoomGame = 1;
 
     // ✨ V19.1: 현재 보고 있던 화면을 기억해 두었다가 '← 돌아가기' 때 그 화면으로 돌아간다
     const curActive = document.querySelector('.panel.active');
@@ -6372,11 +7072,12 @@ window.openMyBowling = function(name) {
     const headerBox = document.getElementById('myRoomHeader');
     if (headerBox) headerBox.innerHTML = headerHtml;
 
-    // ✨ V19.1 내 방 ② 오늘 배정 ③ 오늘 점수 입력 ④ 우리 팀 점수 현황만 #myRoomLiveArea 에 그린다
+    // ✨ V19.9 내 방 ② 게임 탭 ③ 선택 게임 점수 1칸 ④ 선택 게임 팀 현황 ⑤ 전체 합계 접이식만 #myRoomLiveArea 에 그린다
     //   → 게임 시작(배정) 시 refreshMyRoomLive 가 방을 연 채로 바로 전환
     const area = document.getElementById('myRoomLiveArea');
     if (area) {
         const roomAssign = window.getMyRoomAssignments(name);
+        if (roomAssign.length > 0) window.myRoomGame = window.myRoomAutoSelectGame(roomAssign, name);
         area.setAttribute('data-name', name);
         area.setAttribute('data-sig', window.myRoomStructSig(name, roomAssign));
         area.innerHTML = window.myRoomLiveHtml(name, roomAssign);
