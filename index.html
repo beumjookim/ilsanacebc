@@ -8,13 +8,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V19.13 (DB 비밀번호 로그인)</title>
+<title>Ace Bowling V19.18 (DB 비밀번호 로그인)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <link rel="manifest" href="./manifest.json?v=5">
 <link rel="apple-touch-icon" href="ace.png?v=5">
-<meta name="theme-color" content="#3498db">
+<meta name="theme-color" content="#F6F1EA">
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="일산 에이스 볼링 클럽">
@@ -24,9 +24,18 @@
 
     <style>
     :root { 
-        --primary: #2c3e50; --accent: #3498db; --danger: #e74c3c; 
-        --warning: #f39c12; --bg: #f8f9fa; --green: #27ae60; 
-        --dark: #34495e; --purple: #8e44ad; 
+        /* ✨ V19.17: Commons(오트 크림·퍼시몬·파인 그린·버터 골드) 팔레트 — 기존 변수 이름 그대로 값만 교체 */
+        --primary: #201A16; --accent: #E8603C; --danger: #CC4A26; 
+        --warning: #F2B84B; --bg: #F6F1EA; --green: #2E5E4E; 
+        --dark: #3A312B; --purple: #7A6A5F; 
+        /* Commons 토큰 */
+        --card: #FFFFFF; --navy: #201A16; --navy-2: #4A4038;
+        --coral: #E8603C; --coral-deep: #CC4A26; --coral-ink: #A6401E; --coral-soft: #FCEBE4; --coral-line: #F3C9B9;
+        --sand: #F0EAE1; --sub-2: #F5F0E9; --line: #EBE3D8; --line-soft: #F3EDE4;
+        --gold: #F2B84B; --gold-soft: #FDF4DF; --gold-text: #7A5514;
+        --sage: #E7EFEA; --sage-line: #C3D6CB; --taupe: #8A7F75;
+        --muted: #6B6057; --edge: #E1D8CB;
+        --lounge-shadow: 0 2px 10px rgba(32,26,22,0.04); --lounge-shadow-sm: 0 1px 6px rgba(32,26,22,0.04);
     }
 
     /* 1. 전체 틀 설정 (스크롤 가능 + 헤더 여백) */
@@ -186,7 +195,34 @@
         table.stats-table.indiv-rank-table th { white-space: nowrap; }
 
         #modalOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; display: none; justify-content: center; align-items: center; }
-        .modal-box { background: white; width: 90%; max-width: 400px; border-radius: 12px; padding: 20px; max-height: 80vh; overflow-y: auto; }
+        .modal-box { background: white; width: 90%; max-width: 400px; border-radius: 12px; padding: 20px; max-height: 80vh; overflow-y: auto; box-sizing: border-box; } /* ✨ V19.14: padding 포함 너비(box-sizing) — 360px 휴대폰에서 모달이 화면 밖으로 4px 넘치던 것 수정 */
+
+        /* ── ✨ V19.14: 대리 참석자 다중 선택 모달 전용 레이아웃 ──
+           - 이중 스크롤(모달 상자 + 400px 목록) 대신 [검색·전체선택] 고정 + [회원 목록]만 스크롤 + [저장/닫기] 항상 보임
+           - 회원이 많아도 목록이 잘리지 않고, 휴대폰(360px)에서도 저장 버튼이 화면 안에 들어옴 */
+        .modal-box.multi-attend-box {
+            display: flex; flex-direction: column;
+            width: 94%; max-width: 440px; max-height: 86vh; overflow: hidden;
+            padding: 16px;
+        }
+        .modal-box.multi-attend-box > #modalTitle { flex: 0 0 auto; margin: 0 0 10px 0; font-size: 1.05rem; line-height: 1.35; }
+        .modal-box.multi-attend-box > #modalContent { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+        .modal-box.multi-attend-box > .universal-btn { flex: 0 0 auto; margin-top: 8px; margin-bottom: 0; }
+        .modal-box.multi-attend-box .ma-toolbar { flex: 0 0 auto; display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+        .modal-box.multi-attend-box .ma-search { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid #ced4da; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        .modal-box.multi-attend-box .ma-mini-btn { flex: 0 0 auto; height: 44px; padding: 0 11px; border-radius: 8px; border: 1px solid #ced4da; background: #f1f3f5; color: #333; font-weight: bold; font-size: 0.88rem; cursor: pointer; white-space: nowrap; }
+        .modal-box.multi-attend-box .ma-count { flex: 0 0 auto; padding: 2px 0 8px; text-align: center; font-size: 0.86rem; font-weight: bold; color: #495057; }
+        .modal-box.multi-attend-box .ma-list { flex: 1 1 auto; min-height: 140px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 6px; border: 1px solid #dee2e6; border-radius: 10px; background: #f8f9fa; }
+        .modal-box.multi-attend-box .ma-row { display: flex; align-items: center; min-height: 54px; padding: 10px 12px; margin-bottom: 6px; border: 1px solid #e9ecef; border-radius: 8px; background: #fff; cursor: pointer; box-sizing: border-box; }
+        .modal-box.multi-attend-box .ma-row:last-child { margin-bottom: 0; }
+        .modal-box.multi-attend-box .ma-row.is-checked { background: #e7f5ff; border-color: #74c0fc; }
+        .modal-box.multi-attend-box .ma-cb { flex: 0 0 auto; width: 24px; height: 24px; margin: 0 12px 0 0; accent-color: var(--accent); }
+        .modal-box.multi-attend-box .ma-name { flex: 1 1 auto; min-width: 0; font-size: 1.15rem; font-weight: 700; color: #343a40; }
+        .modal-box.multi-attend-box .ma-row.is-checked .ma-name { color: #1864ab; }
+        .modal-box.multi-attend-box .ma-note { flex: 0 0 auto; margin-left: 6px; font-size: 0.72rem; font-weight: bold; color: #868e96; }
+        .modal-box.multi-attend-box .ma-empty { padding: 26px 12px; text-align: center; color: #868e96; font-size: 0.95rem; line-height: 1.55; }
+        .modal-box.multi-attend-box .ma-save { flex: 0 0 auto; height: 52px; margin: 10px 0 0 0; font-size: 1.1rem; }
+        .modal-box.multi-attend-box .ma-save:disabled { background: #adb5bd !important; cursor: not-allowed; }
         .big-input { width: 100%; padding: 10px; font-size: 1rem; border-radius: 6px; border: 1px solid #ddd; margin-bottom: 10px; box-sizing: border-box; }
         .big-select { width: 100%; padding: 12px; font-size: 1rem; border-radius: 6px; border: 1px solid #ddd; margin-bottom: 10px; background:white; font-weight:bold; }
         
@@ -730,6 +766,11 @@ table.mr-team-table th:first-child { background: #eef6fd; box-shadow: 1px 0 0 #d
 table.mr-team-table td.mr-team-name { background: #fff; box-shadow: 1px 0 0 #dee2e6; }
 table.mr-team-table tr.is-me td.mr-team-name { background: #e7f5ff; }
 table.mr-team-table td.mr-team-name .mr-handy { color: #e8590c; font-weight: 900; }
+/* ✨ V19.18: 내 방 팀 표 — 이름 아래 작은 보조 줄 '에버 190' (개인 가중치 에버 · 이름 옆 핸디 '(12)'와 줄·색으로 구분) */
+table.mr-team-table td.mr-team-name .mr-eber {
+    display: block; margin-top: 1px; font-size: 10.5px; font-weight: 800;
+    line-height: 1.2; letter-spacing: -.2px; color: var(--green);
+}
 table.mr-team-table tr.is-me td { background: #e7f5ff; font-weight: 900; }
 table.mr-team-table td.mr-team-score { font-weight: 800; color: #212529; }
 table.mr-team-table td.mr-team-empty { color: #adb5bd; }
@@ -749,6 +790,12 @@ table.mr-team-table tr.mr-team-sum-row td.mr-team-total { font-size: 0.86rem; }
     table.mr-team-table { font-size: 0.72rem; }
     table.mr-team-table th, table.mr-team-table td { padding: 3px 3px; }
     table.mr-team-table th { font-size: 0.68rem; }
+}
+@media screen and (max-width: 480px) {
+    table.mr-team-table td.mr-team-name .mr-eber { font-size: 9.5px; }
+}
+@media screen and (max-width: 380px) {
+    table.mr-team-table td.mr-team-name .mr-eber { font-size: 9px; }
 }
 
 /* ── ✨ V19.1 내 방: 모달 대신 전용 화면 패널 ── */
@@ -1017,13 +1064,438 @@ table.mr-total-table tr.mr-team-sum-row td.mr-team-sum-label small { white-space
     table.mr-total-table.mr-total-many tr.mr-team-sum-row td.mr-team-total { font-size: 0.70rem; }
 }
 
+
+/* ============================================================
+   ✨ V19.17: Commons 테마 (DraftScreens · "Plot 14 Community Garden" 색감)
+   - 오트 크림 배경(#F6F1EA, 패턴·도트·줄무늬 없음) + 순백 카드(#FFFFFF, 16~20px 라운드)
+   - 아주 은은한 그림자(0 2px 10px rgba(32,26,22,.04)) + 따뜻한 1px 헤어라인(#EBE3D8)
+   - 웜 잉크 본문(#201A16) · 토프 보조(#8A7F75 / 작은 글씨 #6B6057)
+   - 퍼시몬(#E8603C) 주요 행동·활성 탭·포인트 (흰 글씨 버튼은 #CC4A26 로 4.5:1 이상)
+   - 파인 그린(#2E5E4E) 참석·완료·요약 띠·관리자 배지 + 연한 세이지 틴트(#E7EFEA)
+   - 버터 골드(#F2B84B) 핀·강조·순위 배지 + 연한 버터 배경(#FDF4DF)
+   - 서브 배경·중립 버튼(#F0EAE1)
+   - ※ 기능·JS·Firebase 경로·ID/클래스·이벤트 핸들러와 표 고정 수치(너비·table-layout)는
+     V19.13/V19.14 그대로 유지하고, 색·테두리·그림자·모서리만 입힌다.
+   ============================================================ */
+
+/* ── 1) 바탕 ─────────────────────────────────────────────── */
+html, body {
+    background-color: var(--bg);
+    background-image: none;
+    color: var(--navy);
+}
+.content-area { background: transparent; }
+
+/* ── 2) 랜딩 · 로그인 (오트 크림 위 순백 웰컴 카드) ───────── */
+#landingPage, #globalLoginScreen {
+    background-color: var(--bg);
+    background-image: radial-gradient(circle at 88% 4%, rgba(232,96,60,.10), rgba(246,241,234,0) 52%),
+                      radial-gradient(circle at 6% 96%, rgba(242,184,75,.16), rgba(246,241,234,0) 58%);
+    background-size: 100% 100%, 100% 100%;
+    color: var(--navy);
+}
+#landingPage::before, #globalLoginScreen::before {
+    content: "🎳";
+    width: 84px; height: 84px; flex: 0 0 84px;
+    border-radius: 26px;
+    background: linear-gradient(145deg, #F08A66, var(--coral));
+    border: none;
+    box-shadow: 0 10px 22px rgba(232,96,60,.24), inset 0 1px 0 rgba(255,255,255,.45);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; line-height: 1;
+    margin-bottom: 14px;
+    box-sizing: border-box;
+}
+#landingPage h1 { color: var(--navy) !important; font-family: inherit; letter-spacing: -.6px; text-shadow: none; }
+#landingPage p { color: var(--coral-ink) !important; letter-spacing: 2px; }
+.enter-btn {
+    background: var(--coral-deep) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 18px rgba(204,74,38,.22) !important;
+    letter-spacing: -.3px;
+}
+.enter-btn:active { transform: translateY(1px); box-shadow: 0 4px 10px rgba(204,74,38,.20) !important; }
+
+.login-card {
+    position: relative; overflow: hidden;
+    background: var(--card);
+    color: var(--navy);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(32,26,22,.08);
+    padding: 28px 24px 20px;
+}
+.login-card::after {
+    content: "일산 에이스 볼링 클럽";
+    display: block; margin-top: 16px; padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 11px; font-weight: 800; letter-spacing: 1.2px;
+    color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden;
+}
+.login-card h2 { color: var(--navy) !important; font-family: inherit; letter-spacing: -.4px; }
+.login-help { color: var(--navy-2) !important; }
+.login-input { background: #F9F5EF !important; border: 1.5px solid var(--edge) !important; border-radius: 12px !important; color: var(--navy) !important; }
+.login-input:focus { border-color: var(--coral) !important; background: var(--card) !important; outline: none; box-shadow: 0 0 0 3px rgba(232,96,60,.16); }
+.login-card .universal-btn { background: var(--coral-deep) !important; color: #FFFFFF !important; }
+
+/* ── 3) 상단 헤더 · 관리자 메뉴바 · 하단 탭바 ─────────────── */
+.header {
+    background: #FFFFFF !important;
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 2px 10px rgba(32,26,22,.04) !important;
+}
+.header h2 { color: var(--navy) !important; font-family: inherit; letter-spacing: -.2px; font-weight: 900; }
+#userInfo { color: var(--navy-2) !important; text-decoration-color: rgba(32,26,22,.30) !important; }
+#logoutBtn { background: var(--sub-2) !important; color: var(--navy-2) !important; border: 1px solid var(--line) !important; border-radius: 10px !important; box-shadow: none; }
+.header button[onclick*="openNoticePanel('app')"] { background: var(--coral-soft) !important; border: 1px solid var(--coral-line) !important; border-radius: 12px !important; }
+.header button[onclick*="openNoticePanel('cafe')"] { background: var(--gold-soft) !important; border: 1px solid var(--gold) !important; border-radius: 12px !important; }
+
+.tab-menu { background: var(--sand) !important; border-bottom: 1px solid var(--line) !important; }
+.tab-btn { background: #FFFFFF; color: var(--navy-2); border: 1px solid var(--line) !important; border-radius: 12px; }
+.tab-btn.active { background: var(--coral-deep) !important; color: #FFFFFF !important; border-color: var(--coral-deep) !important; box-shadow: 0 3px 8px rgba(204,74,38,.22) !important; }
+.tab-btn.admin-tab { background: var(--sage) !important; border-color: var(--sage-line) !important; color: var(--green) !important; }
+.tab-btn.admin-tab.active { background: var(--green) !important; border-color: var(--green) !important; color: #FFFFFF !important; box-shadow: 0 3px 8px rgba(46,94,78,.24) !important; }
+
+#bottomNav { background: #FFFFFF; border-top: 1px solid var(--line); box-shadow: 0 -2px 10px rgba(32,26,22,.04); }
+#bottomNav .bn-btn { color: var(--muted); margin: 4px 4px; border-radius: 16px; }
+#bottomNav .bn-btn:active { background: var(--coral-soft); }
+#bottomNav .bn-btn.active { color: var(--coral-ink); background: var(--coral-soft); }
+#bottomNav .bn-btn.admin-bn { color: var(--green); }
+#bottomNav .bn-btn.admin-bn.active { color: var(--green); background: var(--sage); }
+
+/* ── 4) 공통 카드 · 버튼 · 입력칸 ─────────────────────────── */
+.input-box {
+    background: var(--card) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--lounge-shadow) !important;
+    color: var(--navy);
+}
+.universal-btn {
+    border: none !important;
+    border-radius: 14px;
+    box-shadow: 0 3px 8px rgba(32,26,22,.08);
+    letter-spacing: -.2px;
+}
+.universal-btn[style*="background:var(--accent)"],
+.universal-btn[style*="background:var(--danger)"] { background: var(--coral-deep) !important; color: #FFFFFF !important; }
+.universal-btn[style*="background:var(--green)"] { background: var(--green) !important; color: #FFFFFF !important; }
+.universal-btn[style*="background:var(--purple)"] { background: var(--purple) !important; color: #FFFFFF !important; }
+.universal-btn[style*="background:var(--dark)"] { background: var(--navy) !important; color: #FFFFFF !important; }
+.universal-btn[style*="background:var(--warning)"],
+.universal-btn[style*="background:#e67e22"],
+.universal-btn[style*="background:#f59f00"],
+.universal-btn[style*="background:#fab005"] { background: var(--gold) !important; color: var(--navy) !important; }
+.universal-btn[style*="background:#1971c2"],
+.universal-btn[style*="background:#2980b9"] { background: var(--green) !important; color: #FFFFFF !important; }
+.universal-btn[style*="background:#2c3e50"],
+.universal-btn[style*="background:#333"] { background: var(--navy) !important; color: #FFFFFF !important; }
+.universal-btn[style*="background:#8e44ad"] { background: #7A6A5F !important; color: #FFFFFF !important; }
+.universal-btn[style*="background:#95a5a6"] { background: var(--muted) !important; color: #FFFFFF !important; }
+.universal-btn[style*="background:#f1f3f5"] { background: var(--sand) !important; color: var(--navy) !important; border-color: var(--line) !important; }
+.universal-btn[style*="background:white"] { background: var(--card) !important; color: var(--coral-ink) !important; border: 1px solid var(--coral-line) !important; }
+.universal-btn[style*="background:#2e7d32"] { background: var(--green) !important; color: #FFFFFF !important; }
+.universal-btn:disabled { box-shadow: none; }
+
+.btn-sm { border: 1px solid var(--line); background: var(--card); color: var(--navy); border-radius: 10px; white-space: nowrap; }
+.btn-sm[style*="background:var(--accent)"],
+.btn-sm[style*="background:var(--danger)"] { background: var(--coral-deep) !important; color: #FFFFFF !important; border: none !important; }
+.btn-sm[style*="background:var(--dark)"] { background: var(--navy) !important; color: #FFFFFF !important; }
+.btn-sm[style*="background:var(--primary)"] { background: var(--navy) !important; color: #FFFFFF !important; }
+.btn-sm[style*="background:var(--warning)"] { background: var(--gold) !important; color: var(--navy) !important; border: none !important; }
+
+.big-input, .big-select { background: #F9F5EF; border: 1px solid var(--edge); color: var(--navy); border-radius: 12px; }
+.big-input:focus, .big-select:focus { border-color: var(--coral); outline: none; }
+.section-title { font-family: inherit; border-left-color: var(--coral) !important; color: var(--navy); letter-spacing: -.3px; }
+.filter-btn { background: var(--card); border: 1px solid var(--line); color: var(--navy-2); }
+.filter-btn.active { background: var(--coral-deep); border-color: var(--coral-deep); color: #FFFFFF; }
+div[style*="background:#fff9db"] { background: var(--gold-soft) !important; border-color: var(--gold) !important; }
+div[style*="background:#f0f7ff"] { background: #F9F5EF !important; }
+input[style*="background:#f9f9f9"] { background: #F9F5EF !important; border-color: var(--edge) !important; }
+button[style*="background:#fcc419"] { background: var(--gold) !important; color: var(--navy) !important; }
+#groupPanel button[style*="#3498db"] { background: var(--coral-deep) !important; color: #FFFFFF !important; border: none !important; border-radius: 14px !important; box-shadow: 0 3px 8px rgba(204,74,38,.20); }
+#groupPanel button[onclick*="resetAssignment"] { background: var(--card) !important; border: 1px solid var(--coral-line) !important; color: var(--coral-ink) !important; border-radius: 14px !important; }
+#rankPanel .section-title, #casinoPanel .section-title, #groupPanel .section-title { border-left-color: var(--coral) !important; }
+
+/* ── 5) 참석 화면 ────────────────────────────────────────── */
+.quick-btn { border: none !important; border-radius: 18px; box-shadow: var(--lounge-shadow) !important; letter-spacing: -.3px; }
+.quick-btn.q1 { background: linear-gradient(180deg, #D6562F, #CC4A26); color: #FFFFFF; }
+.quick-btn.q2 { background: linear-gradient(180deg, #386B59, #2E5E4E); color: #FFFFFF; }
+.quick-btn.q3 { background: linear-gradient(180deg, #F8F4EE, #F0EAE1); color: var(--navy); border: 1px solid var(--line) !important; }
+.quick-btn.q4 { background: linear-gradient(180deg, #FDF4DF, #FAEBC7); color: var(--gold-text); border: 1px solid var(--gold) !important; }
+
+/* 출석 요약 = 레퍼런스의 "Admin: 312 active this week" 띠 느낌 (연한 세이지 틴트 + 파인 그린) */
+#attSummaryBox > div {
+    background: var(--sage) !important;
+    border: 1px solid var(--sage-line) !important;
+    border-radius: 16px;
+    padding: 12px 14px !important;
+    margin-top: 12px;
+}
+.att-sum-num { color: var(--green); }
+.att-sum-head span[style*="color:#495057"] { color: var(--green) !important; }
+#attSummaryBox span[style*="color:#868e96"] { color: var(--muted) !important; }
+#attSummaryBox div[style*="color:#495057"] { color: var(--navy-2) !important; }
+.att-sum-chip { background: #FFFFFF; border: 1px solid var(--sage-line); color: var(--navy); }
+.att-sum-chip.f { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-text); }
+#attSummaryBox div[style*="background:#f8f9fa"] { background: #FFFFFF !important; border-color: var(--sage-line) !important; }
+#attSummaryBox b[style*="color:#0ca678"],
+#attSummaryBox span[style*="color:#0ca678"] { color: var(--green) !important; }
+#dbAuthNotice {
+    margin: 0 0 12px; padding: 12px 14px; border-radius: 14px;
+    background: var(--gold-soft); border: 1px solid var(--gold); color: var(--navy);
+    font-size: 13px; font-weight: 700; line-height: 1.5;
+}
+
+#eventListArea .input-box { border-left-width: 4px !important; border-left-style: solid !important; }
+#eventListArea .input-box[style*="#6741d9"] { border-left-color: var(--coral) !important; }
+#eventListArea .input-box[style*="#f08c00"] { border-left-color: var(--gold) !important; }
+#eventListArea div[style*="background:#f8f9fa"] { background: #F9F5EF !important; border-color: var(--line) !important; }
+#eventListArea b[style*="color:#222"],
+#eventListArea div[style*="color:#222"] { color: var(--navy) !important; }
+#eventListArea button[style*="background:#20c997"] { background: var(--coral-deep) !important; color: #FFFFFF !important; border: none !important; box-shadow: 0 3px 8px rgba(204,74,38,.22); }
+#eventListArea button[style*="background:#ff6b6b"] { background: var(--muted) !important; color: #FFFFFF !important; border: none !important; box-shadow: none; }
+#eventListArea button[style*="background:#6741d9"] { background: var(--green) !important; color: #FFFFFF !important; border: none !important; box-shadow: 0 3px 8px rgba(46,94,78,.22); }
+#eventListArea div[style*="background:#e7f5ff"] { background: var(--sage) !important; border-color: var(--sage-line) !important; }
+#eventListArea div[style*="background:#fff0f6"] { background: var(--gold-soft) !important; border-color: var(--gold) !important; }
+#eventListArea span[style*="color:#845ef7"] { color: var(--green) !important; }
+#eventListArea span[style*="color:#339af0"] { color: var(--green) !important; }
+#eventListArea span[style*="color:#ff922b"] { color: var(--coral-ink) !important; }
+#eventListArea span[style*="background:#f1f3f5"] { background: var(--sage) !important; color: var(--green) !important; }
+
+/* ── 6) 내 방 ────────────────────────────────────────────── */
+#myRoomTodayResultBtn { background: var(--coral-deep) !important; color: #FFFFFF !important; }
+.myroom-topbar { background: rgba(246,241,234,.97); border-bottom: 1px solid var(--line); padding: 6px 0; }
+.myroom-back-btn { background: var(--card); border: 1px solid var(--line); color: var(--navy); border-radius: 14px; box-shadow: var(--lounge-shadow-sm); }
+.myroom-back-btn:active { background: var(--sand); }
+.myroom-topbar-title { color: var(--navy); font-family: inherit; }
+.mr-toast { background: rgba(32,26,22,.94); color: #FFFFFF; border: 1px solid var(--navy); }
+
+.mb-hero { background: var(--card); border: 1px solid var(--line); box-shadow: var(--lounge-shadow); border-radius: 20px; }
+.mb-avatar { background: linear-gradient(145deg, #E8714C, #CC4A26); color: #FFFFFF; box-shadow: none; }
+.myroom-name { color: var(--navy) !important; }
+.myroom-name span { color: var(--coral-ink) !important; }
+.myroom-meta { color: var(--navy-2) !important; }
+
+.mr-gtab { background: var(--card); border: 1px solid var(--line); color: var(--navy); box-shadow: var(--lounge-shadow-sm); }
+.mr-gtab-sub { color: var(--muted); }
+.mr-gtab.is-done { background: #FFFFFF; }
+.mr-gtab.is-done .mr-gtab-sub { color: var(--green); }
+.mr-gtab.is-playing { background: var(--gold-soft); border-color: var(--gold); color: var(--navy); }
+.mr-gtab.is-playing .mr-gtab-sub { color: var(--gold-text); }
+.mr-gtab.is-idle { background: var(--sand); color: var(--navy-2); border-color: var(--line); }
+.mr-gtab.is-locked { background: var(--sand); border: 1px solid var(--line); color: var(--muted); box-shadow: none; opacity: 1; }
+.mr-gtab.is-locked .mr-gtab-sub { color: var(--muted); }
+.mr-gtab.active { background: var(--coral-deep); border-color: var(--coral-deep); color: #FFFFFF; box-shadow: 0 5px 12px rgba(204,74,38,.24); }
+.mr-gtab.active .mr-gtab-sub,
+.mr-gtab.active.is-done .mr-gtab-sub,
+.mr-gtab.active.is-playing .mr-gtab-sub { color: #FFE3D7; }
+
+.mr-notice-bar { border-radius: 16px; }
+.mr-notice-bar.mr-notice-done {
+    background-color: #E7EFEA !important;
+    background-image: linear-gradient(135deg, #E7EFEA 0%, #DBE9E2 100%) !important;
+    border: 1px solid var(--sage-line) !important;
+    color: var(--navy) !important;
+    box-shadow: none;
+}
+.mr-next-game-btn { background: var(--coral-deep) !important; color: #FFFFFF !important; border: none; border-radius: 12px; box-shadow: 0 4px 10px rgba(204,74,38,.22); }
+.mr-notice-bar.mr-notice-wait { background: var(--sand) !important; border: 1px solid var(--line) !important; color: var(--navy-2) !important; }
+
+.mr-score-box { background: var(--card); border-color: var(--line); }
+.mr-score-box.mr-single { border: 1px solid var(--line) !important; background: var(--card) !important; box-shadow: var(--lounge-shadow); border-radius: 18px; }
+.mr-score-title { color: var(--navy); }
+.mr-score-hint { color: var(--muted); }
+.mr-score-input-big { border: 1.5px solid var(--coral-line); background: #F9F5EF; color: var(--navy); border-radius: 14px; }
+.mr-score-input-big:focus { border-color: var(--coral); background: var(--card); }
+.mr-save-btn-single { background: var(--coral-deep) !important; color: #FFFFFF !important; border: none !important; border-radius: 14px !important; box-shadow: 0 5px 12px rgba(204,74,38,.22) !important; }
+.mr-save-msg { color: var(--green); }
+.mr-lock-hint { background: var(--sand); color: var(--navy-2); border-radius: 12px; }
+.mr-unlock-hint { background: var(--gold-soft); border: 1px solid var(--gold); color: var(--gold-text); border-radius: 12px; }
+.mr-score-note { color: var(--muted); }
+.mr-score-ro { color: var(--coral-ink); }
+.mr-assign { background: #F9F5EF; border: 1px solid var(--line); border-radius: 12px; }
+.mr-assign-main { color: var(--navy); }
+.mr-assign-main .mr-lane { color: var(--coral-ink); }
+.mr-assign-chip { background: var(--sage); color: var(--green); }
+.mr-assign.mr-none { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-text); }
+.mr-wait-sub { color: var(--muted); }
+
+.mr-team-box {
+    background: var(--card); border: 1px solid var(--line); padding: 10px;
+    border-radius: 20px; box-shadow: var(--lounge-shadow); overflow: hidden;
+}
+.mr-team-title { color: var(--navy); }
+.mr-team-ro { background: var(--sand); border: 1px solid var(--line); color: var(--navy-2); }
+.mr-team-card { background: var(--card); border: 1px solid var(--line); padding: 8px; border-radius: 14px; }
+.mr-team-card.is-myteam { border: 1px solid var(--gold); background: var(--gold-soft); padding: 8px; box-shadow: 0 3px 10px rgba(242,184,75,.16); }
+.mr-team-card-title { color: var(--navy); }
+.mr-team-card.is-myteam .mr-team-card-title { color: var(--navy); }
+.mr-team-mine-badge { background: var(--coral-deep); color: #FFFFFF; border-radius: 999px; }
+.mr-rank-pill { background: var(--gold-soft); border: 1px solid var(--gold); color: var(--gold-text); }
+.mr-team-total-pill { background: #FFFFFF; border: 1px solid var(--coral-line); color: var(--coral-ink); }
+.mr-team-empty-box { background: var(--sand); border: 1px solid var(--line); color: var(--navy-2); }
+.mr-team-note { color: var(--muted); }
+
+table.mr-team-table th { background: var(--sage) !important; color: var(--green) !important; border: none !important; border-bottom: 1px solid var(--sage-line) !important; }
+table.mr-team-table th:first-child { background: var(--sage) !important; box-shadow: 1px 0 0 var(--sage-line) !important; }
+table.mr-team-table td { border: none !important; border-bottom: 1px solid var(--line-soft) !important; background: var(--card); color: var(--navy-2); }
+table.mr-team-table td + td { box-shadow: inset 1px 0 0 #F1E9DD; }
+table.mr-team-table td.mr-team-name { background: var(--card); color: var(--navy); box-shadow: 1px 0 0 var(--line); }
+table.mr-team-table td.mr-team-name .mr-handy { color: var(--coral-ink); }
+table.mr-team-table td.mr-team-name small { color: var(--coral-ink) !important; }
+table.mr-team-table td.mr-team-name .mr-eber { color: var(--green); }
+table.mr-team-table tr.is-me td.mr-team-name .mr-eber { color: var(--green); }
+table.mr-team-table tr.is-me td { background: #FBEBC8 !important; color: var(--navy); box-shadow: inset 0 2px 0 #F0D48C, inset 0 -2px 0 #F0D48C; }
+table.mr-team-table tr.is-me td + td { box-shadow: inset 1px 0 0 rgba(240,212,140,.85), inset 0 2px 0 #F0D48C, inset 0 -2px 0 #F0D48C; }
+table.mr-team-table tr.is-me td.mr-team-name { background: #FBEBC8 !important; box-shadow: inset 0 2px 0 #F0D48C, inset 0 -2px 0 #F0D48C, 1px 0 0 #E7CD84; }
+table.mr-team-table td.mr-team-score { color: var(--navy); }
+table.mr-team-table td.mr-team-empty, table.mr-team-table td.mr-team-wait { color: #9A8F84; }
+table.mr-team-table tr.mr-team-ghost-row td { color: var(--muted); }
+table.mr-team-table td.mr-team-ghost-cell { color: var(--muted); }
+table.mr-team-table td.mr-team-total { color: var(--coral-ink); background: transparent; }
+table.mr-team-table tr.mr-team-sum-row td { background: var(--sand); border-top: 1.5px solid var(--gold) !important; font-weight: 900; }
+table.mr-team-table tr.mr-team-sum-row td.mr-team-sum-label { color: var(--navy); }
+table.mr-team-table tr.mr-team-sum-row td.mr-team-sum-label small { color: var(--muted); }
+table.mr-team-table tr.mr-team-sum-row td.mr-team-match { color: var(--coral-ink); }
+table.mr-team-table tr.mr-team-sum-row td.mr-team-ghost { color: var(--coral-ink); }
+table.mr-team-table tr.mr-team-sum-row td.mr-team-total { color: var(--coral-ink); }
+
+.mr-total-box { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--lounge-shadow); }
+.mr-total-toggle { background: var(--sand); color: var(--navy); }
+.mr-total-box[data-state="open"] .mr-total-toggle { background: var(--coral-soft); color: var(--coral-ink); }
+.mr-total-body { border-top: 1px solid var(--line); }
+
+/* ── 7) 순위 · 기록 ──────────────────────────────────────── */
+.rank-subtabs { background: var(--card); border: 1px solid var(--line); box-shadow: var(--lounge-shadow-sm); }
+.rank-subtab { background: var(--sand); border-color: var(--line); color: var(--navy-2); }
+.rank-subtab.active { background: var(--coral-deep); border-color: var(--coral-deep); color: #FFFFFF; box-shadow: 0 3px 8px rgba(204,74,38,.20); }
+.rank-tab { background: var(--card); border-color: var(--line); color: var(--navy-2); }
+.rank-tab.active { background: var(--coral-deep); border-color: var(--coral-deep); color: #FFFFFF; }
+.rank-lock-notice { background: var(--gold-soft); border: 1px solid var(--gold); color: var(--gold-text); }
+.rank-admin-btn { background: var(--coral-deep); color: #FFFFFF; border: none; box-shadow: 0 3px 8px rgba(204,74,38,.20); }
+.rank-admin-btn.hide { background: var(--green); color: #FFFFFF; }
+
+table.stats-table { color: var(--navy); }
+table.stats-table th { background: var(--sage); color: var(--green); border-color: var(--sage-line); }
+table.stats-table td { border-color: var(--line); color: var(--navy); }
+table.stats-table th[style*="#f3e5f5"], table.stats-table td[style*="#f3e5f5"] { background: var(--sand) !important; color: var(--navy-2) !important; }
+table.stats-table th[style*="#e7f5ff"], table.stats-table td[style*="#e7f5ff"] { background: var(--sage) !important; color: var(--green) !important; }
+table.stats-table th[style*="#fff5f5"], table.stats-table td[style*="#fff5f5"] { background: var(--coral-soft) !important; color: var(--coral-ink) !important; }
+table.stats-table td[style*="#6a1b9a"] { color: var(--navy-2) !important; }
+table.stats-table td[style*="#1864ab"], table.stats-table td[style*="#1565c0"] { color: var(--navy) !important; }
+table.stats-table td[style*="#e74c3c"] { color: var(--coral-ink) !important; }
+table.stats-table td[style*="#2e7d32"] { color: var(--green) !important; }
+table.stats-table tr[style*="#fff9db"] { background: var(--gold-soft) !important; }
+#recentDetailRankTable { border-color: var(--coral-line) !important; }
+
+span[style*="background:#e3f2fd"], div[style*="background:#e3f2fd"] { background: var(--sage) !important; border-color: var(--sage-line) !important; color: var(--green) !important; }
+span[style*="background:#e8f5e9"], div[style*="background:#e8f5e9"] { background: var(--sage) !important; border-color: var(--sage-line) !important; color: var(--green) !important; }
+span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background: var(--gold-soft) !important; border-color: var(--gold) !important; color: var(--gold-text) !important; }
+
+.recent-rec-card { background: var(--card); border: 1px solid var(--line); color: var(--navy); box-shadow: var(--lounge-shadow-sm); }
+.recent-rec-card.regular { border-left: 4px solid var(--coral); }
+.recent-rec-card.lightning { border-left: 4px solid var(--gold); }
+.recent-rec-card.selected { background: var(--coral-soft); box-shadow: 0 0 0 1.5px var(--coral) inset; }
+.recent-rec-date { color: var(--navy); }
+.recent-rec-type.regular { background: var(--coral-soft); color: var(--coral-ink); border-color: var(--coral-line); }
+.recent-rec-type.lightning { background: var(--gold-soft); color: var(--gold-text); border-color: var(--gold); }
+.recent-rec-my { color: var(--navy); }
+.recent-rec-sub, .recent-rec-more { color: var(--muted); }
+.recent-summary { background: var(--sage); border-color: var(--sage-line); color: #24503F; }
+.recent-empty, .myrec-empty { background: var(--sand); border: 1px solid var(--line); color: var(--navy-2); }
+.allrec-filter-label { color: var(--navy-2); }
+
+.myrec-me-title { color: var(--navy); }
+.myrec-me-badge { color: var(--coral-ink); }
+.myrec-admin-pick label { color: var(--navy-2); }
+.myrec-stat { background: #F9F5EF; border-color: var(--line); }
+.myrec-stat .k { color: var(--navy-2); }
+.myrec-stat .v { color: var(--navy); }
+.myrec-stat .sub { color: var(--muted); }
+.myrec-table-title { color: var(--navy); border-left-color: var(--coral); }
+.myrec-table td.myrec-total { color: var(--coral-ink); }
+.myrec-table td.myrec-avg { color: var(--gold-text); }
+.myrec-note { color: var(--muted); }
+
+/* ── 8) 카지노 · 행운상 (파인 그린 테이블) ───────────────── */
+#casinoPanel { background: linear-gradient(180deg, #386859, #2E5E4E) !important; border: none; border-radius: 20px; box-shadow: var(--lounge-shadow); }
+.casino-table { background: radial-gradient(circle, #3A6B58, #24463B) !important; border-color: var(--gold) !important; box-shadow: inset 0 0 40px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.08) !important; }
+.lucky-stage { background: radial-gradient(circle at 50% 20%, #3F6355, #234236 75%); border: 1px solid var(--gold); box-shadow: inset 0 0 22px rgba(242,184,75,.18); }
+.lucky-sub { color: #F5DFB0; }
+.lucky-name.lucky-winner { color: #FFFFFF; }
+.lucky-winner-list span { background: var(--gold-soft); border: 1px solid var(--gold); color: var(--gold-text); }
+.lucky-big-btn { background: linear-gradient(180deg, #F7CE77, var(--gold)); color: var(--navy); border: none; box-shadow: 0 5px 12px rgba(242,184,75,.28); }
+
+/* ── 9) 조편성 · 점수입력 · 회원관리 · 설정 ───────────────── */
+.box-manager { background: var(--sage) !important; border: 1px solid var(--sage-line) !important; color: var(--green) !important; }
+.zone-btn { background: var(--card); border: 1px solid var(--line); color: var(--navy-2); }
+.zone-btn.selected { background: var(--coral-deep); border-color: var(--coral-deep); color: #FFFFFF; }
+.lane-box-v13 { background: var(--card); border: 1px solid var(--line); box-shadow: var(--lounge-shadow-sm); }
+.lane-label { color: var(--coral-ink); }
+.lane-input { border: 1px solid var(--line); background: #F9F5EF; }
+.lane-input-touch { border: 1px solid var(--line); background: var(--card); }
+.lane-input-touch:active { background: var(--coral-soft); }
+.team-card { border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--lounge-shadow-sm); }
+.team-header { color: #FFFFFF; }
+.team-body { background: var(--card); }
+.lane-divider { border-bottom: 1px solid var(--line); }
+.lane-half:first-child { border-right: 1px solid var(--line); }
+.lane-half { border-bottom: 1px solid var(--line) !important; }
+.lane-title { color: var(--muted); }
+.member-row { border-bottom: 1px solid var(--line-soft); }
+.input-team-box[style*="#eee"] { border-color: var(--line) !important; }
+.input-team-header { background: var(--sand); border-bottom: 1px solid var(--line); color: var(--navy); }
+.score-row { background: var(--card); border-bottom: 1px solid var(--line-soft); }
+.score-name { color: var(--navy); }
+.score-input { border: 1.5px solid var(--edge); background: #F9F5EF; color: var(--navy); }
+.score-input:focus { border-color: var(--coral); background: var(--card); }
+.btn-run-v13 { background: var(--coral-deep) !important; border: none; }
+.btn-reset-v13 { background: var(--card); color: var(--coral-ink); border: 1px solid var(--coral-line); }
+#groupPanel label[style*="color:var(--warning)"] { color: var(--gold-text) !important; }
+#groupPanel label[style*="color:#27ae60"] { color: var(--green) !important; }
+#groupPanel label[style*="color:#8e44ad"] { color: var(--purple) !important; }
+#groupPanel h4[style*="#e67e22"] { color: var(--coral-ink) !important; }
+
+#selfScoreBanner { background: var(--sage) !important; border-color: var(--sage-line) !important; color: var(--green) !important; }
+#teamEditToggleWrap { background: var(--sand) !important; border-color: var(--line) !important; color: var(--navy-2) !important; }
+#filterInfo { background: var(--gold-soft) !important; border-color: var(--gold) !important; color: var(--gold-text) !important; }
+#finishMeetingBox { background: var(--sand) !important; border: 1px solid var(--line) !important; }
+#finishMeetingBox h4 { color: var(--coral-ink) !important; }
+.admin-btn { background: var(--navy) !important; color: #FFFFFF !important; border: none !important; border-radius: 14px !important; box-shadow: 0 3px 8px rgba(32,26,22,.12); height: auto !important; line-height: normal !important; padding: 12px 10px !important; }
+.admin-btn.excel-green { background: var(--green) !important; }
+
+/* ── 10) 모달 · 대리 참석자 다중 선택 ─────────────────────── */
+#modalOverlay { background: rgba(32,26,22,.45) !important; }
+.modal-box { background: var(--card) !important; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 18px 48px rgba(32,26,22,.18); color: var(--navy); }
+#modalTitle { color: var(--navy); font-family: inherit; }
+.modal-box.multi-attend-box .ma-search { border: 1.5px solid var(--edge); background: #F9F5EF; color: var(--navy); }
+.modal-box.multi-attend-box .ma-mini-btn { background: var(--sage); border: 1px solid var(--sage-line); color: var(--green); }
+.modal-box.multi-attend-box .ma-count { color: var(--navy-2); }
+.modal-box.multi-attend-box .ma-list { background: #F9F5EF; border: 1px solid var(--line); }
+.modal-box.multi-attend-box .ma-row { background: var(--card); border: 1px solid var(--line); }
+.modal-box.multi-attend-box .ma-row.is-checked { background: var(--gold-soft); border-color: var(--gold); }
+.modal-box.multi-attend-box .ma-cb { accent-color: var(--coral-deep); }
+.modal-box.multi-attend-box .ma-name { color: var(--navy); }
+.modal-box.multi-attend-box .ma-row.is-checked .ma-name { color: var(--gold-text); }
+.modal-box.multi-attend-box .ma-note { color: var(--muted); }
+.modal-box.multi-attend-box .ma-empty { color: var(--muted); }
+.modal-box.multi-attend-box .ma-save:disabled { background: #CDBFB1 !important; color: #FFFFFF !important; }
+
+/* ── 11) 기타 (관리자 메뉴 · 공지 발송 · 토스트) ───────────── */
+#admin-menu { background: var(--sand) !important; border-bottom: 1px solid var(--line) !important; }
+#admin-notice-panel { background: var(--card) !important; border: 1px solid var(--line) !important; border-radius: 20px !important; color: var(--navy); }
+#admin-notice-panel input, #admin-notice-panel textarea { border-color: var(--edge) !important; background: #F9F5EF !important; color: var(--navy); }
+#admin-notice-panel button[onclick="sendNotice()"] { background: var(--coral-deep) !important; color: #FFFFFF !important; border: none !important; }
    </style>
 </head>
 <body>
 
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V19.13</p>
+        <p style="color:#eee; font-weight:bold;">V19.18</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -1053,7 +1525,7 @@ table.mr-total-table tr.mr-team-sum-row td.mr-team-sum-label small { white-space
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.13</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.18</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -1118,7 +1590,7 @@ table.mr-total-table tr.mr-team-sum-row td.mr-team-sum-label small { white-space
                     <div id="eventListArea"></div>
                 </div>
 
-                <input type="file" id="excelInput" accept=".xlsx, .xls" style="display:none;">
+                <input type="file" id="excelInput" accept=".xlsx, .xls, .csv" style="display:none;">
             </div>
 
             <!-- ✨ V19.1 내 방(마이볼링): 모달 팝업 대신 전용 화면 패널로 이동 -->
@@ -1321,19 +1793,9 @@ table.mr-total-table tr.mr-team-sum-row td.mr-team-sum-label small { white-space
 
                 <!-- ③ 전체 정모 기록 (전체 회원 공개: 날짜별 전체 기록 + 전체 회원 누적 통계) -->
                 <div id="rankSubAll" class="rank-sub-view">
-                    <div class="input-box" id="recentPanel" style="border: 2px solid #0ca678;">
-                        <div class="section-title" style="margin-top:0; border-left-color:#0ca678;">📅 전체 정모 기록</div>
-                        <p id="allRecordsNotice" style="font-size:0.82rem; color:#666; margin-bottom:10px; line-height:1.55;">모든 회원이 함께 보는 <b>정모</b> 기록입니다. <b>전체 기간</b> 기록을 최신순으로 보여 줍니다. 날짜를 누르면 그날의 전체 참가자·게임별 상세 기록을 볼 수 있어요.</p>
-                        <div id="recentRecordsList"></div>
-                    </div>
-                    <div class="input-box" id="recentDetailBox" style="display:none;">
-                        <div id="recentDetailView"></div>
-                    </div>
+                    <!-- ✨ V19.17: 세 줄기 순서 — ① 위쪽 기간별 개인 에버 → ② 중간 회원별 누적 통계 → ③ 아래쪽 전체 정모 기록 -->
                     <div class="input-box" id="statsPanel">
-                        <div class="section-title" style="margin-top:0;">📊 회원별 누적 통계 (저장 기록 자동 집계)</div>
-                        <div id="statsAutoStats"></div>
-                        <hr style="margin: 20px 0;">
-                        <div class="section-title">📈 기간별 개인 에버 (기록)</div>
+                        <div class="section-title" style="margin-top:0;">📈 기간별 개인 에버 (기록)</div>
                         <div id="periodFilterBtns" style="margin-bottom:15px; display:flex; flex-wrap:wrap;">
                             <button class="filter-btn" onclick="window.setStatsPeriod('all', this)">전체</button>
 <button class="filter-btn" onclick="window.setStatsPeriod('1m', this)">1개월</button>
@@ -1342,6 +1804,17 @@ table.mr-total-table tr.mr-team-sum-row td.mr-team-sum-label small { white-space
 <button class="filter-btn" onclick="window.setStatsPeriod('12m', this)">12개월</button>
                         </div>
                         <div id="historicalStatsTable"></div>
+                        <hr style="margin: 20px 0;">
+                        <div class="section-title">📊 회원별 누적 통계 (저장 기록 자동 집계)</div>
+                        <div id="statsAutoStats"></div>
+                    </div>
+                    <div class="input-box" id="recentPanel" style="border: 2px solid #0ca678;">
+                        <div class="section-title" style="margin-top:0; border-left-color:#0ca678;">📅 전체 정모 기록</div>
+                        <p id="allRecordsNotice" style="font-size:0.82rem; color:#666; margin-bottom:10px; line-height:1.55;">모든 회원이 함께 보는 <b>정모</b> 기록입니다. <b>전체 기간</b> 기록을 최신순으로 보여 줍니다. 날짜를 누르면 그날의 전체 참가자·게임별 상세 기록을 볼 수 있어요.</p>
+                        <div id="recentRecordsList"></div>
+                    </div>
+                    <div class="input-box" id="recentDetailBox" style="display:none;">
+                        <div id="recentDetailView"></div>
                     </div>
                 </div>
             </div>
@@ -1456,6 +1929,35 @@ table.mr-total-table tr.mr-team-sum-row td.mr-team-sum-label small { white-space
     let currentInputTeam = null; 
     let rankSub = 'today'; // ✨ V19.2 [순위 · 기록] 서브탭: today(오늘의 정모 결과) / my(본인의 전체 기록) / all(전체 정모 기록)
 
+    /* ── ✨ V19.14: 회원 이름 안전 정렬 도우미 ────────────────────────────────
+       원인: V19.13까지 `members.sort((a,b) => a.name.localeCompare(b.name))`을 그대로 써서,
+       회원 레코드 하나라도 name이 비어 있거나 문자열이 아니면(예: 이름 없는 레코드·숫자 이름)
+       TypeError가 나고 그 함수가 통째로 멈췄습니다.
+       → 이름이 있는 회원만 골라 가나다순으로 정렬하고, 이름 없는 레코드는 건너뜁니다. */
+    window.safeMemberName = function(m) {
+        if (!m) return '';
+        if (m.name === undefined || m.name === null) return '';
+        return String(m.name).trim();
+    };
+    window.compareMemberName = function(a, b) {
+        const an = window.safeMemberName(a);
+        const bn = window.safeMemberName(b);
+        try { return an.localeCompare(bn, 'ko'); }
+        catch (e) { return an < bn ? -1 : (an > bn ? 1 : 0); }
+    };
+    window.getSortedValidMembers = function(list) {
+        const seen = {};
+        const out = [];
+        (Array.isArray(list) ? list : []).forEach(m => {
+            const n = window.safeMemberName(m);
+            if (!n || seen[n]) return;
+            seen[n] = true;
+            out.push(Object.assign({}, m, { name: n }));
+        });
+        out.sort(window.compareMemberName);
+        return out;
+    };
+
     // 🛡️ 3. 로그인 상태 감시 센서 (onAuthStateChanged)
     // ✨ V19.5: 회원관리 DB 비밀번호로 로그인한 세션(localStorage.loggedInUser)은
     //          Firebase Auth 세션이 없어도 로그인 화면으로 쫓아내지 않습니다.
@@ -1534,10 +2036,11 @@ window.renderMembers = function() {
     }
 
     // 이름순 정렬 후 목록 생성
-    area.innerHTML = members.sort((a,b)=>a.name.localeCompare(b.name)).map(m => `
+    // ✨ V19.14: 이름이 비었거나 문자열이 아닌 회원 레코드가 있어도 TypeError로 화면이 멈추지 않게 안전 정렬 사용
+    area.innerHTML = members.sort(window.compareMemberName).map(m => `
         <div class="member-row" style="padding: 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; background:#fff;">
             <div style="display:flex; flex-direction:column;">
-                <b class="mb-name" data-name="${window.escHtml(m.name)}" style="font-size:1.2rem; color:#333;">${m.name}</b>
+                <b class="mb-name" data-name="${window.escHtml(window.safeMemberName(m))}" style="font-size:1.2rem; color:#333;">${window.escHtml(window.safeMemberName(m) || '(이름 없음)')}</b>
                 <span style="font-size:0.9rem; color:#666;">
                     ${m.gender || '남'} / <span style="color:var(--purple); font-weight:bold;">H:${m.handicap || 0}</span>
                 </span>
@@ -2917,41 +3420,182 @@ window.toggleEventJoin = function(id, userName) {
     });
 };
 
-// 👥 팝업창 다중 선택 로직 추가
+// 👥 [✨ V19.14] 대리 참석자 다중 선택 — "회원리스트가 안 보여서 등록을 못하던" 문제 수정
+//   ① 원인: 이름이 비어 있거나 문자열이 아닌 회원 레코드가 하나라도 있으면
+//      members.sort((a,b) => a.name.localeCompare(b.name))가 TypeError로 멈춰
+//      openMultiSelectModal이 아무것도 그리지 못하고 끝났습니다(버튼을 눌러도 창이 안 뜸).
+//      → 이름 있는 회원만 골라 가나다순(ko)으로 정렬하는 안전 정렬(getSortedValidMembers) 사용.
+//   ② 원인: 휴대폰에서 모달 상자(80vh, 스크롤) 안에 400px 목록(또 또 스크롤)이 들어가
+//      이중 스크롤·목록이 몇 명에서 잘리고 저장 버튼이 화면 밖으로 밀렸습니다.
+//      → 목록만 스크롤(버튼 고정)하는 전용 레이아웃(multi-attend-box) + 54px 큰 터치 행.
+//   ③ 원인: 저장 실패(.catch) 안내가 없었습니다. → PERMISSION_DENIED 등 오류 alert 추가.
+//   + 이름 검색 · 전체 선택/해제 · 선택 인원수 · 회원 명단 비었을 때 DB 1회 재읽기 추가.
 window.openMultiSelectModal = function(eventId) {
     const ev = events[eventId];
-    if(!ev) return;
-    const currentList = ev.attendees || [];
-    let html = `<div style="max-height: 400px; overflow-y: auto; padding: 10px; border: 1px solid #eee; border-radius: 8px; margin-bottom: 15px; background: #fafafa;">`;
-    
-    const sortedMembers = members.sort((a,b) => a.name.localeCompare(b.name));
-    sortedMembers.forEach(m => {
-        const isChecked = currentList.includes(m.name) ? 'checked' : '';
-        html += `
-        <label style="display:flex; align-items:center; padding:12px 10px; border-bottom:1px solid #eee; cursor:pointer; background:#fff; border-radius:6px; margin-bottom:4px;">
-            <input type="checkbox" class="multi-attend-cb" value="${m.name}" ${isChecked} style="width:22px; height:22px; margin-right:12px; accent-color: var(--accent);">
-            <span style="font-size:1.15rem; ${isChecked ? 'color:var(--accent); font-weight:bold;' : 'color:#555;'}">${m.name}</span>
-        </label>`;
-    });
-    html += `</div>
-    <button class="universal-btn" style="background:var(--accent); height:50px; font-size:1.1rem;" onclick="window.saveMultiSelect('${eventId}')">💾 일괄 저장하기</button>`;
+    if (!ev) return alert('⚠️ 모임 정보를 찾을 수 없습니다. 새로고침 후 다시 시도해 주세요.');
+    const currentList = Array.isArray(ev.attendees)
+        ? ev.attendees.map(n => String(n || '').trim()).filter(Boolean) : [];
+    const ov = document.getElementById('modalOverlay');
+    const box = ov ? ov.querySelector('.modal-box') : null;
 
-    document.getElementById('modalTitle').innerHTML = "👥 참석자 일괄 선택 <br><small style='font-size:0.8rem; color:#888; font-weight:normal;'>체크박스를 눌러 대리 참석/취소를 한 번에 설정하세요.</small>";
-    document.getElementById('modalContent').innerHTML = html;
-    document.getElementById('modalOverlay').style.display = 'flex';
+    const showModal = (html) => {
+        document.getElementById('modalTitle').innerHTML = "👥 참석자 일괄 선택 <br><small style='font-size:0.8rem; color:#888; font-weight:normal;'>체크박스를 눌러 대리 참석/취소를 한 번에 설정하세요.</small>";
+        document.getElementById('modalContent').innerHTML = html;
+        if (box) box.classList.add('multi-attend-box');
+        if (ov) ov.style.display = 'flex';
+    };
+
+    const renderRows = (memberSource) => {
+        // 탈퇴 회원은 제외하되, 이미 이 모임 참석자로 들어가 있으면 보여 주어 해제할 수 있게 함
+        const valid = window.getSortedValidMembers(memberSource)
+            .filter(m => m.status !== '탈퇴' || currentList.indexOf(m.name) !== -1);
+        const known = {};
+        valid.forEach(m => { known[m.name] = true; });
+        // 이미 참석 중인데 회원 명단에 없는 이름도 체크된 채로 보여 주어 저장 때 실수로 지워지지 않게 함
+        const extras = [];
+        currentList.forEach(n => {
+            if (!known[n]) { known[n] = true; extras.push({ name: n, outside: true }); }
+        });
+        extras.sort(window.compareMemberName);
+        const rows = valid.concat(extras);
+
+        if (rows.length === 0) {
+            showModal('<div class="ma-empty">등록된 회원이 없습니다.<br>회원관리 화면에서 회원을 먼저 등록해 주세요.</div>' +
+                '<button type="button" id="multiAttendSaveBtn" class="universal-btn ma-save" style="background:var(--accent);" disabled>💾 일괄 저장하기</button>');
+            return;
+        }
+
+        let rowsHtml = '';
+        rows.forEach(m => {
+            const checked = currentList.indexOf(m.name) !== -1;
+            rowsHtml += '<label class="ma-row' + (checked ? ' is-checked' : '') + '" data-name="' + window.escHtml(m.name) + '">' +
+                '<input type="checkbox" class="multi-attend-cb ma-cb" value="' + window.escHtml(m.name) + '"' + (checked ? ' checked' : '') +
+                ' onchange="window.onMultiAttendToggle(this)">' +
+                '<span class="ma-name">' + window.escHtml(m.name) + '</span>' +
+                (m.outside ? '<span class="ma-note">명단 외</span>' : '') +
+                '</label>';
+        });
+
+        const html = '<div class="ma-toolbar">' +
+                '<input type="search" id="multiAttendSearch" class="ma-search" placeholder="🔍 이름 검색" autocomplete="off" oninput="window.filterMultiAttend(this.value)">' +
+                '<button type="button" class="ma-mini-btn" onclick="window.setAllMultiAttend(true)">전체 선택</button>' +
+                '<button type="button" class="ma-mini-btn" onclick="window.setAllMultiAttend(false)">전체 해제</button>' +
+            '</div>' +
+            '<div id="multiAttendCount" class="ma-count"></div>' +
+            '<div id="multiAttendList" class="ma-list">' + rowsHtml +
+                '<div id="multiAttendNoResult" class="ma-empty" style="display:none;">검색 결과가 없습니다.</div>' +
+            '</div>' +
+            '<button type="button" id="multiAttendSaveBtn" class="universal-btn ma-save" style="background:var(--accent);" onclick="window.saveMultiSelect(\'' + eventId + '\')">💾 일괄 저장하기</button>';
+        showModal(html);
+        window.updateMultiAttendCount();
+    };
+
+    // 회원 명단이 이미 들어와 있으면 바로 표시
+    if (Array.isArray(members) && members.length > 0) {
+        renderRows(members);
+        return;
+    }
+
+    // 명단이 비어 있으면 DB(bowling_v14/members)에서 한 번 더 읽어 본 뒤 표시
+    showModal('<div class="ma-empty">회원 명단을 불러오는 중...</div>');
+    let done = false;
+    const finish = (list) => {
+        if (done) return;
+        done = true;
+        renderRows(list);
+    };
+    try {
+        const ret = db.ref('bowling_v14/members').once('value');
+        if (ret && typeof ret.then === 'function') {
+            ret.then(sn => {
+                const val = sn && typeof sn.val === 'function' ? sn.val() : null;
+                const fresh = val ? Object.keys(val).map(k => Object.assign({}, val[k], { key: k })) : [];
+                if (fresh.length) members = fresh;
+                finish(fresh.length ? fresh : members);
+            }).catch(() => finish(members));
+            setTimeout(() => { if (!done) finish(members); }, 4000);
+        } else {
+            finish(members);
+        }
+    } catch (e) { finish(members); }
+};
+
+// ✨ V19.14: 다중 선택 모달 — 체크 상태·인원수·검색·전체 선택 도우미
+window.onMultiAttendToggle = function(cb) {
+    const row = cb && cb.closest ? cb.closest('.ma-row') : null;
+    if (row) row.classList.toggle('is-checked', !!cb.checked);
+    window.updateMultiAttendCount();
+};
+window.updateMultiAttendCount = function() {
+    const cbs = document.querySelectorAll('.multi-attend-cb');
+    let checked = 0;
+    cbs.forEach(cb => { if (cb.checked) checked++; });
+    const el = document.getElementById('multiAttendCount');
+    if (el) el.innerText = '선택 ' + checked + '명 / 전체 ' + cbs.length + '명';
+};
+window.filterMultiAttend = function(q) {
+    const key = String(q || '').trim().toLowerCase().replace(/\s+/g, '');
+    const rows = document.querySelectorAll('#multiAttendList .ma-row');
+    let shown = 0;
+    rows.forEach(r => {
+        const name = String(r.getAttribute('data-name') || '').toLowerCase().replace(/\s+/g, '');
+        const match = !key || name.indexOf(key) !== -1;
+        r.style.display = match ? '' : 'none';
+        if (match) shown++;
+    });
+    const nr = document.getElementById('multiAttendNoResult');
+    if (nr) nr.style.display = shown ? 'none' : 'block';
+    window.updateMultiAttendCount();
+};
+window.setAllMultiAttend = function(checked) {
+    document.querySelectorAll('#multiAttendList .ma-row').forEach(r => {
+        if (r.style.display === 'none') return;
+        const cb = r.querySelector('.multi-attend-cb');
+        if (!cb) return;
+        cb.checked = !!checked;
+        r.classList.toggle('is-checked', !!checked);
+    });
+    window.updateMultiAttendCount();
 };
 
 window.saveMultiSelect = function(eventId) {
+    if (window.__multiAttendSaving) return;
     const cbs = document.querySelectorAll('.multi-attend-cb');
-    let newList = [];
+    const seen = {};
+    const newList = [];
     cbs.forEach(cb => {
-        if(cb.checked) newList.push(cb.value);
+        if (!cb.checked) return;
+        const name = String(cb.value || '').trim();
+        if (name && !seen[name]) { seen[name] = true; newList.push(name); }
     });
-    
-    db.ref('bowling_v14/events/' + eventId + '/attendees').set(newList).then(() => {
-        window.closeModal();
-        alert(`✅ ${newList.length}명의 참석 명단이 일괄 업데이트 되었습니다!`);
-    });
+
+    window.__multiAttendSaving = true;
+    const btn = document.getElementById('multiAttendSaveBtn');
+    const setBtn = (busy) => {
+        if (!btn) return;
+        btn.disabled = !!busy;
+        btn.innerText = busy ? '⏳ 저장 중...' : '💾 일괄 저장하기';
+    };
+    setBtn(true);
+
+    const fail = (err) => {
+        window.__multiAttendSaving = false;
+        setBtn(false);
+        const detail = err ? String(err.code || err.message || err) : '';
+        if (detail === 'PERMISSION_DENIED' || detail.toLowerCase().indexOf('permission') !== -1) {
+            alert('❌ 참석 명단 저장에 실패했습니다. (PERMISSION_DENIED)\n권한이 없습니다. 관리자로 로그인했는지 확인한 뒤 다시 시도해 주세요.');
+        } else {
+            alert('❌ 참석 명단 저장에 실패했습니다.\n' + (detail || '알 수 없는 오류') + '\n잠시 후 다시 시도해 주세요.');
+        }
+    };
+
+    try {
+        db.ref('bowling_v14/events/' + eventId + '/attendees').set(newList).then(() => {
+            window.__multiAttendSaving = false;
+            window.closeModal();
+            alert(`✅ ${newList.length}명의 참석 명단이 일괄 업데이트 되었습니다!`);
+        }).catch(fail);
+    } catch (e) { fail(e); }
 };
 
 window.activateSelectedEvent = function() {
@@ -3699,7 +4343,7 @@ window.addMember = function() {
 window.renderAttendanceList = function() {
     const a = document.getElementById('attendListArea');
     if(!a) return;
-    const sorted = members.filter(m => m.status !== '탈퇴').sort((a,b) => a.name.localeCompare(b.name));
+    const sorted = members.filter(m => m.status !== '탈퇴').sort(window.compareMemberName); // ✨ V19.14: 안전 정렬
     a.innerHTML = sorted.map(m => {
         const is = attendees.includes(m.name); 
             const nameStyle = is ? 'color:var(--green); font-weight:bold; font-size:1.2rem;' : 'color:#333; font-size:1.2rem;';
@@ -3739,7 +4383,14 @@ window.deleteAllData = function() {
 };
 
 window.resetAttendance = function() { if(confirm("초기화?")) db.ref('bowling_v14/attendees').set([]); };
-window.closeModal = function() { document.getElementById('modalOverlay').style.display='none'; };
+window.closeModal = function() {
+    const ov = document.getElementById('modalOverlay');
+    if (ov) ov.style.display = 'none';
+    // ✨ V19.14: 다중 선택 모달 전용 레이아웃 클래스·저장 잠금 상태 초기화
+    const box = ov ? ov.querySelector('.modal-box') : null;
+    if (box) box.classList.remove('multi-attend-box');
+    window.__multiAttendSaving = false;
+};
 window.showAttendeePopup = function() { document.getElementById('modalOverlay').style.display='flex'; document.getElementById('modalTitle').innerText = `참석자 (${attendees.length}명)`; document.getElementById('modalContent').innerHTML = attendees.join(', '); };
 
 window.toggleMode = function() {
@@ -4525,12 +5176,38 @@ if (db) {
         // 🛡️ 방금 구역 버튼을 눌렀는데 먼저 보낸 저장 응답이 돌아와서 되돌리는 것을 막습니다 (1.5초 보호)
         if(val.selectedBlocks && (Date.now() - (window.zoneChangedAt || 0) > 1500)) selectedBlocks = val.selectedBlocks || []; 
 
+        // ✨ V19.17: 데이터가 다시 들어오면 세션 만료 안내 띠 제거
+        window.__dbReadDenied = false;
+        const dbNotice = document.getElementById('dbAuthNotice');
+        if (dbNotice && dbNotice.parentNode) dbNotice.parentNode.removeChild(dbNotice);
+
         if (!window.isScoreEditing && !window.isConfigEditing) {
             gameTeams = val.gameTeams || {};
             window.updateUI();
         }
+    }, err => {
+        // ✨ V19.17: Firebase RTDB 규칙(auth != null) 때문에 로그인 세션이 만료되면 읽기가 PERMISSION_DENIED로 막힌다.
+        //   지금까지는 아무 안내 없이 빈 목록만 보여 '기록이 사라진 것'처럼 보였다 → 로그아웃 후 재로그인 안내 띠를 띄운다.
+        window.__dbReadDenied = true;
+        setTimeout(function() {
+            if (!window.__dbReadDenied) return;
+            if (!localStorage.getItem('loggedInUser')) return; // 로그인 화면(비로그인)에서는 안내하지 않음
+            window.showDbAuthNotice();
+        }, 800);
     });
 }
+
+// ✨ V19.17: 서버 기록을 못 불러왔을 때(세션 만료·권한 오류) '사라졌다'가 아니라 '못 불러왔다'를 알려 주는 안내 띠
+window.showDbAuthNotice = function() {
+    if (document.getElementById('dbAuthNotice')) return;
+    const host = document.querySelector('.content-area');
+    if (!host) return;
+    const div = document.createElement('div');
+    div.id = 'dbAuthNotice';
+    div.setAttribute('role', 'alert');
+    div.innerHTML = '🔒 로그인 세션이 만료되어 서버 기록을 불러오지 못했어요. 기록은 서버에 그대로 있으니 <b>[로그아웃]</b>을 누른 뒤 다시 로그인해 주세요.';
+    host.insertBefore(div, host.firstChild);
+};
 // 💾 [보강] 점수칸에서 손을 떼면 그 점수를 바로 Firebase에 저장합니다.
 //   - 0~300 점수 검증, 현재 모임 점수 경로(gameTeams/게임/팀/멤버/score)에
 //     해당 회원 점수 하나만 골라서 씁니다(다른 사람이 동시에 입력해도 서로 덮어쓰지 않음).
@@ -5023,7 +5700,7 @@ document.getElementById('excelInput').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file) return;
 
-    if (!confirm("⚠️ 엑셀의 데이터를 분석하여 장부에 등록하시겠습니까?\n(기존 데이터와 날짜/이름이 겹치면 엑셀 내용으로 덮어씌워집니다)")) {
+    if (!confirm("⚠️ 엑셀/CSV 파일의 데이터를 분석하여 장부에 등록하시겠습니까?\n(기존 데이터와 날짜/이름이 겹치면 파일 내용으로 덮어씌워집니다)")) {
         e.target.value = '';
         return;
     }
@@ -6099,6 +6776,7 @@ window.refreshAttSummary = function() {
               + real.map(n => {
                     const isF = window.isFemaleGender((members.find(m => m.name === n) || {}).gender);
                     const me = (String(n).trim() === window.currentUserName()) ? ' ⭐' : '';
+                    // ✨ V19.18: 참석 칩은 V19.17 이전처럼 이름(+ 내 이름 ⭐)만 — 가중치 에버 표기는 '내 방' 팀 표로 이동
                     return '<span class="att-sum-chip mb-name' + (isF ? ' f' : '') + '" data-name="' + window.escHtml(n) + '">'
                         + window.escHtml(n) + me + '</span>';
                 }).join('')
@@ -6617,6 +7295,21 @@ window.saveMyRoomScores = function() {
 };
 
 // ② 선택한 게임(g)의 대기/결과 안내 + 배정된 모든 팀 카드 (읽기 전용 · 하나로 통합)
+// ✨ V19.18: 내 방 팀 표 — 각 팀원 이름 아래 보조 줄에 개인 가중치 에버 표시.
+//   기존 getWeightedStats(name).weightedAvg 를 그대로 재사용한다(새 공식 없음).
+//   이름 옆 핸디 '(12)'는 코랄 글씨, 에버는 이름 아래 파인 그린 '에버 190' 으로 줄·색을 모두 분리해 헷갈리지 않게 한다.
+//   기록이 없는 회원은 '에버 -' (모든 회원 행의 높이를 같게 유지해 팀 카드 간 표 세로선 정렬을 지킨다).
+window.mrMemberEberValue = function(name) {
+    const nm = String(name || '').trim();
+    if (!nm) return 0;
+    const ws = (typeof window.getWeightedStats === 'function') ? window.getWeightedStats(nm) : null;
+    return (ws && parseInt(ws.weightedAvg, 10) > 0) ? parseInt(ws.weightedAvg, 10) : 0;
+};
+window.mrEberHtml = function(name) {
+    const v = window.mrMemberEberValue(name);
+    return '<span class="mr-eber" data-eber="' + (v > 0 ? v : '-') + '" title="최근 12회차 70:30 가중치 에버">에버 ' + (v > 0 ? v : '-') + '</span>';
+};
+
 window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
     if (!assignments || assignments.length === 0) return '';
     const g = parseInt(gameNo, 10) || parseInt(window.myRoomGame, 10) || 1;
@@ -6712,7 +7405,8 @@ window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
             const isMe = (nm === String(name || '').trim());
             const label = window.escHtml(nm)
                 + (hv > 0 ? '<span class="mr-handy">(' + hv + ')</span>' : '')
-                + (isMe ? ' <small style="color:#1971c2; font-weight:900;">(나)</small>' : '');
+                + (isMe ? ' <small style="color:#1971c2; font-weight:900;">(나)</small>' : '')
+                + window.mrEberHtml(nm);
             const plainLabel = nm + (hv > 0 ? '(' + hv + ')' : '') + (isMe ? ' (나)' : '');
             const scoreCell = sc > 0
                 ? '<td class="mr-team-score">' + sc + '</td>'
@@ -6930,7 +7624,8 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
                 if (isMe) rowClass = 'is-me';
                 labelHtml = window.escHtml(entry.name)
                     + (hVal > 0 ? '<span class="mr-handy">(' + hVal + ')</span>' : '')
-                    + (isMe ? ' <small style="color:#1971c2; font-weight:900;">(나)</small>' : '');
+                    + (isMe ? ' <small style="color:#1971c2; font-weight:900;">(나)</small>' : '')
+                    + window.mrEberHtml(entry.name);
             }
             const plainLabel = isGhost ? ('👻고스트' + (entry.ordinal ? ' ' + (entry.ordinal + 1) : ''))
                 : (entry.name + (titleHandy > 0 ? '(' + titleHandy + ')' : '') + (entry.name === String(name || '').trim() ? ' (나)' : ''));
