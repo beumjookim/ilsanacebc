@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V19.22 (DB 비밀번호 로그인)</title>
+<title>Ace Bowling V19.23 (DB 비밀번호 로그인)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -744,6 +744,12 @@ body { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px)); }
     font-size: 11px; font-weight: 900; color: #fff; background: #1971c2;
     border-radius: 10px; padding: 2px 8px; white-space: nowrap;
 }
+/* ✨ V19.23: 내 방 팀 카드 헤더 — 팀 에버 합계 배지 (매치핸디 검산용, 예: 에버합 753) */
+.mr-team-avg-badge {
+    font-size: 11px; font-weight: 800; color: #2E5E4E; background: #E7EFEA;
+    border: 1px solid #C3D6CB; border-radius: 999px; padding: 1px 7px;
+    white-space: nowrap; line-height: 1.35; letter-spacing: -.2px;
+}
 .mr-team-scroll {
     overflow-x: auto; -webkit-overflow-scrolling: touch;
     max-width: 100%; min-width: 0;
@@ -796,6 +802,13 @@ table.mr-team-table tr.mr-team-sum-row td.mr-team-total { font-size: 0.86rem; }
 }
 @media screen and (max-width: 380px) {
     table.mr-team-table td.mr-team-name .mr-eber { font-size: 9px; }
+}
+/* ✨ V19.23: 내 방 팀 표 — 배정된 레인 번호 작은 배지 (이름·고스트 옆, 예: 9L · 10L) */
+table.mr-team-table td.mr-team-name .mr-lane-badge {
+    display: inline-block; margin-left: 3px; padding: 0 4px;
+    font-size: 0.72em; font-weight: 900; line-height: 1.35; vertical-align: 1px;
+    letter-spacing: -.2px; white-space: nowrap; box-sizing: border-box;
+    border-radius: 6px; background: #e7f5ff; color: #1971c2; border: 1px solid #a5d8ff;
 }
 
 /* ── ✨ V19.1 내 방: 모달 대신 전용 화면 패널 ── */
@@ -1334,6 +1347,7 @@ button[style*="background:#fcc419"] { background: var(--gold) !important; color:
 .mr-team-card-title { color: var(--navy); }
 .mr-team-card.is-myteam .mr-team-card-title { color: var(--navy); }
 .mr-team-mine-badge { background: var(--coral-deep); color: #FFFFFF; border-radius: 999px; }
+.mr-team-avg-badge { background: var(--sage); color: var(--green); border: 1px solid var(--sage-line); }
 .mr-rank-pill { background: var(--gold-soft); border: 1px solid var(--gold); color: var(--gold-text); }
 .mr-team-total-pill { background: #FFFFFF; border: 1px solid var(--coral-line); color: var(--coral-ink); }
 .mr-team-empty-box { background: var(--sand); border: 1px solid var(--line); color: var(--navy-2); }
@@ -1348,6 +1362,8 @@ table.mr-team-table td.mr-team-name .mr-handy { color: var(--coral-ink); }
 table.mr-team-table td.mr-team-name small { color: var(--coral-ink) !important; }
 table.mr-team-table td.mr-team-name .mr-eber { color: var(--green); }
 table.mr-team-table tr.is-me td.mr-team-name .mr-eber { color: var(--green); }
+table.mr-team-table td.mr-team-name .mr-lane-badge { background: var(--sage); color: var(--green); border: 1px solid var(--sage-line); }
+table.mr-team-table tr.is-me td.mr-team-name .mr-lane-badge { background: #FFFFFF; color: var(--green); border-color: var(--sage-line); }
 table.mr-team-table tr.is-me td { background: #FBEBC8 !important; color: var(--navy); box-shadow: inset 0 2px 0 #F0D48C, inset 0 -2px 0 #F0D48C; }
 table.mr-team-table tr.is-me td + td { box-shadow: inset 1px 0 0 rgba(240,212,140,.85), inset 0 2px 0 #F0D48C, inset 0 -2px 0 #F0D48C; }
 table.mr-team-table tr.is-me td.mr-team-name { background: #FBEBC8 !important; box-shadow: inset 0 2px 0 #F0D48C, inset 0 -2px 0 #F0D48C, 1px 0 0 #E7CD84; }
@@ -1495,7 +1511,7 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
 
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V19.22</p>
+        <p style="color:#eee; font-weight:bold;">V19.23</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -1525,7 +1541,7 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.22</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.23</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -2412,12 +2428,11 @@ window.runAssignment = function() {
             team.totalAvg = team.members.reduce((sum, m) => sum + m.avg, 0);
         });
 
-        // ✨ V19.22: 팀 간 남녀 균등(genderScore)은 그대로 유지하고, 같은 팀 안의 레인 배치만
-        //   순수 가중 에버 스네이크(좌→우→우→좌) 순서로 바꿉니다.
+        // ✨ V19.23: 팀 간 남녀 균등(genderScore) 유지, 팀 안은 순수 가중 에버 좌·우·좌·우 번갈아 배치
         //   - 팀 정원을 레인별 인원(cnt)대로 정확히 나누되,
         //     같은 팀 회원 전체(남녀 무관)를 가중 에버 내림차순으로 줄 세우고(고스트는 맨 끝),
-        //     가장 왼쪽 레인부터 한 명씩 채운 뒤 방향을 뒤집어 되돌아오기를 반복합니다.
-        //   - 예) 3·4번 레인(좌=3, 우=4) 4명: 1위→3L, 2위→4L, 3위→4L, 4위→3L (좌1→우1→우2→좌2→좌3→우3 …)
+        //     가장 왼쪽 레인부터 한 명씩 번갈아(순환 순서 0→1→…→L-1→0→1…) 배치합니다.
+        //   - 예) 3·4번 레인(좌=3, 우=4) 4명: 1위→3L, 2위→4L, 3위→3L, 4위→4L (좌1→우1→좌2→우2 …)
         bestFinalTeams.forEach(team => {
             const myLanes = laneCaps.filter(al => al.teamNo === team.teamNo).sort((a, b) => a.lane - b.lane);
             if (myLanes.length === 0) return;
@@ -2444,28 +2459,27 @@ window.runAssignment = function() {
                 if (!m.isGhost && m.isFemale) st.female += 1;
             };
 
-            // ✨ V19.22: 실제 회원은 남녀 구분 없이 가중 에버 내림차순, 고스트는 맨 끝
+            // ✨ V19.23: 실제 회원은 남녀 구분 없이 가중 에버 내림차순, 고스트는 맨 끝
             const orderedMembers = [
                 ...team.members.filter(m => !m.isGhost).sort((a, b) => (b.avg || 0) - (a.avg || 0)),
                 ...team.members.filter(m => m.isGhost)
             ];
 
-            // ✨ V19.22: 스네이크 레인 인덱스 — 좌→우로 1회 갔다가 우→좌로 되돌아오기를 반복합니다.
-            //   L=2(3·4번 레인): [0,1,1,0] → 좌1(1위) → 우1(2위) → 우2(3위) → 좌2(4위) → 좌3(5위) → 우3(6위) …
-            //   L=3: [0,1,2,2,1,0] → 1위→좌, 2위→중, 3위→우, 4위→우, 5위→중, 6위→좌 …
+            // ✨ V19.23: 레인 순환 순서 — 좌→우로 한 바퀴 돈 뒤 다시 좌부터(좌·우·좌·우 번갈아) 반복합니다.
+            //   L=2(3·4번 레인): [0,1] → 좌1(1위) → 우1(2위) → 좌2(3위) → 우2(4위) → 좌3(5위) → 우3(6위) …
+            //   L=3: [0,1,2] → 1위→좌, 2위→중, 3위→우, 4위→좌, 5위→중, 6위→우 …
             const L = myLanes.length;
-            const snakeLaneOrder = [];
-            for (let i = 0; i < L; i++) snakeLaneOrder.push(i);
-            for (let i = L - 1; i >= 0; i--) snakeLaneOrder.push(i);
-            let snakePos = 0;
+            const laneOrder = [];
+            for (let i = 0; i < L; i++) laneOrder.push(i);
+            let lanePos = 0;
 
             orderedMembers.forEach(m => {
-                // 아직 자리가 남은 레인을 스네이크 순서대로 찾아 배치 (정원이 찬 레인은 건너뜀)
+                // 아직 자리가 남은 레인을 순환 순서대로 찾아 배치 (정원이 찬 레인은 건너뜀)
                 let idx = -1;
                 let guard = 0;
-                while (guard < snakeLaneOrder.length * 2) {
-                    const cand = snakeLaneOrder[snakePos % snakeLaneOrder.length];
-                    snakePos++;
+                while (guard < laneOrder.length * 2) {
+                    const cand = laneOrder[lanePos % laneOrder.length];
+                    lanePos++;
                     guard++;
                     if (remain[cand] > 0) { idx = cand; break; }
                 }
@@ -7358,6 +7372,21 @@ window.mrEberHtml = function(name) {
     const v = window.mrMemberEberValue(name);
     return '<span class="mr-eber" data-eber="' + (v > 0 ? v : '-') + '" title="최근 12회차 70:30 가중치 에버">에버 ' + (v > 0 ? v : '-') + '</span>';
 };
+// ✨ V19.23: 배정된 레인 번호 배지 (m.lane 이 1 이상의 정수일 때만 표시 — 예: 3L · 4L · 9L · 10L)
+window.mrLaneBadgeHtml = function(lane) {
+    const n = parseInt(lane, 10);
+    if (!n || n <= 0) return '';
+    return '<span class="mr-lane-badge" data-lane="' + n + '" title="배정 레인 ' + n + '번">' + n + 'L</span>';
+};
+// ✨ V19.23: 팀 카드 헤더의 '에버합 N' 배지 — team.totalAvg, 없으면 팀원 avg 합 (매치핸디 = 최고 팀 에버합 − 이 팀 에버합 검산용)
+window.mrTeamAvgSumHtml = function(team) {
+    if (!team) return '';
+    const members = Array.isArray(team.members) ? team.members : [];
+    let v = parseInt(team.totalAvg, 10);
+    if (!(v > 0)) v = members.reduce((s, m) => s + (parseInt(m && m.avg, 10) || 0), 0);
+    if (!(v > 0)) return '';
+    return '<span class="mr-team-avg-badge" data-avgsum="' + v + '" title="팀 에버 합계 (매치핸디 = 가장 높은 팀 에버합 − 이 팀 에버합)">에버합 ' + v + '</span>';
+};
 
 window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
     if (!assignments || assignments.length === 0) return '';
@@ -7415,12 +7444,9 @@ window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
         });
         gData.forEach(t => { if (t && orderedTeams.indexOf(t) < 0) orderedTeams.push(t); });
     } else {
-        orderedTeams = gData.slice().sort((a, b) => {
-            const am = (myTeamNo !== null && String(a.teamNo) === String(myTeamNo)) ? 0 : 1;
-            const bm = (myTeamNo !== null && String(b.teamNo) === String(myTeamNo)) ? 0 : 1;
-            if (am !== bm) return am - bm;
-            return (parseInt(a.teamNo, 10) || 0) - (parseInt(b.teamNo, 10) || 0);
-        });
+        // ✨ V19.23: 내 팀을 맨 위로 올리지 않고 항상 팀 번호 오름차순 (Team 1 → Team 2 → Team 3 → Team 4)
+        orderedTeams = gData.slice().sort((a, b) =>
+            (parseInt(a.teamNo, 10) || 0) - (parseInt(b.teamNo, 10) || 0));
     }
 
     const medalOf = (rk) => rk === 1 ? '🥇' : rk === 2 ? '🥈' : rk === 3 ? '🥉' : '';
@@ -7442,8 +7468,9 @@ window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
             if (!m) return '';
             if (isGhostMember(m)) {
                 const gv = handyOf(m);
+                const glane = parseInt(m.lane, 10) || 0;
                 return '<tr class="mr-team-ghost-row" data-member="👻고스트">'
-                    + '<td class="mr-team-name" title="👻고스트">👻고스트</td>'
+                    + '<td class="mr-team-name" title="👻고스트' + (glane > 0 ? ' · ' + glane + 'L' : '') + '">👻고스트' + window.mrLaneBadgeHtml(m.lane) + '</td>'
                     + '<td class="mr-team-ghost-cell">👻</td>'
                     + '<td class="mr-team-empty">-</td><td class="mr-team-empty">-</td>'
                     + '<td class="mr-team-total">' + gv + '</td></tr>';
@@ -7452,11 +7479,14 @@ window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
             const sc = scoreOf(m);
             const hv = handyOf(m);
             const isMe = (nm === String(name || '').trim());
+            const laneBadge = window.mrLaneBadgeHtml(m.lane);
+            const laneNo = parseInt(m.lane, 10) || 0;
             const label = window.escHtml(nm)
                 + (hv > 0 ? '<span class="mr-handy">(' + hv + ')</span>' : '')
                 + (isMe ? ' <small style="color:#1971c2; font-weight:900;">(나)</small>' : '')
+                + laneBadge
                 + window.mrEberHtml(nm);
-            const plainLabel = nm + (hv > 0 ? '(' + hv + ')' : '') + (isMe ? ' (나)' : '');
+            const plainLabel = nm + (hv > 0 ? '(' + hv + ')' : '') + (isMe ? ' (나)' : '') + (laneNo > 0 ? ' ' + laneNo + 'L' : '');
             const scoreCell = sc > 0
                 ? '<td class="mr-team-score">' + sc + '</td>'
                 : '<td class="mr-team-wait mr-team-empty">대기</td>';
@@ -7478,6 +7508,7 @@ window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
         const cardHead = '<div class="mr-team-card-head">'
             + ((revealed && rk) ? '<span class="mr-rank-pill">' + (medal ? medal + ' ' : '') + rk.rank + '위</span>' : '')
             + '<span class="mr-team-card-title">Team ' + window.escHtml(tNo) + '</span>'
+            + window.mrTeamAvgSumHtml(team)
             + ((revealed && rk) ? '<span class="mr-team-total-pill">' + total + '점</span>' : '')
             + (isMyTeam ? '<span class="mr-team-mine-badge">내 팀</span>' : '')
             + '</div>';
@@ -7538,7 +7569,7 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
     const findTeam = (g, tNo) => teamsOf(g).find(t => t && String(t.teamNo) === String(tNo)) || null;
     const safeId = (v) => String(v).replace(/[^0-9A-Za-z_-]/g, '_');
 
-    // 1) 오늘 배정된 모든 팀 번호(1G~NG 합집합) — 내 팀을 항상 맨 위로
+    // 1) 오늘 배정된 모든 팀 번호(1G~NG 합집합) — ✨ V19.23: 항상 팀 번호 오름차순 (Team 1 → Team 2 → Team 3 → Team 4)
     const teamNos = [];
     for (let g = 1; g <= gCount; g++) {
         teamsOf(g).forEach(t => {
@@ -7548,8 +7579,6 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
     }
     if (teamNos.length === 0) return '';
     teamNos.sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
-    const myIdx = teamNos.findIndex(t => String(t) === String(primaryTeamNo));
-    if (myIdx > 0) teamNos.unshift(teamNos.splice(myIdx, 1)[0]);
 
     // 게임별 팀 순위(총점 = 원점 + 개인 핸디 + 매치핸디, 고스트 자동 배점 포함) — 게임별 1회만 계산
     const teamRankByGame = {};
@@ -7583,7 +7612,7 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
         + '<col style="width:' + colPct.mh + '%"><col style="width:' + colPct.ghost + '%"><col style="width:' + colPct.total + '%"></colgroup>';
     const totalTableClass = 'stats-table mr-team-table mr-total-table' + (gCount > 4 ? ' mr-total-many' : '');
 
-    // 2) 팀별 카드(내 팀 먼저) — 팀원 | 1G..NG | 매치핸디 | 고스트 | 총합계
+    // 2) 팀별 카드(팀 번호 순) — 팀원 | 1G..NG | 매치핸디 | 고스트 | 총합계
     const cardsHtml = teamNos.map(tNo => {
         const isMyTeam = String(tNo) === String(primaryTeamNo);
         const teamGames = [];
@@ -7660,13 +7689,18 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
                 if (!m) return;
                 rowTotal += isGhost ? handyOf(m) : (scoreOf(m) + handyOf(m));
             });
-            let labelHtml, rowClass = '', titleHandy = 0;
+            let labelHtml, rowClass = '', titleHandy = 0, laneNo = 0;
+            // ✨ V19.23: 대표 게임(선택 게임 우선) 기준 배정 레인 번호 — 있으면 이름·고스트 옆 배지로 표시
+            let rep = (refEntry && findMember(refEntry.team, entry)) || null;
+            if (!rep) {
+                for (let i = 0; i < teamGames.length && !rep; i++) rep = findMember(teamGames[i].team, entry);
+            }
+            laneNo = rep ? (parseInt(rep.lane, 10) || 0) : 0;
+            const laneBadge = window.mrLaneBadgeHtml(laneNo);
             if (isGhost) {
-                labelHtml = '👻고스트';
+                labelHtml = '👻고스트' + laneBadge;
                 rowClass = 'mr-team-ghost-row';
             } else {
-                let rep = null;
-                for (let i = 0; i < teamGames.length && !rep; i++) rep = findMember(teamGames[i].team, entry);
                 const hVal = rep ? handyOf(rep) : 0;
                 titleHandy = hVal;
                 const isMe = entry.name === String(name || '').trim();
@@ -7674,10 +7708,11 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
                 labelHtml = window.escHtml(entry.name)
                     + (hVal > 0 ? '<span class="mr-handy">(' + hVal + ')</span>' : '')
                     + (isMe ? ' <small style="color:#1971c2; font-weight:900;">(나)</small>' : '')
+                    + laneBadge
                     + window.mrEberHtml(entry.name);
             }
-            const plainLabel = isGhost ? ('👻고스트' + (entry.ordinal ? ' ' + (entry.ordinal + 1) : ''))
-                : (entry.name + (titleHandy > 0 ? '(' + titleHandy + ')' : '') + (entry.name === String(name || '').trim() ? ' (나)' : ''));
+            const plainLabel = isGhost ? ('👻고스트' + (entry.ordinal ? ' ' + (entry.ordinal + 1) : '') + (laneNo > 0 ? ' ' + laneNo + 'L' : ''))
+                : (entry.name + (titleHandy > 0 ? '(' + titleHandy + ')' : '') + (entry.name === String(name || '').trim() ? ' (나)' : '') + (laneNo > 0 ? ' ' + laneNo + 'L' : ''));
             return '<tr class="' + rowClass + '" data-member="' + window.escHtml(isGhost ? '👻고스트' + (entry.ordinal ? ' ' + (entry.ordinal + 1) : '') : entry.name) + '">'
                 + '<td class="mr-team-name" title="' + window.escHtml(plainLabel) + '">' + labelHtml + '</td>'
                 + cells.join('')
@@ -7708,6 +7743,7 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
         const cid = isMyTeam ? 'myRoomTotalCard' : ('myRoomTotalCard-' + safeId(tNo));
         return '<div class="mr-team-card' + (isMyTeam ? ' is-myteam' : '') + '" id="' + cid + '" data-team="' + window.escHtml(tNo) + '" data-my-team="' + (isMyTeam ? '1' : '0') + '" data-total="' + totalSum + '">'
             + '<div class="mr-team-card-head"><span class="mr-team-card-title">Team ' + window.escHtml(tNo) + '</span>'
+            + window.mrTeamAvgSumHtml(refEntry.team)
             + (isMyTeam ? '<span class="mr-team-mine-badge">내 팀</span>' : '')
             + '</div>'
             + '<div class="mr-team-scroll"><table class="' + totalTableClass + '" id="' + tid + '" data-team="' + window.escHtml(tNo) + '" data-gcount="' + gCount + '">'
