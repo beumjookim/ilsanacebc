@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V19.19 (DB 비밀번호 로그인)</title>
+<title>Ace Bowling V19.22 (DB 비밀번호 로그인)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -1495,7 +1495,7 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
 
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V19.19</p>
+        <p style="color:#eee; font-weight:bold;">V19.22</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -1525,7 +1525,7 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.19</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.22</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -2412,10 +2412,12 @@ window.runAssignment = function() {
             team.totalAvg = team.members.reduce((sum, m) => sum + m.avg, 0);
         });
 
-        // 🎯 레인 배정: 팀 정원을 레인별 인원(cnt)대로 정확히 나누되,
-        //   같은 팀 안에서도 레인마다 남녀가 고르게 섞이도록 배정합니다.
-        //   ① 여성 먼저 (여성이 가장 적은 레인 → 인원 적은 레인 → 에버 합 적은 레인)
-        //   ② 남성 (인원이 가장 적은 레인 → 에버 균형)  ③ 고스트는 남은 빈자리
+        // ✨ V19.22: 팀 간 남녀 균등(genderScore)은 그대로 유지하고, 같은 팀 안의 레인 배치만
+        //   순수 가중 에버 스네이크(좌→우→우→좌) 순서로 바꿉니다.
+        //   - 팀 정원을 레인별 인원(cnt)대로 정확히 나누되,
+        //     같은 팀 회원 전체(남녀 무관)를 가중 에버 내림차순으로 줄 세우고(고스트는 맨 끝),
+        //     가장 왼쪽 레인부터 한 명씩 채운 뒤 방향을 뒤집어 되돌아오기를 반복합니다.
+        //   - 예) 3·4번 레인(좌=3, 우=4) 4명: 1위→3L, 2위→4L, 3위→4L, 4위→3L (좌1→우1→우2→좌2→좌3→우3 …)
         bestFinalTeams.forEach(team => {
             const myLanes = laneCaps.filter(al => al.teamNo === team.teamNo).sort((a, b) => a.lane - b.lane);
             if (myLanes.length === 0) return;
@@ -2433,15 +2435,6 @@ window.runAssignment = function() {
 
             const laneState = myLanes.map(al => ({ lane: al.lane, total: 0, female: 0, avgSum: 0 }));
 
-            // 남은 자리가 있는 레인 중에서 비교 함수상 가장 좋은 레인을 고릅니다.
-            const pickLane = (cmp) => {
-                let best = null, bestIdx = -1;
-                laneState.forEach((st, i) => {
-                    if (remain[i] <= 0) return;
-                    if (best === null || cmp(st, best) < 0) { best = st; bestIdx = i; }
-                });
-                return bestIdx;
-            };
             const place = (m, idx) => {
                 const st = laneState[idx];
                 m.lane = st.lane;
@@ -2451,26 +2444,31 @@ window.runAssignment = function() {
                 if (!m.isGhost && m.isFemale) st.female += 1;
             };
 
-            const realOnes = team.members.filter(m => !m.isGhost);
-            const females = realOnes.filter(m => m.isFemale).sort((a, b) => (b.avg || 0) - (a.avg || 0));
-            const males = realOnes.filter(m => !m.isFemale).sort((a, b) => (b.avg || 0) - (a.avg || 0));
-            const ghosts = team.members.filter(m => m.isGhost);
+            // ✨ V19.22: 실제 회원은 남녀 구분 없이 가중 에버 내림차순, 고스트는 맨 끝
+            const orderedMembers = [
+                ...team.members.filter(m => !m.isGhost).sort((a, b) => (b.avg || 0) - (a.avg || 0)),
+                ...team.members.filter(m => m.isGhost)
+            ];
 
-            // ① 여성: 레인별 여성 수가 최대 1명 이하로 차도록 가장 적은 레인부터
-            females.forEach(m => {
-                const idx = pickLane((a, b) =>
-                    (a.female - b.female) || (a.total - b.total) || (a.avgSum - b.avgSum) || (a.lane - b.lane));
-                if (idx >= 0) place(m, idx);
-            });
-            // ② 남성: 인원이 가장 적은 레인부터, 동률이면 에버 합이 적은 레인(균형)
-            males.forEach(m => {
-                const idx = pickLane((a, b) =>
-                    (a.total - b.total) || (a.avgSum - b.avgSum) || (a.lane - b.lane));
-                if (idx >= 0) place(m, idx);
-            });
-            // ③ 고스트: 남은 빈자리
-            ghosts.forEach(m => {
-                const idx = pickLane((a, b) => (a.total - b.total) || (a.lane - b.lane));
+            // ✨ V19.22: 스네이크 레인 인덱스 — 좌→우로 1회 갔다가 우→좌로 되돌아오기를 반복합니다.
+            //   L=2(3·4번 레인): [0,1,1,0] → 좌1(1위) → 우1(2위) → 우2(3위) → 좌2(4위) → 좌3(5위) → 우3(6위) …
+            //   L=3: [0,1,2,2,1,0] → 1위→좌, 2위→중, 3위→우, 4위→우, 5위→중, 6위→좌 …
+            const L = myLanes.length;
+            const snakeLaneOrder = [];
+            for (let i = 0; i < L; i++) snakeLaneOrder.push(i);
+            for (let i = L - 1; i >= 0; i--) snakeLaneOrder.push(i);
+            let snakePos = 0;
+
+            orderedMembers.forEach(m => {
+                // 아직 자리가 남은 레인을 스네이크 순서대로 찾아 배치 (정원이 찬 레인은 건너뜀)
+                let idx = -1;
+                let guard = 0;
+                while (guard < snakeLaneOrder.length * 2) {
+                    const cand = snakeLaneOrder[snakePos % snakeLaneOrder.length];
+                    snakePos++;
+                    guard++;
+                    if (remain[cand] > 0) { idx = cand; break; }
+                }
                 if (idx >= 0) place(m, idx);
             });
             // 안전장치: 정원 계산이 어긋나 자리를 못 받은 사람이 있으면 가장 한산한 레인에 넣음
@@ -3913,6 +3911,11 @@ window.renderHistoricalStats = function() {
 
     const formatExcelDate = (val) => {
         if (!val) return "";
+        // ✨ V19.20: 8자리 날짜 문자열(YYYYMMDD, 예: 20261218)을 엑셀 일련번호로 착각하지 않도록 먼저 YYYY-MM-DD로 변환
+        const strVal = String(val).trim();
+        if (/^\d{8}$/.test(strVal)) {
+            return `${strVal.substring(0, 4)}-${strVal.substring(4, 6)}-${strVal.substring(6, 8)}`;
+        }
         let num = parseInt(val);
         if (!isNaN(num) && num > 30000 && !String(val).includes('-')) {
             const jsDate = new Date((num - 25569) * 86400 * 1000);
@@ -4500,7 +4503,8 @@ window.downloadExcel = function() {
         const header1 = ["이름", "평균", "합계"];
         const header2 = ["", "", ""];
         allDates.forEach(date => {
-            header1.push(date, "", "", ""); 
+            // ✨ V19.20: 엑셀 헤더에는 하이픈 없는 8자리(YYYYMMDD)로 출력 — 내부 DB 날짜(allDates·records 키)는 YYYY-MM-DD 그대로
+            header1.push(String(date).replace(/-/g, ''), "", "", "");
             header2.push("1G", "2G", "3G", "4G");
         });
         const excelRows = [header1, header2];
@@ -4528,7 +4532,8 @@ window.downloadExcel = function() {
         const worksheet = XLSX.utils.aoa_to_sheet(excelRows);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, "전체기록");
-        const dateStr = new Date().toISOString().split('T')[0];
+        // ✨ V19.20: 파일명 날짜는 KST 기준(UTC toISOString 사용 시 한국 새벽 0~9시에 하루 밀림)
+        const dateStr = window.kstTodayStr ? window.kstTodayStr() : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
         XLSX.writeFile(workbook, `에이스볼링_장부_${dateStr}.xlsx`);
     });
 };
@@ -5739,12 +5744,25 @@ document.getElementById('excelInput').addEventListener('change', function(e) {
         
         let maxCols = Math.max(...rows.map(r => r.length)); 
         
+        // ✨ V19.21: downloadExcel 결과의 "평균"·"합계" 열이 가짜 날짜 레코드로 들어가지 않도록 머리글 목록에 추가
+        const headerLabelSet = new Set(["이름", "번호", "평균", "합계"]);
         for (let i = 0; i < maxCols; i++) {
             let cellVal = dateRow[i];
-            if (cellVal !== undefined && cellVal !== null && String(cellVal).trim() !== "" && String(cellVal).trim() !== "이름" && String(cellVal).trim() !== "번호") {
-                currentTempDate = convertExcelDate(cellVal); 
+            let cellText = (cellVal !== undefined && cellVal !== null) ? String(cellVal).trim() : "";
+            if (cellText === "") {
+                // 빈 칸(병합 헤더)은 직전 날짜를 이어받음 — 기존 동작 유지
+                dates[i] = currentTempDate;
+                continue;
             }
-            dates[i] = currentTempDate;
+            if (headerLabelSet.has(cellText)) { dates[i] = ""; continue; }
+            const converted = String(convertExcelDate(cellVal) || "").trim();
+            // ✨ V19.21: 실제 날짜(YYYY-MM-DD 등)로 변환되는 머리글만 날짜로 인정 — 숫자·텍스트 머리글이 가짜 날짜가 되지 않음
+            if (/^\d{4}[-./]\d{1,2}[-./]\d{1,2}$/.test(converted)) {
+                currentTempDate = converted;
+                dates[i] = currentTempDate;
+            } else {
+                dates[i] = "";
+            }
         }
 
         let updates = {};
