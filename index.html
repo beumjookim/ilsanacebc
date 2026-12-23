@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V19.23 (DB 비밀번호 로그인)</title>
+<title>Ace Bowling V19.24 (DB 비밀번호 로그인)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -1511,7 +1511,7 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
 
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V19.23</p>
+        <p style="color:#eee; font-weight:bold;">V19.24</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -1541,7 +1541,7 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.23</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.24</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -7388,6 +7388,26 @@ window.mrTeamAvgSumHtml = function(team) {
     return '<span class="mr-team-avg-badge" data-avgsum="' + v + '" title="팀 에버 합계 (매치핸디 = 가장 높은 팀 에버합 − 이 팀 에버합)">에버합 ' + v + '</span>';
 };
 
+// ✨ V19.24: 내 방 배정 리스트 표시용 정렬 — 레인 번호 오름차순(3L → 4L)으로 묶고(레인 번호 없으면 맨 끝 9999),
+//   같은 레인 안에서는 고스트 맨 끝 → 가중 에버(avg) 내림차순 → 이름순.
+//   표시 전용 헬퍼: 원본 배열·저장된 배정·runAssignment() 결과는 그대로 두고 복사본만 정렬해 돌려준다.
+window.sortTeamMembersByLane = function(members) {
+    const list = Array.isArray(members) ? members.slice() : [];
+    const laneOf = (m) => { const n = parseInt(m && m.lane, 10); return (n > 0) ? n : 9999; };
+    const isGhostOf = (m) => !!m && (!!m.isGhost || String(m.name || '').includes('고스트'));
+    const avgOf = (m) => parseInt(m && m.avg, 10) || 0;
+    const nameOf = (m) => String((m && m.name) || '');
+    return list.sort((a, b) => {
+        const la = laneOf(a), lb = laneOf(b);
+        if (la !== lb) return la - lb;                      // ① 레인 번호 오름차순 (없으면 9999)
+        const ga = isGhostOf(a) ? 1 : 0, gb = isGhostOf(b) ? 1 : 0;
+        if (ga !== gb) return ga - gb;                       // ② 같은 레인 안에서 고스트는 맨 끝
+        const da = avgOf(b) - avgOf(a);
+        if (da !== 0) return da;                             // ③ 가중 에버 내림차순
+        return nameOf(a).localeCompare(nameOf(b), 'ko');     // ④ 동점이면 이름순
+    });
+};
+
 window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
     if (!assignments || assignments.length === 0) return '';
     const g = parseInt(gameNo, 10) || parseInt(window.myRoomGame, 10) || 1;
@@ -7464,7 +7484,8 @@ window.myRoomGameStatusHtml = function(name, assignments, gameNo) {
         const ghostSum = members.reduce((s, m) => s + (isGhostMember(m) ? handyOf(m) : 0), 0);
         const hReal = Math.max(0, hAll - ghostSum);
 
-        const rowsHtml = members.map(m => {
+        // ✨ V19.24: 표시용으로만 레인 번호별 묶음 정렬(같은 레인 안은 가중 에버 내림차순·고스트 맨 끝)
+        const rowsHtml = window.sortTeamMembersByLane(members).map(m => {
             if (!m) return '';
             if (isGhostMember(m)) {
                 const gv = handyOf(m);
@@ -7671,7 +7692,22 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
         const hRealSum = Math.max(0, hAllSum - ghostSum);
         const hasGhost = teamGames.some(x => ((x.team.members) || []).some(isGhostMember));
 
-        const rowsHtml = roster.map(entry => {
+        // ✨ V19.24: 배정 리스트 표시 순서 — 대표 게임(선택 게임 우선) 기준 레인 번호 오름차순으로 묶고(3L → 4L), 같은 레인 안은 가중 에버 내림차순(고스트 맨 끝)
+        const orderedRoster = window.sortTeamMembersByLane(roster.map(entry => {
+            let rep = (refEntry && findMember(refEntry.team, entry)) || null;
+            if (!rep) {
+                for (let i = 0; i < teamGames.length && !rep; i++) rep = findMember(teamGames[i].team, entry);
+            }
+            return {
+                entry: entry,
+                name: entry.kind === 'ghost' ? ('👻고스트' + (entry.ordinal ? ' ' + (entry.ordinal + 1) : '')) : entry.name,
+                lane: rep ? (parseInt(rep.lane, 10) || 0) : 0,
+                isGhost: entry.kind === 'ghost',
+                avg: rep ? (parseInt(rep.avg, 10) || 0) : 0
+            };
+        })).map(x => x.entry);
+
+        const rowsHtml = orderedRoster.map(entry => {
             const isGhost = entry.kind === 'ghost';
             const cells = [];
             for (let g = 1; g <= gCount; g++) {
