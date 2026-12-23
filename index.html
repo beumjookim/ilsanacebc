@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V19.18 (DB 비밀번호 로그인)</title>
+<title>Ace Bowling V19.19 (DB 비밀번호 로그인)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -1495,7 +1495,7 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
 
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V19.18</p>
+        <p style="color:#eee; font-weight:bold;">V19.19</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -1525,7 +1525,7 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.18</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.19</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -3412,6 +3412,11 @@ window.toggleEventJoin = function(id, userName) {
     }
     
     db.ref('bowling_v14/events/' + id + '/attendees').set(list).then(() => {
+        // ✨ V19.19: Firebase 실시간 리스너를 기다리지 않고 events 로컬 캐시와 오늘 참석 요약·모임 목록을 즉시 갱신
+        //   (진행 중인 게임 명단 bowling_v14/attendees 는 이 버튼으로 건드리지 않는다)
+        if (events && events[id]) events[id].attendees = list.slice();
+        if (typeof window.refreshAttSummary === 'function') window.refreshAttSummary();
+        if (typeof window.renderEventList === 'function') window.renderEventList();
         if(userName) { alert(`✅ ${targetName} 님 처리 완료!`); return; }
         // 🎳 본인 참석 신청이 새로 확정(추가)될 때만 내 방 자동 오픈 · 참석 취소 시에는 열지 않음
         if (!wasJoined && targetName === window.currentUserName()) {
@@ -6720,6 +6725,9 @@ window.goBottom = function(panelId) {
 };
 
 /* ── ② 퀵버튼: 다가오는 모임 찾기 / 오늘 정모 참석 ───────── */
+// ✨ V19.19: [오늘 정모 참석]·[신청/참석취소] 성공 시 events 로컬 캐시를 즉시 갱신하고,
+//   refreshAttSummary 는 bowling_v14/attendees(진행 중 게임 명단)가 비어 있으면 다음 모임 신청 명단
+//   (ev.attendees, 고스트 제외)을 위쪽 '👥 오늘 참석' 박스에 '예정 모임 신청' 라벨과 함께 바로 표시한다.
 window.findNextEvent = function() {
     const now = new Date();
     const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
@@ -6746,6 +6754,10 @@ window.quickAttendToday = function() {
     list.push(myName);
     db.ref('bowling_v14/events/' + ev._id + '/attendees').set(list)
         .then(() => {
+            // ✨ V19.19: 실시간 리스너를 기다리지 않고 events 로컬 캐시와 오늘 참석 요약·모임 목록을 즉시 갱신
+            if (events && events[ev._id]) events[ev._id].attendees = list.slice();
+            if (typeof window.refreshAttSummary === 'function') window.refreshAttSummary();
+            if (typeof window.renderEventList === 'function') window.renderEventList();
             alert("✅ " + myName + " 님, " + ev.date + " " + formatTime(ev.time) + " 모임 참석 완료!\n(현재 신청 " + list.length + "명)");
             // 🎳 참석 신청이 새로 확정(추가)된 순간에만 내 방(마이볼링)을 자동으로 연다 (이미 참석 중이라 안내만 하는 경우는 열지 않음)
             window.openMyBowling(window.currentUserName());
@@ -6758,22 +6770,41 @@ window.refreshAttSummary = function() {
     const box = document.getElementById('attSummaryBox');
     if (!box) return;
 
-    const real = (attendees || []).filter(n => n && !String(n).includes('고스트'));
-    const fCount = real.filter(n => window.isFemaleGender((members.find(m => m.name === n) || {}).gender)).length;
-    const mCount = real.length - fCount;
+    const real = (attendees || [])
+        .filter(n => n && !String(n).includes('고스트'))
+        .map(n => String(n).trim()).filter(Boolean);
     const ev = window.findNextEvent();
+    // ✨ V19.19: 진행 중인 게임 명단(bowling_v14/attendees)이 비어 있으면, 다가오는 모임의 참석 신청 명단
+    //   (bowling_v14/events/{id}/attendees)을 위쪽 '👥 오늘 참석' 박스에 바로 표시한다.
+    //   - 진행 중 게임 명단(real)이 1명 이상이면 기존처럼 real 우선 (진행 중인 게임 보호)
+    //   - real·ev.attendees 가 모두 비어 있을 때만 기존 빈 상태 안내 문구
+    const evNames = (ev && Array.isArray(ev.attendees))
+        ? [...new Set(ev.attendees
+            .filter(n => n && !String(n).includes('고스트'))
+            .map(n => String(n).trim()).filter(Boolean))]
+        : [];
+    const usingEvent = (real.length === 0 && evNames.length > 0);
+    const names = usingEvent ? evNames : real;
+    const fCount = names.filter(n => window.isFemaleGender((members.find(m => m.name === n) || {}).gender)).length;
+    const mCount = names.length - fCount;
 
     let html = '<div style="border-top:1px dashed #dee2e6; padding-top:12px;">';
-    html += '<div class="att-sum-head" style="margin-bottom:8px;">'
+    html += '<div class="att-sum-head" style="margin-bottom:' + (usingEvent ? '4' : '8') + 'px;">'
           + '<span style="font-size:14px; font-weight:900; color:#495057;">👥 오늘 참석</span>'
-          + '<span class="att-sum-num">' + real.length + '</span>'
+          + '<span class="att-sum-num">' + names.length + '</span>'
           + '<span style="font-size:16px; font-weight:bold; color:#495057;">명</span>'
-          + (real.length ? '<span style="font-size:13px; color:#868e96;">남 ' + mCount + ' · 여 ' + fCount + '</span>' : '')
+          + (names.length ? '<span style="font-size:13px; color:#868e96;">남 ' + mCount + ' · 여 ' + fCount + '</span>' : '')
           + '</div>';
+    if (usingEvent) {
+        html += '<div style="font-size:12.5px; font-weight:800; margin:0 0 8px; line-height:1.4;">'
+              + '<span style="color:#868e96;">📅 예정 모임 신청</span> '
+              + '<span style="color:#495057;">' + window.escHtml(ev.date || '') + ' ' + window.escHtml(formatTime(ev.time)) + '</span>'
+              + '</div>';
+    }
 
-    if (real.length > 0) {
+    if (names.length > 0) {
         html += '<div style="display:flex; flex-wrap:wrap; gap:6px;">'
-              + real.map(n => {
+              + names.map(n => {
                     const isF = window.isFemaleGender((members.find(m => m.name === n) || {}).gender);
                     const me = (String(n).trim() === window.currentUserName()) ? ' ⭐' : '';
                     // ✨ V19.18: 참석 칩은 V19.17 이전처럼 이름(+ 내 이름 ⭐)만 — 가중치 에버 표기는 '내 방' 팀 표로 이동
