@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V19.29 (DB 비밀번호 로그인)</title>
+<title>Ace Bowling V19.30 (DB 비밀번호 로그인)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -1810,7 +1810,6 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
 #rankPanel #autoStatsTable th { font-size: var(--fs-s) !important; padding: 8px 6px !important; white-space: nowrap; }
 #rankPanel #autoStatsTable td { font-size: var(--fs-name) !important; padding: 8px 6px !important; white-space: nowrap; }
 #rankPanel #autoStatsTable td small { font-size: var(--fs-s) !important; white-space: nowrap; }
-#rankPanel #recentDetailRankTable { min-width: 440px; }
 #rankPanel .recent-rec-more { font-size: var(--fs-s); }
 /* 390px 이하: 5칸 기간별 개인 에버 표가 16px 그대로 한 화면에 들어오게 좌우 여백만 줄인다 (넘치는 표는 가로 스크롤) */
 @media screen and (max-width: 420px) {
@@ -1909,6 +1908,18 @@ html.pwa-kakao-on body { padding-top: 126px !important; }
     background: var(--coral-deep) !important; color: #FFFFFF !important; border-color: var(--coral-deep) !important;
     box-shadow: inset 0 0 0 2px rgba(255,255,255,.80), 0 3px 8px rgba(204,74,38,.30) !important;
 }
+
+/* ============================================================
+   ✨ V19.30: 전체 정모 기록 → 날짜별 정모 상세 결과 표 — '게임' 열 삭제(5칸) 후 카드 틀 안에 들어오게
+   - 열: 순위 | 이름 | 게임별 점수 | 총점 | AVG (셀 글씨 16.8px = --fs-name 그대로)
+   - 최소폭 해제 · 좌우 셀 여백 축소 · '게임별 점수'는 '·'로 붙여 쓰고 칸이 모자라면 점수 단위로만 줄바꿈
+   ============================================================ */
+#rankPanel #recentDetailRankTable { min-width: 0 !important; width: 100%; table-layout: auto; }
+#rankPanel #recentDetailRankTable th,
+#rankPanel #recentDetailRankTable td { padding-left: 2px; padding-right: 2px; }
+#rankPanel #recentDetailRankTable td.rd-score-cell {
+    white-space: normal; word-break: keep-all; text-align: left; letter-spacing: -0.2px;
+}
    </style>
 </head>
 <body>
@@ -1920,7 +1931,7 @@ html.pwa-kakao-on body { padding-top: 126px !important; }
 
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V19.29</p>
+        <p style="color:#eee; font-weight:bold;">V19.30</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -1954,7 +1965,7 @@ html.pwa-kakao-on body { padding-top: 126px !important; }
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.29</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.30</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -6551,22 +6562,22 @@ window.showArchiveDetail = function(date, type, targetId) {
     // 2. 개인별 순위표
     html += `<h5 style="color:#e67e22; margin-top:0; margin-bottom:10px; border-left:4px solid #e67e22; padding-left:8px;">🏅 개인별 종합 순위</h5>`;
     if (indivList.length > 0) {
-        html += `<div class="rank-table-scroll"><table class="stats-table" id="recentDetailRankTable" style="margin-bottom: 25px; border: 2px solid #f39c12; min-width:360px;">
+        html += `<div class="rank-table-scroll"><table class="stats-table" id="recentDetailRankTable" style="margin-bottom: 25px; border: 2px solid #f39c12;">
                     <thead style="background:#fdf2e9;">
-                        <tr><th>순위</th><th>이름</th><th>게임</th><th>게임별 점수</th><th>총점</th><th>AVG</th></tr>
+                        <tr><th>순위</th><th>이름</th><th>게임별 점수</th><th>총점</th><th>AVG</th></tr>
                     </thead>
                     <tbody>`;
         indivList.forEach((p, i) => {
             const avg = p.gameCount > 0 ? Math.round(p.totalScore / p.gameCount) : 0;
             const avgStyle = avg >= 200 ? 'color:#e74c3c; font-weight:bold;' : 'color:#555;';
             // ✨ V19.9(#5859): '게임별 점수'는 1G·2G… 라벨 없이 실제 입력된 점수만 순서대로 나열
+            // ✨ V19.30: '게임' 열 삭제 · 점수 구분자는 '·' 로 붙여 쓰고(자리 절약) 점수 단위로만 줄바꿈되게 <wbr>
             const playedScores = (p.scores || []).map(s => parseInt(s, 10) || 0).filter(s => s > 0);
-            const gameTxt = playedScores.length ? playedScores.join(' · ') : '-';
+            const gameHtml = playedScores.length ? playedScores.map(s => window.escHtml(String(s))).join('·<wbr>') : '-';
             html += `<tr>
                         <td>${i + 1}</td>
                         <td style="font-weight:bold; white-space:nowrap;">${i === 0 ? '👑 ' : ''}${window.escHtml(p.name)}</td>
-                        <td>${p.gameCount}G</td>
-                        <td style="text-align:left; white-space:nowrap;">${window.escHtml(gameTxt)}</td>
+                        <td class="rd-score-cell">${gameHtml}</td>
                         <td style="color:#d35400; font-weight:bold;">${p.totalScore}</td>
                         <td style="${avgStyle}">${avg}</td>
                      </tr>`;
