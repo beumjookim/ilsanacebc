@@ -8,13 +8,17 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Ace Bowling V19.26 (DB 비밀번호 로그인)</title>
+<title>Ace Bowling V19.29 (DB 비밀번호 로그인)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <link rel="manifest" href="./manifest.json?v=5">
 <link rel="apple-touch-icon" href="ace.png?v=5">
 <meta name="theme-color" content="#F6F1EA">
+<script>
+/* ✨ V19.28: 홈 화면 앱(standalone)으로 열었으면 설치 버튼을 처음부터 숨긴다 */
+(function(){try{var st=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;if(st)document.documentElement.classList.add('pwa-standalone');}catch(e){}})();
+</script>
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="일산 에이스 볼링 클럽">
@@ -36,6 +40,11 @@
         --sage: #E7EFEA; --sage-line: #C3D6CB; --taupe: #8A7F75;
         --muted: #6B6057; --edge: #E1D8CB;
         --lounge-shadow: 0 2px 10px rgba(32,26,22,0.04); --lounge-shadow-sm: 0 1px 6px rgba(32,26,22,0.04);
+        /* ✨ V19.27: 3단계 글씨 · 3단계 버튼 통일 규격 토큰 */
+        --fs-l: 20px; --fs-m: 16px; --fs-s: 14px;
+        /* ✨ V19.29: 순위표 이름·셀 글씨 = 회원관리 이름(.mb-name 1.2rem = 16.8px)과 같은 크기 */
+        --fs-name: 1.2rem;
+        --btn-l: 56px; --btn-m: 52px; --btn-s: 44px;
     }
 
     /* 1. 전체 틀 설정 (스크롤 가능 + 헤더 여백) */
@@ -1281,8 +1290,9 @@ button[style*="background:#fcc419"] { background: var(--gold) !important; color:
 /* ── 6) 내 방 ────────────────────────────────────────────── */
 #myRoomTodayResultBtn { background: var(--coral-deep) !important; color: #FFFFFF !important; }
 .myroom-topbar { background: rgba(246,241,234,.97); border-bottom: 1px solid var(--line); padding: 6px 0; }
-.myroom-back-btn { background: var(--card); border: 1px solid var(--line); color: var(--navy); border-radius: 14px; box-shadow: var(--lounge-shadow-sm); }
-.myroom-back-btn:active { background: var(--sand); }
+/* ✨ V19.29: 내 방 [← 돌아가기]도 다른 방의 붉은색 버튼과 같은 색으로 */
+.myroom-back-btn { background: var(--coral-deep); border: 1px solid var(--coral-deep); color: #FFFFFF; border-radius: 14px; box-shadow: 0 3px 8px rgba(204,74,38,.22); }
+.myroom-back-btn:active { background: #B03E1E; border-color: #B03E1E; }
 .myroom-topbar-title { color: var(--navy); font-family: inherit; }
 .mr-toast { background: rgba(32,26,22,.94); color: #FFFFFF; border: 1px solid var(--navy); }
 
@@ -1729,13 +1739,188 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
 #rankPanel .myrec-stat .sub { font-size: 14px; }
 #rankPanel .myrec-stat.wide .v { font-size: 20px; }
 #rankPanel .myrec-table-title { font-size: 18px; }
+
+/* ============================================================
+   ✨ V19.27: 3단계 글씨 · 3단계 버튼 통일 규격 + 4곳 개선
+   - 글씨: --fs-l 20px(제목·핵심) / --fs-m 16px(이름·본문·표 값) / --fs-s 14px(표 머리글·보조)
+   - 버튼: --btn-l 56px(주요 실행) / --btn-m 52px(일반·탭·필터) / --btn-s 44px(뒤로가기·상단)
+   - 회원·관리자 구분 없이 같은 크기. 관리자 전용 화면(조편성·대리입력·회원관리·설정)은 그대로.
+   - V19.25 3칸 표(.mr-big-table)·전체 합계표·runAssignment·Firebase 경로는 건드리지 않는다.
+   ============================================================ */
+
+/* ── 공통 토큰 적용: 섹션 제목(핵심) 20px · 뒤로가기 버튼 44px ── */
+#rankPanel .section-title, #rankPanel h4 { font-size: var(--fs-l); }
+#myRoomPanel .myroom-back-btn {
+    min-height: var(--btn-s) !important; height: var(--btn-s) !important; max-height: none !important;
+    padding: 0 14px !important; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 17px !important; font-weight: 900 !important;
+}
+
+/* ── ① 참석: 모임 카드 버튼 줄 통일 — 참석취소/신청하기 · 게임시작 🚀 · 🗑️ 전부 52px · 17px 900 ── */
+#eventListArea button[onclick^="window.toggleEventJoin"],
+#eventListArea button[onclick^="window.activateSelectedEventDirect"],
+#eventListArea button[onclick^="window.deleteEvent"] {
+    height: var(--btn-m) !important; min-height: var(--btn-m) !important; max-height: var(--btn-m) !important;
+    font-size: 17px !important; font-weight: 900 !important; border-radius: 14px !important;
+    display: flex !important; align-items: center; justify-content: center !important;
+    padding: 0 10px !important; box-sizing: border-box; flex-shrink: 0;
+    letter-spacing: -0.4px; white-space: nowrap; line-height: 1.15;
+}
+#eventListArea button[onclick^="window.toggleEventJoin"],
+#eventListArea button[onclick^="window.activateSelectedEventDirect"] { min-width: 104px; width: auto !important; }
+#eventListArea button[onclick^="window.deleteEvent"] {
+    width: var(--btn-m) !important; min-width: var(--btn-m) !important; padding: 0 !important;
+}
+@media screen and (max-width: 420px) {
+    #eventListArea button[onclick^="window.toggleEventJoin"],
+    #eventListArea button[onclick^="window.activateSelectedEventDirect"] { min-width: 92px !important; width: auto !important; padding: 0 2px !important; letter-spacing: -0.7px; }
+}
+
+/* ── ② 카지노 · 행운상: 카지노 판 새로 짜기 + 고스트 확인 및 배정 종료 = 나란히 2열(1fr 1fr, gap 10px) 56px · 16px 900 ── */
+#adminCasinoControls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#adminCasinoControls .universal-btn {
+    height: var(--btn-l) !important; min-height: var(--btn-l) !important; max-height: var(--btn-l) !important;
+    margin: 0 !important; padding: 0 6px !important; width: 100% !important; box-sizing: border-box;
+    display: flex !important; align-items: center; justify-content: center; text-align: center;
+    font-size: 16px !important; font-weight: 900 !important; line-height: 1.18; word-break: keep-all;
+    letter-spacing: -0.5px; border-radius: 14px !important;
+}
+#casinoPanel .input-box button[onclick="window.openLuckyDraw()"] {
+    height: var(--btn-l) !important; min-height: var(--btn-l) !important; max-height: var(--btn-l) !important;
+    margin-bottom: 0 !important; padding: 0 10px !important; width: 100% !important; box-sizing: border-box;
+    display: flex !important; align-items: center; justify-content: center;
+    font-size: 18px !important; font-weight: 900 !important; border-radius: 14px !important;
+}
+/* 360px에서도 두 버튼이 잘리지 않게 카지노 테이블 여백·테두리만 줄인다 */
+@media screen and (max-width: 480px) {
+    #casinoPanel { padding: 12px !important; }
+    #casinoPanel .casino-table { padding: 10px !important; border-width: 6px !important; border-radius: 20px !important; }
+    #adminCasinoControls .universal-btn { padding: 0 4px !important; }
+}
+
+/* ── ③ 순위 · 기록 표: 데이터 셀 = 회원관리 이름 크기 16.8px(--fs-name 1.2rem) · 머리글 14px(--fs-s) 굵게 · 넓은 표는 가로 스크롤 ── */
+#rankPanel .rank-table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#rankPanel table.stats-table { font-size: var(--fs-name); }
+#rankPanel table.stats-table th { font-size: var(--fs-s); font-weight: 900; padding: 8px 7px; white-space: nowrap; }
+#rankPanel table.stats-table td { font-size: var(--fs-name); padding: 9px 7px; white-space: nowrap; }
+#rankPanel table.stats-table.indiv-rank-table { font-size: var(--fs-name); }
+#rankPanel table.stats-table.indiv-rank-table th { font-size: var(--fs-s); padding: 8px 6px; }
+#rankPanel table.stats-table.indiv-rank-table td { font-size: var(--fs-name); padding: 8px 6px; }
+#rankPanel #autoStatsTable { min-width: 560px !important; font-size: var(--fs-name) !important; }
+#rankPanel #autoStatsTable th { font-size: var(--fs-s) !important; padding: 8px 6px !important; white-space: nowrap; }
+#rankPanel #autoStatsTable td { font-size: var(--fs-name) !important; padding: 8px 6px !important; white-space: nowrap; }
+#rankPanel #autoStatsTable td small { font-size: var(--fs-s) !important; white-space: nowrap; }
+#rankPanel #recentDetailRankTable { min-width: 440px; }
+#rankPanel .recent-rec-more { font-size: var(--fs-s); }
+/* 390px 이하: 5칸 기간별 개인 에버 표가 16px 그대로 한 화면에 들어오게 좌우 여백만 줄인다 (넘치는 표는 가로 스크롤) */
+@media screen and (max-width: 420px) {
+    #rankPanel #statsPanel { padding-left: 10px; padding-right: 10px; }
+    #rankPanel table.stats-table th { padding: 8px 3px; }
+    #rankPanel table.stats-table td { padding: 9px 3px; }
+    #rankPanel table.stats-table.indiv-rank-table th { padding: 8px 4px; }
+    #rankPanel table.stats-table.indiv-rank-table td { padding: 8px 4px; }
+    #rankPanel #autoStatsTable th { padding: 8px 4px !important; }
+    #rankPanel #autoStatsTable td { padding: 8px 4px !important; }
+}
+
+/* ============================================================
+   ✨ V19.28: 원터치 홈 화면 설치(PWA) · 카톡 인앱 탈출
+   - [📲 홈 화면에 앱 추가] 버튼 52px(--btn-m) · Commons 팔레트 조화
+   - 설치된 앱(standalone)에서는 버튼 숨김(html.pwa-standalone / html.pwa-installed)
+   ============================================================ */
+.pwa-install-btn {
+    width: 100%; height: var(--btn-m) !important; min-height: var(--btn-m) !important; max-height: var(--btn-m) !important;
+    display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px;
+    padding: 0 14px !important; margin: 0 !important; box-sizing: border-box;
+    border: 1px solid var(--coral-line) !important; border-radius: 14px !important;
+    background: var(--coral-soft) !important; color: var(--coral-ink) !important;
+    font-size: 17px !important; font-weight: 900 !important; letter-spacing: -0.4px; line-height: 1.15;
+    white-space: nowrap; cursor: pointer; box-shadow: none !important;
+}
+.pwa-install-btn:active { transform: translateY(1px); }
+#pwaInstallLoginWrap { width: calc(80% + 60px); max-width: 410px; margin-top: 16px; box-sizing: border-box; }
+#pwaInstallBar { margin-bottom: 10px; }
+html.pwa-standalone .pwa-install-btn, html.pwa-installed .pwa-install-btn { display: none !important; }
+html.pwa-standalone #pwaInstallLoginWrap, html.pwa-installed #pwaInstallLoginWrap,
+html.pwa-standalone #pwaInstallBar, html.pwa-installed #pwaInstallBar { display: none !important; }
+
+/* 카카오톡 인앱 브라우저: 상단 52px [🌐 크롬/사파리로 열기] */
+#pwaKakaoBar {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; z-index: 100000;
+    box-sizing: border-box; background: var(--coral-soft); border-bottom: 1px solid var(--coral-line);
+    padding: 8px 12px;
+}
+#pwaKakaoBar.on { display: block; }
+.pwa-kakao-btn {
+    width: 100%; height: var(--btn-m) !important; min-height: var(--btn-m) !important; max-height: var(--btn-m) !important;
+    display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px;
+    padding: 0 12px !important; box-sizing: border-box; border: none; border-radius: 14px;
+    background: var(--coral-deep); color: #FFFFFF;
+    font-size: 17px !important; font-weight: 900 !important; letter-spacing: -0.4px; line-height: 1.15;
+    cursor: pointer; box-shadow: 0 4px 10px rgba(204,74,38,.20);
+}
+html.pwa-kakao-on .header { top: 69px !important; }
+html.pwa-kakao-on .tab-menu { top: 109px !important; }
+html.pwa-kakao-on body { padding-top: 126px !important; }
+
+/* iOS/미지원 브라우저용 2단계 홈 화면 추가 안내 모달 */
+#pwaGuideModal {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 100001; background: rgba(32,26,22,.45);
+    justify-content: center; align-items: center; padding: 20px; box-sizing: border-box;
+}
+#pwaGuideModal.on { display: flex; }
+.pwa-guide-box {
+    width: 100%; max-width: 340px; box-sizing: border-box; text-align: center; color: var(--navy);
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(32,26,22,.18); padding: 22px 20px 18px;
+}
+.pwa-guide-box h3 { margin: 0 0 16px; font-size: var(--fs-l); font-weight: 900; letter-spacing: -0.4px; color: var(--navy); }
+.pwa-guide-step {
+    display: flex; align-items: center; gap: 12px; text-align: left;
+    background: var(--sub-2); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px;
+}
+.pwa-guide-num {
+    flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--coral-deep); color: #FFFFFF; font-size: 16px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+}
+.pwa-guide-ico { font-size: 24px; line-height: 1; }
+.pwa-guide-txt { font-size: 17px; font-weight: 900; letter-spacing: -0.3px; color: var(--navy); }
+.pwa-guide-arrow { font-size: 20px; line-height: 1.5; color: var(--coral); font-weight: 900; }
+.pwa-guide-box .universal-btn {
+    height: var(--btn-m) !important; min-height: var(--btn-m) !important; margin: 16px 0 0 !important;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--navy) !important; color: #FFFFFF !important; font-size: 17px !important; font-weight: 900 !important;
+}
+
+/* ============================================================
+   ✨ V19.29: 순위표 글씨 · 참석 탭/내 방 뒤로가기 버튼 붉은색 통일
+   - ① 순위 · 기록 표 데이터 셀: 회원관리 이름(.mb-name 1.2rem = 16.8px)과 같은 크기
+     (오늘의 정모 결과 · 기간별 개인 에버 · 회원별 누적 통계 · 전체 정모 기록 상세)
+   - ② 상단 [참석] 탭(.tab-btn[data-panel="attendPanel"])은 다른 화면(카지노·순위·기록)에 있어도
+     붉은색(var(--coral-deep)) 유지 — 실제 참석 화면(active)은 흰색 안쪽 테두리로 구분
+   - ③ 내 방 [← 돌아가기]도 붉은색(var(--coral-deep)) · 누를 때 조금 진한 붉은색
+   ============================================================ */
+.tab-btn[data-panel="attendPanel"] {
+    background: var(--coral-deep) !important; color: #FFFFFF !important; border-color: var(--coral-deep) !important;
+}
+.tab-btn[data-panel="attendPanel"].active {
+    background: var(--coral-deep) !important; color: #FFFFFF !important; border-color: var(--coral-deep) !important;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.80), 0 3px 8px rgba(204,74,38,.30) !important;
+}
    </style>
 </head>
 <body>
 
+<!-- ✨ V19.28: 카카오톡 인앱 브라우저일 때만 보이는 상단 52px 탈출 버튼 -->
+<div id="pwaKakaoBar">
+    <button type="button" id="pwaKakaoOpenBtn" class="pwa-kakao-btn" onclick="window.pwaKakaoOpenExternal()">🌐 크롬/사파리로 열기</button>
+</div>
+
     <div id="landingPage">
         <h1 style="color:white; margin-bottom:20px; font-size:2.5rem;">ACE BOWLING</h1>
-        <p style="color:#eee; font-weight:bold;">V19.26</p>
+        <p style="color:#eee; font-weight:bold;">V19.29</p>
         <button class="enter-btn" onclick="window.showGlobalLogin()">앱 시작하기</button>
     </div>
 <div id="admin-menu" style="display: none; background: #f0f0f0; padding: 10px; text-align: center; border-bottom: 1px solid #ccc;">
@@ -1755,6 +1940,10 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
             <input type="password" id="globalPw" class="login-input" placeholder="비밀번호" lang="ko" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="비밀번호" onkeydown="if(event.key==='Enter'){event.preventDefault();window.doGlobalLogin();}">
             <button type="button" class="universal-btn" onclick="window.doGlobalLogin()" style="background:var(--accent);">로그인</button>
         </div>
+        <!-- ✨ V19.28: 로그인 화면 하단 [📲 홈 화면에 앱 추가] -->
+        <div id="pwaInstallLoginWrap">
+            <button type="button" id="pwaInstallLoginBtn" class="pwa-install-btn" onclick="window.pwaInstallClick()">📲 홈 화면에 앱 추가</button>
+        </div>
     </div>
 
     <div class="container" id="mainContainer" style="display:none;">
@@ -1765,7 +1954,7 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
 ">
     
     <div style="display: flex; align-items: center; gap: 12px;">
-    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.26</h2>
+    <h2 style="margin: 0; font-size: 0.9rem; white-space: nowrap; color: #333;">Ilsan Ace Team V19.29</h2>
     
     <div style="display: flex; align-items: center; gap: 6px;">
         <button onclick="openNoticePanel('app')" style="background: #3498db; border: 1px solid #2980b9; border-radius: 4px; padding: 4px 6px; cursor: pointer; display: flex; align-items: center;">
@@ -1793,6 +1982,10 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
         <div class="content-area">
             
             <div id="attendPanel" class="panel active">
+                <!-- ✨ V19.28: 홈 화면 설치 1줄 버튼(설치된 앱에서는 숨김) -->
+                <div id="pwaInstallBar">
+                    <button type="button" id="pwaInstallAppBtn" class="pwa-install-btn" onclick="window.pwaInstallClick()">📲 홈 화면에 앱 추가</button>
+                </div>
                 <!-- ✨ V18.1 [710 참고] 큰 글씨 퀵버튼 + 오늘 출석 요약 -->
                 <div class="input-box" style="border:2px solid #a5d8ff; background:linear-gradient(180deg,#f7fbff,#ffffff);">
                     <div class="quick-grid">
@@ -1815,7 +2008,6 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
                         <select id="eventTimeMinute" class="big-input" style="flex:0.9; margin-bottom:0; padding:6px 4px; font-weight:bold;" onchange="window.syncEventTime()"></select>
                         <span id="eventTimePreview" style="flex:1.2; font-size:0.82rem; font-weight:bold; color:var(--accent); text-align:center;"></span>
                     </div>
-                    <div style="font-size:0.72rem; color:#999; margin-bottom:10px;">※ 시간을 고르면 바로 입력되고 창이 닫힙니다.</div>
                     <select id="eventMode" class="big-select">
                         <option value="regular">⚖️ 정기모임 (4G)</option>
                         <option value="lightning">⚡ 번개모임 (6G)</option>
@@ -1922,23 +2114,22 @@ span[style*="background:#fff3e0"], div[style*="background:#fff3e0"] { background
         <h2 style="color: #f1c40f; margin-top:0; text-shadow: 2px 2px 4px #000;">🎰 ACE CASINO TABLE</h2>
         
         <div id="casinoStatus" style="font-size:1rem; margin-bottom:20px; color:#fff; font-weight:bold;">
-            원하는 번호의 칩을 빠르게 선택하세요!
+            🎰 카지노 칩 뽑기
         </div>
 
         <div id="casinoArea" style="min-height: 250px; padding: 10px;">
-            <p style="text-align:center; color:rgba(255,255,255,0.5); padding-top:50px;">
-                관리자가 [카지노 판 새로 짜기]를 누르면<br>이 테이블 위에 칩이 나타납니다.
+            <p style="text-align:center; color:rgba(255,255,255,0.55); padding-top:50px; font-weight:900; font-size:16px;">
+                아직 카지노 판이 없습니다.
             </p>
         </div>
 
-        <div id="adminCasinoControls" style="margin-top:40px; border-top:1px solid rgba(255,255,255,0.2); padding-top:20px;">
-             <button class="universal-btn" style="background:#2980b9; margin-top:10px;" onclick="window.initCasinoFromSetup()">🎰 카지노 판 새로 짜기</button>
-             <button class="universal-btn" style="background:#e67e22; margin-top:10px;" onclick="window.finishCasino()">👻 고스트 확인 및 배정 종료</button>
+        <div id="adminCasinoControls" style="margin-top:30px; border-top:1px solid rgba(255,255,255,0.2); padding-top:20px;">
+             <button class="universal-btn" style="background:#2980b9; margin-top:0;" onclick="window.initCasinoFromSetup()">🎰 카지노 판 새로 짜기</button>
+             <button class="universal-btn" style="background:#e67e22; margin-top:0;" onclick="window.finishCasino()">👻 고스트 확인 및 배정 종료</button>
         </div>
     </div>
     <div class="input-box" style="margin-top:14px; text-align:center; border:2px solid #f59f00;">
         <div class="section-title" style="margin-top:0; border-left-color:#f59f00;">🎁 행운상 추첨</div>
-        <p style="font-size:0.85rem; color:#666; margin:0 0 10px;">오늘 참석자 중 한 명을 뽑습니다. (관리자·정모장 실행)</p>
         <button type="button" class="universal-btn" style="background:#f59f00; margin-bottom:0;" onclick="window.openLuckyDraw()">🎁 오늘의 행운상 추첨</button>
     </div>
 </div>
@@ -3531,7 +3722,7 @@ window.renderEventList = function() {
     const hasPower = isAdmin || (isL ? (managers.lightning === myName) : (managers.jungmo === myName));
 
     const sortedIds = Object.keys(events || {}).sort((a, b) => b.localeCompare(a));
-    const commonBtnStyle = "width: 95px; height: 38px; font-size: 0.9rem; font-weight: bold; border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;";
+    const commonBtnStyle = "height: 52px; font-size: 17px; font-weight: 900; border-radius: 14px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; letter-spacing: -0.4px; white-space: nowrap; line-height: 1.15;";
 
     sortedIds.forEach(id => {
         const ev = events[id];
@@ -3575,7 +3766,7 @@ window.renderEventList = function() {
                             onclick="window.activateSelectedEventDirect('${id}')">
                             게임시작 🚀
                         </button>
-                        <button style="width: 40px; height: 38px; border-radius: 8px; border: 1px solid #e03131; background: #fff; color: #e03131; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;" 
+                        <button style="width: 52px; height: 52px; border-radius: 14px; border: 1px solid #e03131; background: #fff; color: #e03131; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 900; flex-shrink: 0;" 
                             onclick="window.deleteEvent('${id}')">
                             🗑️
                         </button>
@@ -3679,7 +3870,7 @@ window.openMultiSelectModal = function(eventId) {
     const box = ov ? ov.querySelector('.modal-box') : null;
 
     const showModal = (html) => {
-        document.getElementById('modalTitle').innerHTML = "👥 참석자 일괄 선택 <br><small style='font-size:0.8rem; color:#888; font-weight:normal;'>체크박스를 눌러 대리 참석/취소를 한 번에 설정하세요.</small>";
+        document.getElementById('modalTitle').innerHTML = "👥 참석자 일괄 선택";
         document.getElementById('modalContent').innerHTML = html;
         if (box) box.classList.add('multi-attend-box');
         if (ov) ov.style.display = 'flex';
@@ -4058,7 +4249,7 @@ window.buildIndivRankTableHtml = function(currentGameNo, genderFilter, tableId) 
     for (let i = 1; i <= totalGameCount; i++) gameHeaders += `<th>${i}G</th>`;
     const tidAttr = tableId ? (' id="' + tableId + '"') : '';
     return `
-        <div style="overflow-x:auto;">
+        <div class="rank-table-scroll">
             <table class="stats-table indiv-rank-table"${tidAttr} style="margin-top:10px;">
                 <thead>
                     <tr>
@@ -4211,7 +4402,7 @@ window.renderHistoricalStats = function() {
             📅 <b>클럽 최근 ${clubWindowDates.length}회차 기준</b><br>
             <span style="font-size:14px; color:#666;">(${oldestDate} ~ ${newestDate})</span>
         </div>
-        <table class="stats-table">
+        <div class="rank-table-scroll"><table class="stats-table">
             <thead><tr><th>순위</th><th>이름</th><th>출석/회차</th><th>게임수</th><th>AVG</th></tr></thead>
             <tbody>`;
 
@@ -4221,13 +4412,13 @@ window.renderHistoricalStats = function() {
             <tr>
                 <td>${i + 1}</td>
                 <td style="font-weight:bold;"><span class="mb-name" data-name="${window.escHtml(s.name)}">${s.name}</span></td>
-                <td style="font-size:0.8rem; color:#666;">${s.attendedSessions}/${clubWindowDates.length}</td>
+                <td style="color:#666;">${s.attendedSessions}/${clubWindowDates.length}</td>
                 <td>${s.count}</td>
                 <td ${avgClass}>${s.avg}</td>
             </tr>`;
     }).join('');
 
-    area.innerHTML = html + `</tbody></table>`;
+    area.innerHTML = html + `</tbody></table></div>`;
 };
 
 window.setStatsPeriod = function(period, btn) {
@@ -5051,7 +5242,7 @@ window.pickCasinoChip = function(tier, idx) {
     if (!myName) return alert("로그인이 필요합니다.");
 
     const c = window.casino;
-    if (!c) return alert("아직 카지노 판이 없습니다.\n관리자가 [카지노 판 새로 짜기]를 누르면 칩이 나타납니다.");
+    if (!c) return alert("아직 카지노 판이 없습니다.");
     if (c.status === 'finished') return alert("이미 배정이 끝난 판입니다.");
 
     const chips = window.casinoChipsOf(c, tier);
@@ -5105,7 +5296,7 @@ window.renderCasino = function() {
     const statusEl = document.getElementById('casinoStatus');
     const adminBox = document.getElementById('adminCasinoControls');
     const hasPower = window.casinoPower();
-    if (adminBox) adminBox.style.display = hasPower ? 'block' : 'none';
+    if (adminBox) adminBox.style.display = hasPower ? 'grid' : 'none';
     window.renderCasinoModeButtons();
 
     const myName = (loggedInUser || '').trim();
@@ -5119,10 +5310,9 @@ window.renderCasino = function() {
 
     if (!c || all.length === 0) {
         window.casinoSignature = '';
-        area.innerHTML = '<p style="text-align:center; color:rgba(255,255,255,0.55); padding-top:40px; line-height:1.8;">'
-            + '아직 카지노 판이 없습니다.<br>[👥 조편성]에서 구역과 레인 인원을 정한 뒤<br>'
-            + '<b style="color:#f1c40f;">[카지노 판 새로 짜기]</b>를 눌러주세요.</p>';
-        if (statusEl) statusEl.innerHTML = '🎰 칩을 준비하면 이 테이블 위에 나타납니다.';
+        area.innerHTML = '<p style="text-align:center; color:rgba(255,255,255,0.55); padding-top:40px; line-height:1.8; font-weight:900; font-size:16px;">'
+            + '아직 카지노 판이 없습니다.</p>';
+        if (statusEl) statusEl.innerHTML = '🎰 카지노 판 준비 전';
         return;
     }
 
@@ -6361,7 +6551,7 @@ window.showArchiveDetail = function(date, type, targetId) {
     // 2. 개인별 순위표
     html += `<h5 style="color:#e67e22; margin-top:0; margin-bottom:10px; border-left:4px solid #e67e22; padding-left:8px;">🏅 개인별 종합 순위</h5>`;
     if (indivList.length > 0) {
-        html += `<div style="overflow-x:auto;"><table class="stats-table" id="recentDetailRankTable" style="margin-bottom: 25px; border: 2px solid #f39c12; min-width:360px;">
+        html += `<div class="rank-table-scroll"><table class="stats-table" id="recentDetailRankTable" style="margin-bottom: 25px; border: 2px solid #f39c12; min-width:360px;">
                     <thead style="background:#fdf2e9;">
                         <tr><th>순위</th><th>이름</th><th>게임</th><th>게임별 점수</th><th>총점</th><th>AVG</th></tr>
                     </thead>
@@ -6376,7 +6566,7 @@ window.showArchiveDetail = function(date, type, targetId) {
                         <td>${i + 1}</td>
                         <td style="font-weight:bold; white-space:nowrap;">${i === 0 ? '👑 ' : ''}${window.escHtml(p.name)}</td>
                         <td>${p.gameCount}G</td>
-                        <td style="text-align:left; font-size:0.8rem; white-space:nowrap;">${window.escHtml(gameTxt)}</td>
+                        <td style="text-align:left; white-space:nowrap;">${window.escHtml(gameTxt)}</td>
                         <td style="color:#d35400; font-weight:bold;">${p.totalScore}</td>
                         <td style="${avgStyle}">${avg}</td>
                      </tr>`;
@@ -6412,8 +6602,6 @@ window.showArchiveDetail = function(date, type, targetId) {
             });
             html += `</div>`;
         });
-    } else {
-        html += `<div style="font-size:0.8rem; color:#868e96; text-align:center; margin-top:8px;">※ 이 날은 개인 점수 장부(records) 기준으로 표시합니다.</div>`;
     }
 
     detailArea.innerHTML = html;
@@ -6825,7 +7013,7 @@ window.buildAutoStatsHtml = function() {
         <span style="background:#fff3e0; color:#e65100; border:1px solid #ffcc80; padding:6px 12px; border-radius:16px; font-size:16px; font-weight:bold;">🎳 전체 평균 ${overallAvg}점</span>
     </div>`;
 
-    html += `<div style="overflow-x:auto;"><table class="stats-table" style="min-width:500px;" id="autoStatsTable">
+    html += `<div class="rank-table-scroll"><table class="stats-table" style="min-width:500px;" id="autoStatsTable">
         <thead><tr><th>순위</th><th>이름</th><th>참석</th><th>총 게임</th><th>누적 에버</th><th>6개월</th><th>하이스코어</th></tr></thead><tbody>`;
     list.forEach((st, i) => {
         const hiType = st.highType === 'lightning' ? '⚡' : '🏆';
@@ -7063,17 +7251,10 @@ window.refreshAttSummary = function() {
               + '</div>';
     } else {
         html += '<div style="font-size:17px; color:#adb5bd; padding:6px 0 2px; line-height:1.5;">'
-              + '아직 오늘 참석 명단이 비어 있습니다.<br>위의 <b style="color:#0ca678;">[오늘 정모 참석]</b> 버튼을 눌러주세요.</div>';
+              + '아직 오늘 참석 명단이 비어 있습니다.</div>';
     }
 
-    if (ev) {
-        const joined = (ev.attendees || []).includes(window.currentUserName());
-        html += '<div style="margin-top:12px; font-size:16px; color:#495057; background:#f8f9fa; border:1px solid #e9ecef; border-radius:12px; padding:10px 12px; line-height:1.45;">'
-              + '📅 다가오는 모임 <b>' + ev.date + '</b> ' + formatTime(ev.time)
-              + ' · 신청 <b>' + ((ev.attendees || []).length) + '명</b>'
-              + (joined ? ' <span style="color:#0ca678; font-weight:900;">· 나 참석 ✅</span>' : '')
-              + '</div>';
-    }
+    // ✨ V19.27: 위쪽 '📅 예정 모임 신청'과 중복되는 '📅 다가오는 모임 …' 흰 박스 삭제
     html += '</div>';
     box.innerHTML = html;
 };
@@ -8022,7 +8203,6 @@ window.myRoomTotalBodyHtml = function(name, assignments) {
         + '<div class="mr-team-head"><span class="mr-team-title">👥 1G~' + gCount + 'G 전체 합계 (전체 ' + teamNos.length + '팀)</span>'
         + '<span class="mr-team-ro">읽기 전용</span></div>'
         + cardsHtml
-        + '<div class="mr-team-note">※ 점수가 들어왔거나 공개된 게임의 팀 총점을 합산했습니다. 총합계 = 원점 + 개인 핸디 + 매치핸디 + 고스트 (읽기 전용)</div>'
         + '</div>';
 };
 
@@ -8318,5 +8498,140 @@ document.addEventListener('click', function(e) {
 
 </div> 
 </div>
+
+<!-- ✨ V19.28: iOS Safari·삼성 인터넷 등 미지원 브라우저용 2단계 홈 화면 추가 안내 -->
+<div id="pwaGuideModal" onclick="window.closePwaGuide()" role="dialog" aria-modal="true" aria-labelledby="pwaGuideTitle">
+    <div class="pwa-guide-box" onclick="event.stopPropagation()">
+        <h3 id="pwaGuideTitle">📲 홈 화면에 앱 추가</h3>
+        <div id="pwaGuideSteps"></div>
+        <button type="button" class="universal-btn" onclick="window.closePwaGuide()">닫기</button>
+    </div>
+</div>
+
+<script>
+/* ============================================================
+   ✨ V19.28: 원터치 홈 화면 설치(PWA) · 카톡 인앱 탈출
+   - 서비스 워커 등록(https/localhost만, 실패해도 무시)
+   - Android/Chrome: beforeinstallprompt → OS 설치창 1회
+   - iOS Safari 등: 2단계 아이콘 안내 모달
+   - 이미 설치된 앱(standalone)이면 설치 버튼 숨김
+   ============================================================ */
+(function () {
+    var UA = navigator.userAgent || '';
+
+    // 0) 서비스 워커 등록 — https 또는 localhost에서만 조용히
+    try {
+        var host = location.hostname;
+        var isSecure = (location.protocol === 'https:' || host === 'localhost' || host === '127.0.0.1');
+        if ('serviceWorker' in navigator && isSecure) {
+            navigator.serviceWorker.register('./sw.js?v=1').catch(function () {});
+        }
+    } catch (e) {}
+
+    // 1) 설치된 앱(standalone) 감지
+    window.pwaIsStandalone = function () {
+        try {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        } catch (e) { return false; }
+    };
+    window.__pwaInstalled = false;
+    window.__pwaDeferredPrompt = null;
+
+    window.pwaIsInstalled = function () {
+        return window.__pwaInstalled === true || window.pwaIsStandalone();
+    };
+    window.pwaUpdateInstallUI = function () {
+        var standalone = window.pwaIsStandalone();
+        var installed = window.pwaIsInstalled();
+        document.documentElement.classList.toggle('pwa-standalone', standalone);
+        document.documentElement.classList.toggle('pwa-installed', installed);
+    };
+
+    // 2) Android/Chrome 설치 프롬프트 가로채기 · 설치 완료 감지
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__pwaDeferredPrompt = e;
+        window.pwaUpdateInstallUI();
+    });
+    window.addEventListener('appinstalled', function () {
+        window.__pwaInstalled = true;
+        window.__pwaDeferredPrompt = null;
+        window.pwaUpdateInstallUI();
+    });
+
+    // 3) iOS Safari / 삼성 인터넷 / 그 외 2단계 안내
+    window.pwaGuideMode = function () {
+        if (/SamsungBrowser/i.test(UA)) return 'samsung';
+        if (/iPhone|iPad|iPod/i.test(UA)) return 'ios';
+        return 'other';
+    };
+    window.openPwaGuide = function () {
+        var mode = window.pwaGuideMode();
+        var ico1 = mode === 'samsung' ? '☰' : (mode === 'ios' ? '⬆️' : '⋮');
+        var step1 = mode === 'samsung' ? '상단 메뉴 ≡' : (mode === 'ios' ? '하단 공유 버튼 ↑' : '브라우저 메뉴');
+        var box = document.getElementById('pwaGuideSteps');
+        if (box) {
+            box.innerHTML =
+                '<div class="pwa-guide-step"><span class="pwa-guide-num">1</span><span class="pwa-guide-ico">' + ico1 + '</span><span class="pwa-guide-txt">' + step1 + '</span></div>' +
+                '<div class="pwa-guide-arrow">↓</div>' +
+                '<div class="pwa-guide-step"><span class="pwa-guide-num">2</span><span class="pwa-guide-ico">➕</span><span class="pwa-guide-txt">홈 화면에 추가</span></div>';
+        }
+        var m = document.getElementById('pwaGuideModal');
+        if (m) m.classList.add('on');
+    };
+    window.closePwaGuide = function () {
+        var m = document.getElementById('pwaGuideModal');
+        if (m) m.classList.remove('on');
+    };
+
+    // 4) [📲 홈 화면에 앱 추가] 클릭 — Chrome이면 OS 설치창, 아니면 2단계 안내
+    window.pwaInstallClick = function () {
+        var dp = window.__pwaDeferredPrompt;
+        if (dp && typeof dp.prompt === 'function') {
+            window.__pwaDeferredPrompt = null;
+            try {
+                var ret = dp.prompt();
+                var uc = dp.userChoice || ret;
+                if (uc && typeof uc.then === 'function') {
+                    uc.then(function (res) {
+                        if (res && res.outcome === 'accepted') {
+                            window.__pwaInstalled = true;
+                            window.pwaUpdateInstallUI();
+                        }
+                    }).catch(function () {});
+                }
+                return;
+            } catch (e) {}
+        }
+        window.openPwaGuide();
+    };
+
+    // 5) 카카오톡 인앱 브라우저 감지 → 외부 브라우저로 자동 1회 열기 + 상단 52px 버튼
+    window.pwaIsKakao = /KAKAOTALK/i.test(UA);
+    window.pwaKakaoOpenExternal = function () {
+        try {
+            location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+        } catch (e) {}
+    };
+    function pwaKakaoInit() {
+        if (!window.pwaIsKakao) return;
+        document.documentElement.classList.add('pwa-kakao-on');
+        var bar = document.getElementById('pwaKakaoBar');
+        if (bar) bar.classList.add('on');
+        var tried = false;
+        try { tried = sessionStorage.getItem('pwa_kakao_escape_tried') === '1'; } catch (e) { tried = true; }
+        if (!tried) {
+            try { sessionStorage.setItem('pwa_kakao_escape_tried', '1'); } catch (e) {}
+            // 페이지 load가 끝난 뒤 1회만 외부 브라우저로 넘긴다 (로딩중 이동하면 흰 화면 방지)
+            var go = function () { setTimeout(function () { window.pwaKakaoOpenExternal(); }, 150); };
+            if (document.readyState === 'complete') go();
+            else window.addEventListener('load', go, { once: true });
+        }
+    }
+
+    window.pwaUpdateInstallUI();
+    pwaKakaoInit();
+})();
+</script>
 </body>
 </html>
